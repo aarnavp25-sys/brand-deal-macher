@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { CREATOR_GENDERS, type Draft, KINDRED_DECIDES, LANGUAGES, type Step, followersLabel, kFormat, nextStep } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, FOLLOWERS_STEP, type Facet, countMatches } from "@/lib/filters";
 import type { ChatView } from "@/lib/chat-view";
+import { KMark } from "@/components/Logo";
 
 /*
   The "Find creators" chat. It should feel like texting, not filling a form (user, 2026-11-26):
@@ -118,8 +119,8 @@ export function Chat({ initial, facets }: Props) {
 
 function Mark() {
   return (
-    <span className="story-ring inline-block size-7 shrink-0" aria-hidden>
-      <span className="block size-full bg-accent" />
+    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-espresso text-espresso-ink" aria-hidden>
+      <KMark size={15} />
     </span>
   );
 }

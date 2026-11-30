@@ -9,17 +9,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const brand = await requireBrand();
   return (
     <div className="min-h-[100dvh]">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
+      <header className="sticky top-0 z-20 bg-espresso text-espresso-ink">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Logo href="/dashboard" />
+          <Logo href="/dashboard" tone="light" />
           <nav className="flex items-center gap-2 text-sm">
-            <Link href="/dashboard" className="rounded-full px-3 py-2 hover:bg-surface-2">
+            <Link href="/dashboard" className="hidden rounded-full px-3 py-2 hover:bg-white/10 sm:inline-flex">
               Dashboard
             </Link>
-            <Link href="/add-creator" className="hidden rounded-full px-3 py-2 hover:bg-surface-2 sm:inline-flex">
+            <Link href="/add-creator" className="hidden rounded-full px-3 py-2 hover:bg-white/10 sm:inline-flex">
               Add a creator
             </Link>
-            <Link href="/find" className="btn btn-primary h-9 px-4 text-sm">
+            <Link href="/find" className="btn btn-accent h-9 px-4 text-sm">
               New search
             </Link>
             <AccountMenu name={brand.name} email={brand.email} avatar={brand.avatar} />

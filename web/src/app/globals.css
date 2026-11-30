@@ -105,8 +105,11 @@ body {
 }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary { background: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
+.btn-primary { background: var(--espresso); color: var(--espresso-ink); }
+.btn-primary:hover { background: color-mix(in oklab, var(--espresso) 82%, black); }
+/* Persimmon fill: only for the one key action on an Espresso surface (header 'New search', dashboard hero). */
+.btn-accent { background: var(--accent); color: var(--accent-ink); }
+.btn-accent:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
 .btn-ghost { border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
 .btn-ghost:hover { border-color: var(--muted); }
 
@@ -122,9 +125,9 @@ body {
 .chip:hover { border-color: var(--muted); }
 .chip:active { transform: scale(0.97); }
 .chip[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  background: var(--espresso);
+  color: var(--espresso-ink);
+  border-color: var(--espresso);
 }
 
 .field {

@@ -36,14 +36,14 @@ export default async function Dashboard() {
         Find Instagram creators who can actually sell your product.
       </p>
 
-      <section className="card mt-8 flex flex-col gap-5 bg-accent-soft p-7 md:flex-row md:items-center md:justify-between md:p-9">
+      <section className="card mt-8 flex flex-col gap-5 border-espresso bg-espresso p-7 text-espresso-ink md:flex-row md:items-center md:justify-between md:p-9">
         <div>
           <h2 className="display text-2xl font-bold md:text-3xl">Start a new search</h2>
-          <p className="mt-2 max-w-[52ch] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[52ch] leading-relaxed opacity-80">
             Five quick questions about your brand and product. Kindred checks creators&rsquo; real reels and shows who fits, with the reason.
           </p>
         </div>
-        <Link href="/find" className="btn btn-primary h-12 shrink-0 px-7 text-base">
+        <Link href="/find" className="btn btn-accent h-12 shrink-0 px-7 text-base">
           Find creators
         </Link>
       </section>
