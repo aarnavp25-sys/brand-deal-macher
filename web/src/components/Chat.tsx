@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { CREATOR_GENDERS, type Draft, KINDRED_DECIDES, LANGUAGES, type Step, followersLabel, kFormat, nextStep } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, FOLLOWERS_STEP, type Facet, countMatches } from "@/lib/filters";
 import type { ChatView } from "@/lib/chat-view";
-import { KMark } from "@/components/Logo";
 
 /*
   The "Find creators" chat. It should feel like texting, not filling a form (user, 2026-11-26):
@@ -84,20 +83,17 @@ export function Chat({ initial, facets }: Props) {
     <div className="mx-auto max-w-2xl">
       <ol className="grid gap-1.5" aria-live="polite">
         {visible.map((m, i) => {
-          const nextMsg = visible[i + 1];
-          const lastOfGroup = !nextMsg || nextMsg.role !== m.role;
           const firstOfGroup = i === 0 || visible[i - 1].role !== m.role;
           return m.role === "assistant" ? (
-            <Kindred key={i} text={m.text} avatar={lastOfGroup && !(typing && i === visible.length - 1)} gap={firstOfGroup && i > 0} />
+            <Kindred key={i} text={m.text} gap={firstOfGroup && i > 0} />
           ) : (
             <Me key={i} text={m.text} gap={firstOfGroup} />
           );
         })}
         {pending && <Me text={pending} gap />}
-        {note && <Kindred text={note} avatar gap />}
+        {note && <Kindred text={note} gap />}
         {typing && !note && (
           <li className="mt-3 flex items-center gap-2.5" aria-label="Kindred is typing">
-            <Mark />
             <span className="typing flex gap-1 rounded-2xl rounded-bl-md bg-surface px-4 py-4" style={{ border: "1px solid var(--line)" }}>
               <span className="size-1.5 rounded-full bg-muted" />
               <span className="size-1.5 rounded-full bg-muted" />
@@ -117,18 +113,9 @@ export function Chat({ initial, facets }: Props) {
   );
 }
 
-function Mark() {
-  return (
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-espresso text-espresso-ink" aria-hidden>
-      <KMark size={15} />
-    </span>
-  );
-}
-
-function Kindred({ text, avatar, gap }: { text: string; avatar: boolean; gap: boolean }) {
+function Kindred({ text, gap }: { text: string; gap: boolean }) {
   return (
     <li className={`rise flex max-w-[88%] items-end gap-2.5 ${gap ? "mt-3" : ""}`}>
-      {avatar ? <Mark /> : <span className="inline-block size-7 shrink-0" aria-hidden />}
       <p className="rounded-2xl rounded-bl-md bg-surface px-4 py-2.5 leading-relaxed" style={{ border: "1px solid var(--line)" }}>
         <span className="sr-only">Kindred: </span>
         {text}

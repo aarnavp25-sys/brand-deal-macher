@@ -20,15 +20,16 @@ export function KMark({ size = 28, ink = "currentColor", dot = "var(--accent)" }
   );
 }
 
-/** Mark + "KINDRED" wordmark in the tall stencil serif. tone="light" for Espresso surfaces (the signed-in header). */
-export function Logo({ href = "/", tone = "dark" }: { href?: string; tone?: "dark" | "light" }) {
+/** Mark + "KINDRED" wordmark in the tall stencil serif. tone="light" for Espresso surfaces; mark={false} shows the
+ *  wordmark alone (signed-in header: the user asked for no K mark after sign-in, 2026-12-01). */
+export function Logo({ href = "/", tone = "dark", mark = true }: { href?: string; tone?: "dark" | "light"; mark?: boolean }) {
   return (
     <Link
       href={href}
       className={`inline-flex items-center gap-2.5 ${tone === "light" ? "text-espresso-ink" : "text-ink"}`}
       aria-label="Kindred home"
     >
-      <KMark size={26} />
+      {mark && <KMark size={26} />}
       <span className="display text-[1.35rem] uppercase tracking-[0.06em]" style={{ display: "inline-block", transform: "scaleY(1.18)" }}>
         Kindred
       </span>

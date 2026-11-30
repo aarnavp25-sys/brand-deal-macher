@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <div className="min-h-[100dvh]">
       <header className="sticky top-0 z-20 bg-espresso text-espresso-ink">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Logo href="/dashboard" tone="light" />
+          <Logo href="/dashboard" tone="light" mark={false} />
           <nav className="flex items-center gap-2 text-sm">
             <Link href="/dashboard" className="hidden rounded-full px-3 py-2 hover:bg-white/10 sm:inline-flex">
               Dashboard
