@@ -59,11 +59,34 @@ Weak point: the Instagram handle is public. The brand is paying for the
 shortlist, the data and the contact, so matching quality is the real product.
 Contact exists only when the creator put an email in the bio.
 
-## Creator side (later, optional)
+## Creator side (agreed 2026-11-30)
 
-"Claim your profile": the creator signs up, edits email/niche/city, gets a
-"Verified" badge and ranks higher. An opt-out/delete option is required
-because scraped data is shown behind a paywall.
+There are two paths into the same pipeline (scraper, then video AI, then listing rules):
+
+1. **Add a creator** (built 2026-11-30, see docs/website.md "Add a creator"): anyone signed in suggests a handle.
+   There is no ownership check, because adding a handle grants no powers over the account. Listing rules:
+   - a real creator account
+   - public
+   - 5K to 100K followers
+   - a reel in the last 45 days
+   - India-based
+2. **Creator login / claim your profile** (not built; the user wants to discuss it before it is built):
+   - Instagram Login through Meta's API. It needs App Review and Business Verification and works only for Creator
+     or Business accounts. Until it is approved, it works only for accounts with a tester role, and a bio-code check
+     stands in.
+   - What a claim unlocks:
+     - contact settings
+     - corrections, stored as "creator says" and treated as a secondary signal; matching stays on what the AI saw
+     - analytics: the searches the creator appeared in, shown by brand category, not by brand name
+     - pause or delete
+     - a "Verified" badge
+     - real audience demographics from Meta (`follower_demographics`, 100+ followers needed)
+   - Why a claim needs verification: without it, someone could post fake contacts and scam brands, read brand
+     search data, or make sabotage edits.
+   - Meta does not return `media_url` for reels with licensed or library audio, so the scraper must still fetch
+     those videos for the AI.
+
+No rate card or price fields; the user refused budget features. A delete option remains required.
 
 ## Data pipeline
 

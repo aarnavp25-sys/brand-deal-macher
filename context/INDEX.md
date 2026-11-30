@@ -1,101 +1,118 @@
 # Context INDEX
 
-The only mutable file in `context/`. Rewritten in full by every `/context-write`. Read it every session; read
-numbered files only when the topic map points to them or the user asks for full history.
+The only file in `context/` that gets edited; every `/context-write` rewrites it. Read it every session. Read the
+numbered files only when the topic map points to them, or when the user asks for full history.
 
-Last rewritten: 2026-11-27 (S-027).
+Last rewritten: 2026-12-01 (S-028).
 
-> **Auto-compact is OFF** (`~/.claude/settings.json`). Run `/context-write` at ~70–80% context.
-> **Git: never credit Claude** (user's order 2026-11-18; hooks block it in both repos).
-> **Do not build or install anything without the user's explicit go**; research is fine. **Ask before changing
-> anything in matching** (2026-11-27). Paid LLM calls only with the user's yes (live searches are covered by the $1 cap).
-> **Never use reel captions or hashtags** for AI profiles or when checking results.
-> **This repo is PUBLIC:** no keys and no creator usernames in pushed files (journal included). Scan before every push.
-> **Deploy:** push first, deploy only when the user asks: `git archive HEAD` into the scratchpad, keep the `.vercel` link
-> folder, `vercel deploy --prod --yes --scope dragon-44d8` (Vercel has no GitHub connection).
-> Two repos: this one and `~/Documents/ojt/instagram-scraper/` (PRIVATE). Network git needs
-> `-c credential.helper= -c credential.helper='!gh auth git-credential'`.
+> **Rules:**
+> - Auto-compact is OFF; run `/context-write` at ~70–80% context.
+> - Never credit Claude in git (hooks block it).
+> - Build or install nothing without the user's go. Ask before changing matching.
+> - Paid LLM only with the user's yes. Live searches are covered by the $1 cap, the "Add a creator" worker by its daily cap.
+> - Never use captions or hashtags.
+> - **Repo is PUBLIC:** no keys and no creator usernames in pushed files (journal too). Scan before every push.
+> - **Deploy** only when asked, and push first: `git archive HEAD` into the scratchpad →
+>   `vercel link --yes --project kindred --scope dragon-44d8` → delete the `.env.local` it writes →
+>   `vercel deploy --prod --yes --scope dragon-44d8`.
+> - Two repos: this one + `~/Documents/ojt/instagram-scraper/` (PRIVATE). Network git needs
+>   `-c credential.helper= -c credential.helper='!gh auth git-credential'`.
 
 ## Where things stand
 
-**Kindred is live at https://kindred-eta-black.vercel.app** (Vercel project `kindred`, functions in Singapore `sin1`,
-Supabase "database" ref rhaqbnvmyjcwgeosltaf). Last deploy = commit 02dc661 (2026-11-27), verified live.
+**Live site:** https://kindred-eta-black.vercel.app (Vercel `kindred`, sin1; Supabase "database" rhaqbnvmyjcwgeosltaf).
+Last deploy: commit 914bde2 (2026-11-30), verified. The brand flow is unchanged since S-027: Google sign-in, name
+pop-up, dashboard, chat with AI summary, filters, AI-reviewed results with a $1 AI cap. e2e: 142 checks (AI off).
 
-Flow today: public home page → **Google sign-in** (required for everything else; anonymous sign-ins are off) →
-**dashboard** ("Hi <name>!", Start a new search, 3 numbers, saved searches). First visit shows a **name pop-up** ("Hey
-there! What should we call you?", saved as `user_metadata.kindred_name`). Chat (`/find`): "What's your brand? What do
-you make? Spill it all." → **AI summary** ("This is what we have understood: …" + "Is this what you mean?" Yes/No; No →
-"Could you explain it again?" once, then the new summary and straight on) → for brands with several products "a
-particular product or your brand in general?" (+ product question) → **categories** (nothing pre-ticked, or "Let
-Kindred decide") → buyers → **follower slider** (10K–100K, 1K steps) → gender + language → results. AI (Haiku 5.5)
-understands the brand and reviews a 40-creator shortlist; code checks every claim and sets the Kindred Score. **Cards**
-show Followers, Avg views, Reach, Engagement, Avg comments, languages, audience, all brand collabs and **Contact from
-the bio** (email / phone / WhatsApp; view `creator_card_stats`, migration 003). Saved searches from before 02dc661
-show "-" for the new numbers. AI spend ~$0.15 of the $1 total cap. e2e: 125 checks (AI off).
+**"Add a creator"** (S-028; docs/website.md "Add a creator") is live on `/add-creator`. Anyone signed in adds a handle,
+5 a day. `worker/creator_worker.py` on the Mac scrapes it (`--min-followers 5000`) and runs metrics and the Gemini
+profile (~$0.015). It lists the creator only if they are a real creator, public, 5K–100K followers, active in 45 days
+and `in_india = yes`. `unclear` goes to review (Approve/Reject on Kindred Board :8791). The user's live test on
+2026-11-30: 3 listed, 1 rejected, then one listed creator removed by hand (backed up, `not_creator`).
 
-Data: 848 creators, 662 AI-profiled, 603 showable. A 20-brand **stress test** (report:
-https://claude.ai/artifact/Mav7LbwJsy26j7GhNHXsb4) graded 10 right / 6 partly / 4 wrong: hardware brands are fine;
-software, finance and service brands get phone/gadget creators because the database has 1 finance, 1 pet, 7 tech and
-no business/software/career creators; the AI's "good" is also too lenient and niche specialists get no bonus (details
-in docs/website.md "Known matching limits"). The user put every fix **on hold**.
+**Running on the Mac on 2026-12-01:**
+- the worker (`watch --every 30 --max-usd-day 0.5 --lanes warp1..warp10`)
+- Docker Desktop: the WARP containers plus other projects' containers
+- a local AI-off server on :3000
+- the board on :8791
 
-S-027 ended right after the deploy of 02dc661 and this context write. Demo / viva with teachers: 2026-11-28.
+**Creator login / claim profile** (docs/product-design.md "Creator side") is designed but NOT built; the user wants to
+discuss it first. Plan: Meta Instagram Login (App Review needed), with a bio-code fallback.
+
+**Demo video done:** `~/Documents/ojt/kindred-video/out/Kindred-Demo-Video.mp4` (2:25, 33.5 MB, Remotion + the user's
+ElevenLabs voice; also in `~/Downloads`). The scripts are in the same folder. The PPT is being made by the user in
+Gamma from the S-028 prompt.
+
+**Landing redesign (concept only, real site untouched):** `~/Documents/ojt/kindred-design/landing-immersive.html`,
+artifact https://claude.ai/artifact/3nGw43QGqFp1tJpAeBtnbC.
+- Palette: **Oats 45 / Espresso 35 / Persimmon 20** (final).
+- Intro: "KINDRED" glitch-decodes like the user's reference recording, then `[ ENTER _ ]`.
+- Cursor trail plus GSAP + Lenis scroll effects.
+- The last Enter tweak (oats; brackets turn persimmon on hover/click) is saved locally but **unpublished**: the artifact
+  publish timed out 3 times. v6 is live.
+
+**Planned, not built** (S-028; the code limits are in docs/website.md):
+- Vultr $350: keep Vercel; use Vultr for an Object Storage backup of the 20 GB media, a worker VPS and embeddings. Check
+  the credit expiry first.
+- Storage: the Mac has only 43 GB free; the DB is 108/500 MB. Plan: drop the duplicate `.m4a`, archive videos after
+  processing, move raw JSON out of Postgres.
+- Scaling: matching and card stats hit `.limit(5000)`.
 
 ## Continue from here
 
-1. Wait for the user. **On hold, ask before touching:** (a) categories screen (big "Let Kindred decide", no red
-   "Nobody fits" when nothing is ticked — that red line is a known bug from the no-pre-tick change), (b) buyers +
-   followers + gender/language on one screen, (c) results header "None of our creators shows…" contradicting the cards,
-   (d) stricter AI / niche bonus / topic specialists (stress-test suggestions), (e) new collection round for empty niches.
-2. Offered, not answered: overlay live card numbers on old saved searches.
-3. Older: Vercel GitHub Login Connection; old Render API; rotate keys; back up `instagram-scraper/media` (20 GB).
+1. Wait for the user. If asked, publish `landing-immersive.html` as v7. Port it to the real site (and re-colour the app
+   to Oats) only with their OK.
+2. Discuss creator login before building it.
+3. Offered and not answered: a design audit of the concept.
+4. When asked: the Vultr expiry check and backup, `.m4a` cleanup, the 5,000-creator limits.
+5. The S-027 on-hold list:
+   - red "Nobody fits" line
+   - merged filter screen
+   - results header line
+   - stricter AI / niche bonus
+   - collection round for empty niches
 
 ## Topic -> file
 
 | Topic | File |
 |---|---|
-| Website flow: sign-in, dashboard, name pop-up, chat steps, AI summary, slider, categories, cards, contact, hosting | docs/website.md; 002 (S-025–S-027) |
-| Matching limits, stress test of 20 brands, coverage by category | docs/website.md "Known matching limits"; report artifact above; 002 (S-027) |
-| Setup, env vars, Vercel (region sin1), Google OAuth setup, tests | web/README.md |
-| Google sign-in setup and its failures; anonymous-off | 002 (S-027) |
-| AI matching (brand/product understanding, review, Kindred Score, $1 cap) | docs/website.md; web/src/lib/product.ts, review.ts, llm.ts |
-| Live deploy details and what failed (git connect, region, logs retention) | 002 (S-026) |
-| Presentation deck + viva explanations | 002 (S-026) |
-| LLM model choice + prices | docs/data-and-matching.md; 002 (S-025) |
-| Product idea, brand flow, paywall; refused budget/WhatsApp | docs/product-design.md; 001 (S-001) |
-| Old pipeline, Apify audit (why our own scraper) | docs/data-and-matching.md; 001 (S-016–S-022) |
-| Own scraper, lanes, WARP, 848 final creators, metrics | instagram-scraper/README.md, docs/; 002 (S-023) |
-| AI creator profiles, Kindred Board (127.0.0.1:8791) | docs/ai-profile-spec.md; 002 (S-024) |
-| Accounts, keys by name, live URLs, project refs | ~/Documents/ojt/PRIVATE-GUIDE.md |
+| Add a creator (flow, rules, worker, board approve, privacy) | docs/website.md; 002 (S-028) |
+| Creator side design, Meta API facts | docs/product-design.md "Creator side"; 002 (S-028) |
+| Vultr, storage numbers, scaling plan, code limits | 002 (S-028); docs/website.md "Known matching limits" |
+| Demo video (Remotion, voice sync, Chrome fix) | 002 (S-028); kindred-video/SCRIPT.md |
+| Landing concepts (palettes, intro, effects) | 002 (S-028); artifacts Qq7PtQYgiuo4V5RkSNGpJj, 3nGw43QGqFp1tJpAeBtnbC |
+| Website flow, cards, sign-in, hosting | docs/website.md; web/README.md; 002 (S-025–S-027) |
+| Matching limits, 20-brand stress test | docs/website.md; artifact Mav7LbwJsy26j7GhNHXsb4; 002 (S-027) |
+| Own scraper, lanes, WARP, 848 creators, metrics | instagram-scraper/README.md, docs/; 002 (S-023) |
+| AI creator profiles, Kindred Board | docs/ai-profile-spec.md; 002 (S-024) |
+| Product idea, refused budget/WhatsApp; old pipeline | docs/product-design.md, docs/data-and-matching.md; 001 |
+| Accounts, keys by name, URLs | ~/Documents/ojt/PRIVATE-GUIDE.md |
 
 ## Open decisions
 
-1. The on-hold list (Continue from here, item 1) — each needs the user's go.
-2. Contact chips are free for every signed-in brand; paywall / unlock later?
-3. Raise or keep the $1 AI cap after the demo.
-4. Music-only creators in every language filter; old Render API; salon/studio accounts as creators.
+1. Port the landing concept to the real site and re-colour the app to Oats? (a design audit was offered)
+2. Creator login: Meta dev-mode login with testers first, or the bio code? Analytics by brand category (recommended)?
+3. Vultr: when do the credits expire? Backup first, then the worker VPS?
+4. Video retention at scale: keep the latest 12 in warm storage (recommended), or delete after the AI?
+5. The S-027 on-hold list; contact paywall; $1 AI cap; music-only creators; the old Render API.
 
 ## Ruled out
 
-- Budget fields, WhatsApp flow, creators >100K (S-001); live scraping at search time; city as a requirement; buyer
-  age / persona / mood (S-025); captions and hashtags as AI input or evidence (S-024).
-- Anonymous sessions (replaced by Google sign-in, S-027); the chat asking the name (pop-up instead, S-027); forced
-  "Lifestyle" pre-tick and any pre-ticked categories (S-027); more than one re-explain (S-027).
-- Render backend, split hosting (S-025); Vercel region `iad1` (S-026).
-- Fine-tuning an LLM; Sonnet for live searches (S-025); Haiku for video; fewer than 12 reels (S-024).
-- Name/bio search, collab snowball, copying Modash/Qoruz, login scraping (S-021); cloud IPs, Tor, >11 WARP exits (S-023).
-- Claude as git co-author.
+- Budget fields, WhatsApp, creators >100K (S-001); scraping at search time; city; buyer age/persona (S-025).
+- Captions/hashtags as AI input (S-024).
+- Anonymous sessions, the name asked in chat, pre-ticked categories, more than one re-explain (S-027).
+- Render backend, split hosting (S-025); region `iad1` (S-026); moving the site to Vultr (S-028).
+- In "Add a creator": under 5K followers, or not India-based (S-028).
+- The home-kitchen example in the video (S-028).
+- Spruce, Ultramarine, Oxblood and Ink/Lilac/Cherry palettes, and the slot-machine intro (S-028).
+- Fine-tuning; Sonnet for live search; Haiku for video; fewer than 12 reels (S-024–S-025).
+- Name/bio search, collab snowball, login scraping (S-021); cloud IPs for Instagram pages, Tor, >11 WARP exits (S-023).
 
 ## Sessions
 
 | # | Date | Summary | File |
 |---|---|---|---|
-| S-001 | ≤ 2026-11-16 | Product planning chat (A.txt) | 001 |
-| S-002–S-012 | 2026-11-16 → 19 | Context system, Apify pipeline, admin/demo, Edge Function, rounds, private guide | 001 |
-| S-013–S-020 | 2026-11-19 → 22 | Brand-first matching, OpenRouter, eval, account check, credits | 001 |
-| S-021–S-022 | 2026-11-22 → 24 | Deploy; Apify audit; index (961); scraper research; WARP | 001 |
-| S-023 | 2026-11-24 → 25 | Own scraper repo; 848 final creators; metrics; Supabase reorganised | 002 |
-| S-024 | 2026-11-25 → 26 | Kindred name; Gemini video AI profiles; Kindred Board | 002 |
-| S-025 | 2026-11-26 | Website in web/: chat, top 20 by Kindred Score; AI built but off | 002 |
-| S-026 | 2026-11-26 | Live on Vercel (AI on, $1 cap), name question, Singapore region, deck | 002 |
-| S-027 | 2026-11-27 | Google sign-in, dashboard + name pop-up, AI summary, slider, Let Kindred decide, richer cards; stress test (fixes on hold); live | 002 |
+| S-001–S-022 | ≤ 2026-11-24 | Planning (A.txt), context system, Apify pipeline, brand-first matching, Apify audit, index, WARP | 001 |
+| S-023–S-024 | 2026-11-24 → 26 | Own scraper repo, 848 creators, metrics; Kindred name, Gemini profiles, Kindred Board | 002 |
+| S-025–S-027 | 2026-11-26 → 27 | Website in web/, live on Vercel ($1 cap), Google sign-in, AI summary, cards, stress test | 002 |
+| S-028 | 2026-11-27 → 12-01 | Demo video + voice; Gamma prompt; creator/Meta/Vultr/scale plans; Add a creator live; Oats landing concept | 002 |

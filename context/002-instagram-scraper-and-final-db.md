@@ -492,3 +492,196 @@ Open:
 - Optional: overlay live card numbers on old saved searches (offered, not answered).
 - Contact is free for every signed-in brand until a paywall exists.
 - Old Render API, key rotations, scraper backups: unchanged reminders.
+
+---
+
+## S-028 · 2026-11-27 → 2026-12-01 · Demo video (Remotion + ElevenLabs voice); Gamma PPT prompt; creator sign-up, Meta API, Vultr and scaling plans; "Add a creator" built and live; landing-page concepts (Oats, glitch-decode intro)
+
+Asked:
+- Video: "mere ko 1-3 minute ke andar tak ka ek demo video type bana ke de ... 100 Mb ke andar ka ... premium-looking";
+  "Motion designer graphic type wala banana"; on the first example (a home pickle kitchen): "waise examples bhi mat de.
+  Aisa example deke tu shock kar raha hai ... startup start mein start kara"; "Ek achhe se script bana aur video bhi saath
+  mein bana"; "ElevenLabs pe paste karne ke liye mujhe script de"; "downloads mein ElevenLabs se hai, to tu usse le le.
+  ye aur kar bana ke de mere ko final video"; "kidhar hai video".
+- PPT: "best ppt kaise bana sakte hai saare website check kar ... git pe bhii dekh"; then "gamma se ppt banani ...
+  ekdum best prompt de ... interactive animation wali asthethic aur cool ppt".
+- Creators: "agar kissi instagram creator ko mere platform mai sign up karna hoga toh woh kaise karega uska data apan kaise
+  scrap karege phir uski ai profiling kaise karege"; "meta instagram api wala kaise kar sakte hai"; "zaroori nahi hai na ki
+  agar koi creator apne account se sign in bina kare, bas apni creator ID daale"; agreed two paths: "Add a creator ...
+  koi bhi aake ek creator add karke jayega" and "creator login ... analytics ... preference".
+- Infra: "vultr ke 350$ credits mile hai ... jo abhii vercal pe deploy hai usse vultr pe karna chaiye ya nhii"; storage
+  growth "step by step"; "jab hum data scrap karte hai toh kya hum usse direct mac ke badle vultr par daalde"; "exactly
+  hum isse kaise rakhege jab isse scale karege ... saari possiblities dekh ke".
+- Build: "minimum creators 5K se neeche nahi hona chahiye aur sirf Indian hona chahiye ... Pehle sirf ek 'Add a Creator'
+  wala bana ... creator wala ... banane se pehle rukna"; "isse site pe live karde mai usme jaake creator daalte hu";
+  "maine creator daala, dekh worker ne kya kiya"; then about one listed creator: "isko nikal de datbase se".
+- Landing page: "landing page ... interactive ... color ka ratio ... 45%, 35%, aur 20% ... pehle template bana ke dikha";
+  "premium color ... ye purple, orange, ye sab nahi, aur AI-generated nahi lagna chahiye"; then a reference site
+  (an immersive studio's site with a name intro + "[Enter]"): "starting mai unki website ka naam aata hai ... enter dabane
+  ... cursor kahi bhii jaaye uske piche ek trail ... colours 1. oats, expresso, persimmon 2.ink,lilac,cherry red ... trail
+  uski honi chaiye jo sabse kaam use hua ho"; "oatmeal wala color finak kar ... kindred aise jackpot ki tarah reveal ho";
+  sent a screen recording of the reference intro: "usme dekh starting kaise aararaha usme aisa dekh aur bana";
+  "enter pe box mat rakh"; "enter ka color oat wala rakh jab woh cursor enter pe aaye ... dono mai bracket persimmon".
+
+Done:
+- /context-read (2026-11-27): INDEX matched the code (one file not named in INDEX: `web/src/lib/matching/index.ts`).
+- **Demo video** (project `~/Documents/ojt/kindred-video/`, outside git, Remotion 4.0.547 + React 19, approved by the
+  user with Remotion chosen over Playwright + ffmpeg). Choices asked (AskUserQuestion): Remotion, text + music, creator
+  side shown WITHOUT a "coming soon" label, nothing blurred.
+  - Example brand: one fictional startup "Glow Theory" (vitamin C serum), run as a real live search on
+    kindred-eta-black.vercel.app as test brand 97 with `scripts/live_search.py`. The final step took 10 s and cost $0.0063.
+    Results: 22 shown (6 specialists, top scores 85/81/79/78), 40 checked, 18 hidden.
+  - Scenes, all motion graphics, recreated in React with the real data:
+    - hook, problem, AI-era solopreneurs, pain, reveal
+    - 4 demo steps in a browser frame with cursor
+    - under the hood: 848 creators, 15,750 reels, 8,016 AI-watched reels, 662 profiles
+    - creator side, outro
+  - Music: Mixkit track 568 (4:46 deep house, Mixkit free licence, no credit needed).
+  - Script files: `SCRIPT.md`, `kindred-video-script.txt`, `kindred-voiceover-elevenlabs.txt` (349 words).
+  - The user's ElevenLabs mp3 (2:12.5, voice "Hope - upbeat and clear") went into `public/voice.mp3`. Paragraph starts
+    were found from the pauses (ffmpeg silencedetect, cross-checked sentence by sentence). Each paragraph plays 12 frames
+    after its scene starts. Scenes were lengthened where the voice was longer: problem, results, under the hood. Visuals
+    were retimed to the words, for example the "Kindred Score" callout lands when it is spoken.
+  - Final file: `out/Kindred-Demo-Video.mp4`, 2:25.6, 1080p30, 33.5 MB, normalised to -15 LUFS. Copied to
+    `~/Downloads/Kindred-Demo-Video.mp4` for the OJT portal upload.
+- **PPT:** researched Gamma, Canva, Beautiful.ai, Pitch, Copilot, reveal.js, Slidev, Marp and Presenton, and recommended a
+  Claude-made deck. The user chose Gamma, so a 14-card "Paste in text" prompt was written (Kindred design direction,
+  real numbers, creator side marked "next phase"), with Gamma settings and embed tips.
+- **Plans only, nothing built:**
+  - creator sign-up (bio code vs Meta Instagram Login)
+  - the full Meta API flow (endpoints, token exchange and refresh, App Review)
+  - Vultr use: keep Vercel; use Vultr for an Object Storage backup, an always-on worker VPS and embeddings; check the
+    credit expiry first
+  - storage measured and a step-by-step plan (below)
+  - "scrape straight to Vultr": route A = Mac downloads and uploads to the bucket; route B = Vultr pulls from the CDN,
+    untested
+  - a staged scaling architecture (jobs table, Mac and Vultr workers, hot/warm/temp storage, pgvector, stages to 1 lakh+)
+  - the code limits at scale went to docs/website.md
+- Creator-side design agreed (two paths) → docs/product-design.md "Creator side"; memory `creator-side-two-paths` saved.
+- **"Add a creator" built** (details in docs/website.md "Add a creator"). User rules: 5K–100K followers, India-based
+  (`in_india = yes`; `unclear` goes to review).
+  - Website:
+    - migration `web/db/migrations/004_creator_submissions.sql`: table, RLS own rows, `claim_creator_submissions(n)`
+      with SKIP LOCKED
+    - `web/src/lib/creators.ts`: handle cleaning (profile links accepted), 5 a day, known accounts answered at once,
+      in-flight handles ride along, `heldUsernames()`
+    - `UserError` moved to `web/src/lib/errors.ts` to avoid an import cycle
+    - `/api/creators` (GET, POST), page `/add-creator`, component `AddCreator.tsx`
+    - header link, dashboard card, `proxy.ts` PROTECTED list
+    - brand search (`pool()`) leaves out `review`/`rejected` handles
+  - Worker `worker/creator_worker.py` (status|once|watch, `--no-ai`, `--lanes`, `--max-usd-day`).
+  - Kindred Board: "Add a creator" panel with Approve/Reject (`POST /api/submissions/decide`; Origin + `X-Kindred-Board`
+    header).
+  - Scraper repo: `scrape.py run --min-followers N` adds the status `under_min` (never stored); schema check constraint
+    updated with `scrape.py migrate`.
+  - Tests:
+    - the worker rules agreed with `isCreator` on all 848 creators (0 mismatches)
+    - free real scrapes: a 100K+ account was rejected and nothing stored; a missing handle and an inactive creator were
+      rejected; one listed creator passed up to AI with `--no-ai`
+    - the e2e suite has 17 new checks, **142/142 pass**
+  - Commits: `914bde2` (this repo, pushed) and `379f4f9` (scraper, pushed). Deployed with `vercel deploy --prod` from a
+    `git archive` export (deployment kindred-px3fx5dou, Ready), and checked live signed out and signed in.
+  - Worker started on the Mac: `watch --every 30 --max-usd-day 0.5 --lanes warp1..warp10`.
+- Live test by the user (4 handles):
+  - a dental-care educator (28.7K, Fitness & Wellness): listed, $0.0177
+  - a cricket-history creator (14.1K, Sports, niche): listed, $0.0187. Before it the DB had 1 Sports creator.
+  - a movie fan page: rejected, no reel in 45 days, no AI cost
+  - a local dance/event creator (13.9K, Music & Dance): listed, $0.0146. The user then ordered it removed. Its rows were
+    backed up to `instagram-scraper/state/backups/2026-11-30_removed_<handle>/rows.json` and deleted from `reel_ai`,
+    `creator_ai`, `creator_metrics`, `scrape_reels` and `scrape_profiles`. Its bucket photo was deleted, its media moved
+    to `media_removed/`, `scrape_status` set to `not_creator` and the submission set to `rejected`.
+- **Landing-page concepts** (`~/Documents/ojt/kindred-design/`, outside git; the real site is untouched):
+  1. `landing-concept.html` → artifact https://claude.ai/artifact/Qq7PtQYgiuo4V5RkSNGpJj (Spruce / Ultramarine / Oxblood
+     palettes at 45/35/20, "Try it" demo, sticky how-it-works). Superseded.
+  2. `landing-immersive.html` → artifact https://claude.ai/artifact/3nGw43QGqFp1tJpAeBtnbC (v6 published):
+     - GSAP 3.12.5 + ScrollTrigger, Lenis 1.1.13
+     - cursor trail on a canvas in the 20% colour
+     - scroll effects: word reveals, parallax cards, scrubbed statement, counters, horizontal pinned "how it works",
+       scaling accent block, scroll-velocity marquee, nav that hides on scroll down
+     - intro history: counter + rising KINDRED → slot-machine reels ("jackpot") → finally a glitch decode copied from
+       the user's recording of the reference intro (letters appear in random order as mirrored or shifted shards and
+       symbols, lock in about 3 s; small 000→100 counter; then `[ ENTER _ ]`)
+     - Oats palette made final
+     - Enter: the box removed (it was the focus ring from auto-focus); now oats, with brackets turning persimmon on
+       hover/click (saved locally as `preview.html`; NOT published, see below)
+
+Did not work:
+- Remotion's bundled chrome-headless-shell hung on "Waiting for root component to load" (even for an empty composition);
+  `--gl=swangle|angle|swiftshader` did not help. Fix: `remotion.config.ts` → `setBrowserExecutable` = the installed
+  Google Chrome.
+- Headless-Chrome screenshots with `--virtual-time-budget` showed GSAP intros half-done (counter 100 but no letters);
+  real-time checks over the DevTools protocol (Node 24 built-in WebSocket, `scratchpad/cdp*.mjs`) showed they worked.
+  Playwright MCP was again "Browser is already in use" all session.
+- FreePD (public-domain music) is closed. Mixkit list HTML put the mp3 links next to the wrong titles; durations were
+  checked with ffmpeg instead.
+- `brand_searches?select=…,chat` → HTTP 400 (no such column).
+- The first claim-function draft locked rows after picking handles (could hand the same handle to two workers);
+  rewritten with SKIP LOCKED inside the subquery.
+- An e2e page check failed on "@instagram" because React renders `@<!-- -->instagram`.
+- The first worker draft could have decided from an old `scrape_status` row when the scraper did not run (lanes down).
+  Fixed: only rows with `finished_at` after the batch start count.
+- Concept page: a `.why` class inside the demo card clashed with the `.why` section (big sage boxes); fixed.
+  The first jackpot reel widths took the widest random letter; fixed with an absolutely positioned ghost measured after
+  fonts load. At 1440 px "KINDRED" overflowed; size reduced.
+- The reference site could not be read: WebFetch returned only text, and headless Chrome showed "Error creating WebGL
+  context" (the site is Nuxt + Lenis + WebGL). The user's screen recording was used instead. The filename has a U+202F
+  narrow no-break space before "PM", so plain paths failed; a glob worked.
+- Artifact publish of `landing-immersive.html` v7 failed 3 times: "timeout of 15000ms exceeded" (artifact-type
+  lookup). Stopped retrying; the user was told and a local `preview.html` was opened.
+- `vercel link` in the export folder wrote `.env.local` (a token) and changed `.gitignore` there; deleted before deploy.
+
+Established:
+- Storage on 2026-11-30:
+  - media 21.68 GB for 848 creators (25.6 MB each): mp4 18.38 GB, m4a 2.68 GB, jpg 0.62 GB
+  - every `.mp4` already contains its audio, so `.m4a` is a duplicate (about 12%)
+  - the Mac has 228 GB with only 43 GB free
+  - the Supabase "database" DB is 108 MB of the 500 MB free plan (`scrape_reels` 61 MB; ~127 KB per creator, so ~4K
+    creators fill the free DB)
+  - creator photos 3.8 MB for 662
+- Meta Instagram API (docs, 2026):
+  - business login: short token 1 h, long token 60 days, refresh after 24 h
+  - scopes `instagram_business_basic` and `instagram_business_manage_insights`
+  - `follower_demographics` needs 100+ followers and lags up to 48 h
+  - `views` replaced plays/impressions (Apr 2025)
+  - `media_url` is omitted for reels with copyrighted/licensed audio (the docs' changelog dates the newer wording
+    2026-07-30)
+  - public use needs Business Verification, then App Review
+- Vultr promo credits can expire (30 days to 12 months, depending on the offer); destroying a server stops billing,
+  stopping it does not.
+- Vercel Hobby is for non-commercial use (Pro is needed once Kindred charges).
+- One "Add a creator" check takes ~4.5–6.5 min (scrape ~2 min on 10 Docker lanes, metrics ~30 s, AI ~2–3 min) and costs
+  ~$0.015–0.019 when the AI runs.
+- Starting Docker Desktop also brought up other projects' containers (35 running on 2026-12-01, incl. "frontend-proxy",
+  "load-generator").
+
+User decided:
+- Video: Remotion; text + music, then the ElevenLabs voice added; creator side shown without a label; real creators
+  unblurred; examples must be startup-type (no home-kitchen example).
+- PPT: Gamma, from the prompt given.
+- Keep the site on Vercel (no move to Vultr).
+- Creator side: two paths. "Add a creator" now, open to anyone signed in. Creator login later, and the user wants to
+  discuss it before it is built. Min **5K** followers, **India-based only**.
+- "Add a creator" went live; the worker runs on the Mac.
+- One listed creator removed by hand (no rule given yet).
+- Landing: earlier "no purple/orange" was replaced by the user's own palettes. **Oats · Espresso · Persimmon final**;
+  intro = glitch decode like the reference; Enter oats, brackets persimmon on hover/click.
+
+Open:
+- Publish `~/Documents/ojt/kindred-design/landing-immersive.html` as v7 of artifact 3nGw43QGqFp1tJpAeBtnbC (failed on
+  timeouts). Then, only with the user's OK, port the landing to the real site. That also means re-colouring the app
+  (logo, buttons, chat) to Oats.
+- Offered: a design audit of the concept (padding findings) — not answered.
+- Creator login (phase 2): talk to the user first.
+- Running on the Mac:
+  - worker (pid 65880 on 2026-12-01)
+  - local LLM-off prod server on :3000 (an old 2026-11-27 server on :3000 was killed)
+  - Kindred Board :8791 (restarted with the new code)
+  - Docker WARP
+- Not done (only planned):
+  - Vultr: credit expiry check, Object Storage backup of the 20 GB media, worker VPS, WARP-on-VPS and CDN-download tests
+  - drop the duplicate `.m4a`
+  - move raw JSON out of Postgres
+  - fix the `.limit(5000)` code limits
+  - incremental refresh
+  - Meta App Review
+- Unchanged from S-027: the on-hold UX and matching fixes, the old Render API, key rotations.
