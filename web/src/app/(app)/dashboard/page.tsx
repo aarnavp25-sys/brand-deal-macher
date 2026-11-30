@@ -30,7 +30,7 @@ export default async function Dashboard() {
 
   return (
     <div>
-      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent-text">Dashboard</p>
+      <p className="mono text-sm font-semibold uppercase tracking-[0.08em] text-accent-text">Dashboard</p>
       <h1 className="display mt-2 text-4xl font-extrabold md:text-5xl">{first ? `Hi ${first}!` : "Welcome to Kindred"}</h1>
       <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-muted">
         Find Instagram creators who can actually sell your product.

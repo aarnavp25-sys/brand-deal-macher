@@ -164,6 +164,14 @@ phone and gadget creators, always as "good", never "strong". Causes, biggest fir
 Fixes proposed in the report (form + buyer in brand understanding, stricter "good", niche bonus, topic specialists
 across categories, new collection round) are ON HOLD by the user's decision of 2026-11-27.
 
+**Code limits at larger scale (found 2026-11-30, not fixed):**
+- `pool()` in `lib/matching/index.ts` loads every active creator with `.limit(5000)` and all reel notes into Node on
+  each search (after a 5-minute cache). Above 5,000 creators, the rest are silently left out. Fix: filter in SQL
+  (gender, language, followers, category), take the top ~200 with pgvector, then apply the formula and the AI.
+- `loadCardStats()` uses the same `.limit(5000)`.
+- The $1 AI cap check in `lib/llm.ts` reads up to 100,000 `llm_calls` rows to add up their cost; a SQL `sum()` would
+  do the same work in the database.
+
 ## Where things run
 
 Everything runs in one Next.js app on Vercel: pages and the API (route handlers) live on the same domain. No Render.
@@ -216,7 +224,26 @@ Every route handler and page checks the user again with `supabase.auth.getUser()
 
 ## Design
 
-One accent (Instagram's warm coral `#ff5a36`, dark ink text on it for contrast), neutral off-white / off-black, no
-purple (user: "Purple color bilkul nahi"). Font: Archivo only, its wide cut for headings. Creator photos sit in an
-Instagram-style story ring (amber → coral → pink). Light and dark follow the visitor's system setting. Cards 16px
-radius, inputs 12px, buttons and chips pills.
+Since 2026-12-01 the site uses the look of the approved landing concept (`~/Documents/ojt/kindred-design/
+landing-immersive.html`, artifact 3nGw43QGqFp1tJpAeBtnbC), chosen by the user over several palettes and intros.
+
+- **Colour:** Oats `#ECE3D2` (ground, ~45%), Espresso `#3A2920` (bands, ~35%), Persimmon `#E4643A` (accent, ~20%).
+  Persimmon as text on Oats is the darker `#B5431D` (bright Persimmon is only 2.6:1 there). Text on Persimmon is
+  `#241510`. One light look only: no dark theme (user, 2026-12-01). No purple (user: "Purple color bilkul nahi").
+- **Type:** Stardos Stencil for headings (tall, set with `scaleY` on the landing), JetBrains Mono for labels and
+  numbers, Instrument Serif for the story strip and the landing numbers, Reenie Beanie for a few handwritten notes,
+  Archivo for body text. All served by `next/font` from the site itself (CSP `font-src 'self'`).
+- **Logo "The Fit":** a stencil K cut in two (stem = brand, arms = creator) with a Persimmon dot in the gap
+  (`components/Logo.tsx` `KMark`, `app/icon.svg`; logo sheet artifact BJu6S3U2o66fMHRMPJrYXR).
+- **Shape:** cards 16px radius, inputs 12px, buttons and chips pills. Creator photos sit in a solid Persimmon ring.
+
+**Home page = the landing** (`components/Landing.tsx`): the concept's markup (`landing-markup.ts`, generated) and
+CSS (`app/landing.css`, every rule scoped under `.kl` so nothing leaks into the app) with the runtime in
+`landing-runtime.js` (GSAP 3.12 + ScrollTrigger + Lenis from npm). The runtime cleans up listeners, loops,
+ScrollTriggers and Lenis when the visitor leaves the page. Effects: glitch-decode intro with `[ ENTER ]` (only the
+button or the Enter key opens the page), smooth scroll, cursor trail, scroll counter `[ 000 ]`, a story strip that
+follows scroll speed, a pinned horizontal "How it works", creator-type lines whose word gaps open and close with
+scroll, and numbers that count up when they come into view. The landing numbers (848 creators, 8,016 reels, 662
+profiles, 685 active) are the 2026-11-30 figures written into the markup; update them by hand.
+Copy rules from the user: no "small brands" wording ("growing / rising brands"), no promise of a ready campaign or
+reel idea, do not say "we watch reels" in the hero, the sample profile card is labelled "Sample profile".

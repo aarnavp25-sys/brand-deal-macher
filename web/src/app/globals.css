@@ -1,44 +1,30 @@
 @import "tailwindcss";
 
 /*
-  Kindred design tokens.
-  One accent (Instagram's warm coral), neutral off-white / off-black, no purple anywhere.
-  Shape rule: cards 16px, inputs 12px, buttons and chips full pill. Used everywhere.
-  Theme follows the visitor's system setting (light / dark).
+  Kindred design tokens (2026-12-01, from the landing page).
+  Palette Oats 45 / Espresso 35 / Persimmon 20, the user's final choice. One committed light look: no dark theme
+  (user, 2026-12-01). Shape rule: cards 16px, inputs 12px, buttons and chips full pill.
 */
 :root {
-  --bg: #f4f4f1;
-  --surface: #fdfdfb;
-  --surface-2: #ececE8;
-  --ink: #141417;
-  --muted: #55555d;
-  --line: #dcdcd6;
-  --accent: #ff5a36;
-  --accent-ink: #141417;      /* text on the accent: dark ink keeps WCAG AA (about 5.9:1) */
-  --accent-text: #c2361a;     /* accent used as text on light surfaces (AA on --bg) */
-  --accent-soft: #ffe4dc;
-  --ring-a: #ffb23f;          /* story-ring gradient: amber -> coral -> pink, never purple */
-  --ring-b: #ff5a36;
-  --ring-c: #e8336d;
-  --ok: #1f7a4d;
-  --warn: #9a5b00;
-  --shadow: 0 1px 0 rgb(20 20 23 / 0.04), 0 12px 32px -16px rgb(20 20 23 / 0.18);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111113;
-    --surface: #19191c;
-    --surface-2: #222226;
-    --ink: #f1f1ed;
-    --muted: #a3a3ab;
-    --line: #2d2d32;
-    --accent-text: #ff8a6b;
-    --accent-soft: #3a1d16;
-    --ok: #5cc48f;
-    --warn: #f0b45a;
-    --shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 40px -18px rgb(0 0 0 / 0.7);
-  }
+  color-scheme: light;
+  --bg: #ECE3D2;              /* Oats */
+  --surface: #F6F0E4;         /* light oats card */
+  --surface-2: #E2D7C3;       /* darker oats */
+  --ink: #2C1F18;
+  --muted: #66564B;           /* ~5:1 on Oats */
+  --line: #D3C6B0;
+  --espresso: #3A2920;
+  --espresso-ink: #ECE3D2;
+  --accent: #E4643A;          /* Persimmon: fills, rings, dots */
+  --accent-ink: #241510;      /* text on Persimmon */
+  --accent-text: #B5431D;     /* Persimmon as text on Oats (~4.3:1) */
+  --accent-soft: #F1D2C0;
+  --ring-a: #E4643A;          /* the photo ring is solid Persimmon now (no Instagram gradient) */
+  --ring-b: #E4643A;
+  --ring-c: #E4643A;
+  --ok: #1F6B45;
+  --warn: #8A5200;
+  --shadow: 0 1px 0 rgb(44 31 24 / 0.05), 0 18px 40px -24px rgb(44 31 24 / 0.35);
 }
 
 @theme inline {
@@ -54,7 +40,10 @@
   --color-accent-soft: var(--accent-soft);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-espresso: var(--espresso);
+  --color-espresso-ink: var(--espresso-ink);
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jbmono), ui-monospace, Menlo, monospace;
   --radius-card: 16px;
   --radius-field: 12px;
 }
@@ -70,16 +59,23 @@ body {
   font-variation-settings: "wdth" 100;
 }
 
-/* Wide cut of Archivo for headings (same family, width axis). */
+/* Headings: the tall stencil serif of the landing page. */
 .display {
-  font-variation-settings: "wdth" 118;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  font-family: var(--font-stencil), "Rockwell", Georgia, serif;
+  font-weight: 700;
+  font-variation-settings: normal;
+  letter-spacing: 0.005em;
+  line-height: 1.04;
 }
+/* Labels, numbers and meta text, as on the landing page. */
+.mono { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; letter-spacing: -0.01em; }
+.label { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.serif { font-family: var(--font-kserif), "Iowan Old Style", Georgia, serif; font-weight: 400; }
+.hand { font-family: var(--font-hand), "Bradley Hand", cursive; color: var(--accent-text); font-weight: 400; }
 
-/* Instagram-style story ring around creator photos and the logo mark. */
+/* Ring around creator photos and the logo mark: solid Persimmon. */
 .story-ring {
-  background: conic-gradient(from 210deg, var(--ring-a), var(--ring-b), var(--ring-c), var(--ring-a));
+  background: var(--accent);
   border-radius: 9999px;
   padding: 2.5px;
 }
