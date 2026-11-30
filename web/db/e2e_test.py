@@ -12,7 +12,7 @@ What it does (no LLM, no OpenRouter):
 Test users live on the domain kindred-test.example.com; remove them with: python3 web/db/test_login.py --delete-all
 Python 3 stdlib only.
 """
-import http.cookiejar, json, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
+import http.cookiejar, json, pathlib, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000").rstrip("/")
@@ -429,6 +429,72 @@ def security(clients):
     check("no X-Powered-By header", not h.get("X-Powered-By"))
 
 
+def add_creator():
+    """'Add a creator' (2026-11-30): API rules, limits, privacy. The worker (Instagram scraping + AI) is not run here."""
+    print("\n== Add a creator")
+    anon = Client()
+    s, h, _ = anon.req("GET", "/add-creator", origin=None)
+    check("signed out: Add a creator page sends to Google sign-in", s in (302, 307) and "/login?next=%2Fadd-creator" in h.get("Location", ""),
+          f"{s} {h.get('Location')}")
+    s, _ = anon.json("POST", "/api/creators", {"handle": "someone"})
+    check("signed out: adding a creator is refused (401)", s == 401, str(s))
+
+    a, b = Client(), Client()
+    a.login(8)
+    b.login(9)
+    uid_a = admin_user("brand8@kindred-test.example.com")["id"]
+    uid_b = admin_user("brand9@kindred-test.example.com")["id"]
+    for uid in (uid_a, uid_b):   # rows left by an earlier run
+        rest(f"/rest/v1/creator_submissions?submitted_by=eq.{uid}", SECRET, method="DELETE")
+
+    _, listed = rest("/rest/v1/creator_overview?select=username&ai_status=eq.done&activity=eq.active&account_type=eq.creator"
+                     "&in_india=eq.yes&followers=gte.5000&limit=1", SECRET)
+    _, shop = rest("/rest/v1/creator_overview?select=username&ai_status=eq.stopped_non_creator&limit=1", SECRET)
+    new = f"kindred_e2e_{int(time.time()) % 100000}"
+    try:
+        s, j = a.json("POST", "/api/creators", {"handle": "not a handle!"})
+        check("invalid handle refused (400)", s == 400, f"{s} {j}")
+        s, j = a.json("POST", "/api/creators", {"handle": "https://www.instagram.com/reel/abc123/"})
+        check("a post/reel link is refused (400)", s == 400, f"{s} {j}")
+        s, j = a.json("POST", "/api/creators", {"handle": "@" + listed[0]["username"].upper()})
+        check("a creator already on Kindred is answered at once (already_listed)", s == 200 and j["submission"]["status"] == "already_listed", f"{s} {j}")
+        s, j = a.json("POST", "/api/creators", {"handle": shop[0]["username"]})
+        check("a known shop/page account is turned down at once", s == 200 and j["submission"]["status"] == "rejected", f"{s} {j}")
+        s, j = a.json("POST", "/api/creators", {"handle": new})
+        first = j.get("submission", {}).get("id")
+        check("a new handle is queued for the worker", s == 200 and j["submission"]["status"] == "queued", f"{s} {j}")
+        s, j = a.json("POST", "/api/creators", {"handle": f"https://www.instagram.com/{new}/?igsh=xyz"})
+        check("the same handle as a profile link is not added twice", s == 200 and j["submission"]["id"] == first, f"{s} {j}")
+        a.json("POST", "/api/creators", {"handle": new + "_2"})
+        a.json("POST", "/api/creators", {"handle": new + "_3"})
+        s, j = a.json("POST", "/api/creators", {"handle": new + "_4"})
+        check("a 6th creator in one day is refused (429)", s == 429, f"{s} {j}")
+        s, j = a.json("GET", "/api/creators")
+        check("the user sees the 5 creators they added", s == 200 and len(j.get("submissions", [])) == 5, f"{s} {len(j.get('submissions', []))}")
+        s, j = b.json("GET", "/api/creators")
+        check("another user sees none of them", s == 200 and j.get("submissions") == [], f"{s} {j}")
+        s, j = b.json("POST", "/api/creators", {"handle": new})
+        check("another user adding a handle being checked rides along (queued)", s == 200 and j["submission"]["status"] == "queued", f"{s} {j}")
+        s, _ = a.json("POST", "/api/creators", {"handle": "x.y"}, origin=None)
+        check("CSRF: adding without Origin is blocked (403)", s == 403, str(s))
+        s, _, html = a.req("GET", "/add-creator", origin=None)
+        check("Add a creator page renders the list", s == 200 and "Creators you added" in html and new in html, str(s))
+        s, j = rest("/rest/v1/creator_submissions?select=id&limit=1", PUB)
+        check("public key cannot read creator_submissions", s in (401, 403) or j == [], f"{s} {j}")
+        token = next((urllib.parse.unquote(ck.value) for ck in b.jar if "auth-token" in ck.name), None)
+        if token and token.startswith("base64-"):
+            import base64
+            token = json.loads(base64.b64decode(token[7:] + "==").decode()).get("access_token")
+        if token:
+            s, j = rest("/rest/v1/creator_submissions?select=submitted_by", PUB, token)
+            check("reading Supabase directly shows only one's own added creators", s == 200 and j and all(r["submitted_by"] == uid_b for r in j), f"{s} {j}")
+            s, j = rest("/rest/v1/creator_submissions", PUB, token, "POST", {"submitted_by": uid_b, "username": "direct.insert"})
+            check("added creators cannot be inserted directly", s in (401, 403), f"{s} {j}")
+    finally:   # never leave fake handles in the worker's queue
+        for uid in (uid_a, uid_b):
+            rest(f"/rest/v1/creator_submissions?submitted_by=eq.{uid}", SECRET, method="DELETE")
+
+
 def bundle_scan():
     print("\n== Browser bundle")
     static = HERE.parent / ".next" / "static"
@@ -446,6 +512,7 @@ if __name__ == "__main__":
     clients = [run_brand(*b) for b in BRANDS]
     typed_brand()
     security(clients)
+    add_creator()
     bundle_scan()
     print(f"\n{passed} passed, {len(failed)} failed")
     for f in failed:

@@ -1,5 +1,6 @@
 import "server-only";
 import { admin } from "@/lib/supabase/admin";
+import { UserError } from "@/lib/errors";
 import { BriefSchema, type Draft, KINDRED_DECIDES, MAX_EXPLAINS, type StepId, TypedName, guessCategory, nextStep, parseAnswer } from "@/lib/brief";
 import { type Line, describe, lines, parseTyped } from "@/lib/conversation";
 import { countMatches } from "@/lib/filters";
@@ -46,11 +47,7 @@ const MAX_MESSAGES = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLS = "id,title,status,messages,brief,results,error,created_at,updated_at";
 
-export class UserError extends Error {
-  constructor(message: string, public status = 400) {
-    super(message);
-  }
-}
+export { UserError };
 
 const now = () => new Date().toISOString();
 

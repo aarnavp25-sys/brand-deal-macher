@@ -89,6 +89,10 @@
   .chip b { font-weight: 650; }
   .rn { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; }
   .rn div { margin: 1px 0; }
+  .subs { margin: 6px 28px 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .subs summary { padding: 10px 14px; cursor: pointer; font-weight: 600; }
+  .subs table td, .subs table th { text-align: left; white-space: normal; }
+  .subs .act { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -96,6 +100,12 @@
   <h1>Kindred Board</h1>
   <span class="sub" id="calc"></span>
 </header>
+<details class="subs" id="subs"><summary id="subs-sum">Add a creator: submissions</summary>
+  <div style="overflow:auto;max-height:340px"><table>
+    <thead><tr><th>Handle</th><th>Status</th><th>Reason</th><th>Followers</th><th>In India</th><th>Type / category</th><th>Added by</th><th>Added</th><th></th></tr></thead>
+    <tbody id="subs-rows"></tbody>
+  </table></div>
+</details>
 <section class="cards" id="cards"></section>
 <section class="filters">
   <input type="search" id="q" placeholder="Search username or bio">
@@ -339,6 +349,35 @@ document.getElementById("rows").addEventListener("click", e => { const tr = e.ta
 document.getElementById("shade").onclick = closeDrawer;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 document.getElementById("reload").onclick = async () => { await fetch("/api/refresh"); await load(); };
+const SUB_BADGE = { listed: "b-ok", already_listed: "b-ok", review: "b-warn", rejected: "b-bad" };
+async function loadSubs() {
+  const rows = await (await fetch("/api/submissions")).json();
+  const review = rows.filter(r => r.status === "review").length;
+  document.getElementById("subs-sum").textContent =
+    `Add a creator: ${rows.length} handle${rows.length === 1 ? "" : "s"}` + (review ? ` · ${review} waiting for your check` : "");
+  if (review) document.getElementById("subs").open = true;
+  document.getElementById("subs-rows").innerHTML = rows.length ? rows.map(r => {
+    const d = r.detail || {};
+    const btns = r.status === "review"
+      ? `<button class="btn" data-u="${esc(r.username)}" data-d="listed">Approve</button> <button class="btn" data-u="${esc(r.username)}" data-d="rejected">Reject</button>` : "";
+    return `<tr><td><a href="https://www.instagram.com/${encodeURIComponent(r.username)}/" target="_blank" rel="noopener">@${esc(r.username)}</a></td>
+      <td><span class="badge ${SUB_BADGE[r.status] || "b-n"}">${esc(r.status.replace("_", " "))}</span></td>
+      <td>${esc(r.reason || "")}</td><td>${n(d.followers)}</td><td>${esc(d.in_india || "—")}</td>
+      <td>${esc([d.account_type, d.category].filter(Boolean).join(" / ") || "—")}</td>
+      <td>${r.added_by}</td><td>${esc((r.created_at || "").slice(0, 16).replace("T", " "))}</td><td class="act">${btns}</td></tr>`;
+  }).join("") : '<tr><td colspan="9" class="muted">Nobody added yet.</td></tr>';
+}
+document.getElementById("subs-rows").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-u]");
+  if (!b) return;
+  const verb = b.dataset.d === "listed" ? "Approve" : "Reject";
+  if (!confirm(`${verb} @${b.dataset.u}?`)) return;
+  const r = await fetch("/api/submissions/decide", { method: "POST", headers: { "Content-Type": "application/json", "X-Kindred-Board": "1" },
+    body: JSON.stringify({ username: b.dataset.u, decision: b.dataset.d }) });
+  if (!r.ok) alert("Could not save: " + ((await r.json().catch(() => ({}))).error || r.status));
+  await loadSubs();
+});
+loadSubs().catch(() => { document.getElementById("subs-sum").textContent = "Add a creator: could not load submissions"; });
 load().catch(e => { document.querySelector(".wrap").outerHTML = `<p class="err">Could not load data: ${esc(e.message)}</p>`; });
 </script>
 </body>

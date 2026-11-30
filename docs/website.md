@@ -114,6 +114,42 @@ Who counts as a creator on the site: `creator_overview` rows with `ai_status = d
 `in_india` not "no", `quality` not "weak", no "not brand-safe" flag. On 2026-11-26 that was 598 of 662 profiled
 creators. Thin categories: Home Decor & Handmade 2, Jewelry 3, Home & Household 5, Parenting & Kids 7.
 
+## Add a creator (since 2026-11-30)
+
+Anyone signed in can suggest an Instagram handle on `/add-creator` (link in the header and on the dashboard). The user
+asked for it so the creator database grows without creators having to sign up; a separate "creator login" (claim your
+profile, analytics, preferences) is planned and not built.
+
+**Rules for being listed** (user, 2026-11-30): a real creator account (not a shop, brand, page, organisation or
+personal account), public, **5K to 100K followers** ("5K se neeche nahi"), a reel in the last 45 days, and
+**India-based** ("sirf Indian"). India-based uses the video AI's existing `in_india` field: `yes` = listed, `no` =
+rejected, `unclear` = `review` (checked by hand). The other AI rules are the same ones brand search uses
+(`isCreator` in `lib/matching`): weak quality or a "not brand-safe" flag means not listed.
+
+**Flow.**
+1. `POST /api/creators` (`lib/creators.ts`) cleans the handle (also accepts profile links) and allows 5 a day per
+   user. If Kindred already knows the account it answers at once: `already_listed`, or `rejected` for a known shop or
+   page or a non-Indian creator. Otherwise the row is `queued` in `public.creator_submissions` (migration 004). A
+   handle already being checked for someone else rides along with that check, so it is never scraped twice.
+2. `worker/creator_worker.py` (Mac; the scraper's lanes live there) claims queued handles with
+   `claim_creator_submissions(n)` (SKIP LOCKED), then:
+   - runs `scrape.py run --users … --min-followers 5000`. Accounts under 5K (`under_min`) or at 100K+ are never stored.
+   - applies the cheap rules: not found, private, restricted, follower range, 45-day activity.
+   - runs `scrape.py metrics` and the video AI (`gemini_run.py --users … --redo`, cap $0.05 per creator, daily cap $1
+     by default).
+   - applies the AI rules, uploads the profile photo, and writes the status, a reason in plain words, the facts and
+     the AI cost.
+   Only scrape results written after the batch started count: an old row must not decide anything. Blocked or
+   failed handles go back to the queue, and are turned down after 3 tries.
+3. The page polls `GET /api/creators` every 5 s while anything is being checked.
+4. Brand search (`pool()` in `lib/matching`) leaves out handles in `review` or turned down after one
+   (`heldUsernames()`); a listed creator appears after the 5-minute pool cache.
+5. Kindred Board (8791) has an "Add a creator" panel with Approve / Reject for `review` handles. It is the board's
+   only write action, guarded by Origin + a custom header.
+
+**Privacy.** Users see only their own added handles (RLS + API filter). The public key can't read the table. Worker
+logs hold real handles and stay in the gitignored `worker/state/`.
+
 ## Known matching limits (stress test of 20 brands, 2026-11-27)
 
 Report: "Kindred — Matching Stress Test (20 brands)" (private Claude Doc, https://claude.ai/artifact/Mav7LbwJsy26j7GhNHXsb4).

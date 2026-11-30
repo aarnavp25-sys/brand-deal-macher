@@ -48,6 +48,18 @@ export default async function Dashboard() {
         </Link>
       </section>
 
+      <section className="card mt-4 flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between md:p-7">
+        <div>
+          <h2 className="display text-xl font-bold md:text-2xl">Know a creator who should be here?</h2>
+          <p className="mt-1 max-w-[56ch] leading-relaxed text-muted">
+            Add their Instagram handle. We check their reels and list them if they fit.
+          </p>
+        </div>
+        <Link href="/add-creator" className="btn btn-ghost h-11 shrink-0 px-6">
+          Add a creator
+        </Link>
+      </section>
+
       {searches.length > 0 && (
         <dl className="mt-6 grid grid-cols-3 gap-3">
           <Stat label="Searches done" value={done.length} />

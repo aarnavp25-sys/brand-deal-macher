@@ -21,3 +21,6 @@ index/__pycache__/
 
 # AI profile outputs (raw model answers, logs, cut videos): local only
 ai/state/
+
+# "Add a creator" worker logs (real handles): local only, the repo is public
+worker/state/

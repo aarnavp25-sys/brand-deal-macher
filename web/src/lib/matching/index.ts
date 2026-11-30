@@ -1,5 +1,6 @@
 import "server-only";
 import { admin } from "@/lib/supabase/admin";
+import { heldUsernames } from "@/lib/creators";
 import { type Brief, type Category, LANGUAGES } from "@/lib/brief";
 import { type Facet, passes } from "@/lib/filters";
 import type { ProductInfo } from "@/lib/product";
@@ -169,13 +170,15 @@ async function loadCardStats(): Promise<Map<string, { mean_views: number | null;
 
 export async function pool(): Promise<Entry[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.entries;
-  const [{ data, error }, notes, stats] = await Promise.all([
+  const [{ data, error }, notes, stats, held] = await Promise.all([
     admin().from("creator_overview").select(SELECT).eq("ai_status", "done").eq("activity", "active").order("followers", { ascending: false }).limit(5000),
     loadReelNotes(),
     loadCardStats(),
+    heldUsernames(),
   ]);
   if (error) throw new Error(`creator data: ${error.message}`);
-  const rows = (data as unknown as Row[]).filter(isCreator);
+  // "Add a creator" handles waiting for a hand check (or turned down by one) stay out of results (2026-11-30).
+  const rows = (data as unknown as Row[]).filter((r) => isCreator(r) && !held.has(r.username));
   const eng = percentiles(rows, (r) => r.engagement_rate);
   const reach = percentiles(rows, (r) => r.reach_ratio);
   const entries = rows.map((r): Entry => {

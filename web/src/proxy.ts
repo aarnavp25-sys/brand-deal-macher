@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 
 /** Pages that need a Google sign-in (user, 2026-11-27: "google se sign in ke baad hi kuch bhii search kar sakta hai").
  *  The home page stays public. */
-const PROTECTED = ["/dashboard", "/find", "/results"];
+const PROTECTED = ["/dashboard", "/find", "/results", "/add-creator"];
 
 /**
  * Runs before every page and API request:

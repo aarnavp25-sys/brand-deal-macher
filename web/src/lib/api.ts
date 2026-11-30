@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { currentBrand, type Brand } from "@/lib/auth";
-import { UserError } from "@/lib/searches";
+import { UserError } from "@/lib/errors";
 
 const MAX_BODY = 8_000; // bytes; the longest answer is 1,500 characters
 

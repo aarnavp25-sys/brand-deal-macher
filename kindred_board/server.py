@@ -1,9 +1,10 @@
-"""Kindred Board: read-only admin dashboard for the scraped creators and their AI profiles: http://127.0.0.1:8791
+"""Kindred Board: admin dashboard for the scraped creators and their AI profiles: http://127.0.0.1:8791
 
   ../instagram-scraper/.venv/bin/python kindred_board/server.py [--port 8791]   (from the Brand Deal Matcher folder)
 
 Reads Supabase schema public (final data) with the service key (server side only; the browser never sees it) and serves the local
 media files (covers, profile pictures, reel videos with Range support). Binds to 127.0.0.1 only.
+The one write action: approve or reject an "Add a creator" handle that is waiting for a hand check (status 'review').
 """
 import argparse
 import csv
@@ -11,7 +12,9 @@ import io
 import json
 import mimetypes
 import os
+import re
 import sys
+from datetime import datetime, timezone
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,6 +32,7 @@ CACHE_S = 60
 _cache, _lock = {}, threading.Lock()
 store = None
 META = {"hidden_non_creators": 0}
+PORT = 8791
 # flat AI columns from public.creator_ai (written by tools/gemini_run.py)
 AI_COLS = ("status,account_type,category,secondary_category,content_mix,format_mix,creator_gender,languages,main_language,"
            "niche,niche_status,creator_role,secondary_role,show_as_expert,credentials,audience_stated,audience_gender_est,"
@@ -107,6 +111,25 @@ def creator(u):
     return cached("c:" + u, load)
 
 
+def submissions():
+    """'Add a creator' handles, newest first, one row per handle (several people may add the same one)."""
+    rows = store.select("creator_submissions", {"select": "username,status,reason,detail,created_at,decided_at",
+                                                "order": "created_at.desc"})
+    out = {}
+    for r in rows:
+        u = r["username"]
+        if u not in out:
+            out[u] = dict(r, added_by=0)
+        out[u]["added_by"] += 1
+    return list(out.values())
+
+
+DECISION = {
+    "listed": "Listed after a hand check. Brands can find this creator now.",
+    "rejected": "Not listed after a hand check.",
+}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -160,6 +183,30 @@ class H(BaseHTTPRequestHandler):
                     return
                 left -= len(chunk)
 
+    def do_POST(self):
+        """Approve / reject a handle in review. Only from this page: same Origin + a custom header (no cross-site
+        form can send that), small JSON body."""
+        p = unquote(urlparse(self.path).path)
+        origin = self.headers.get("Origin", "")
+        if origin not in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}") or self.headers.get("X-Kindred-Board") != "1":
+            return self.send(403, {"error": "blocked"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if p != "/api/submissions/decide" or n > 2000:
+                return self.send(404, {"error": "not found"})
+            body = json.loads(self.rfile.read(n) or b"{}")
+            u, d = str(body.get("username", "")), body.get("decision")
+            if not re.fullmatch(r"[a-z0-9._]{1,30}", u) or d not in DECISION:
+                return self.send(400, {"error": "bad request"})
+            now = datetime.now(timezone.utc).isoformat()
+            store.patch("creator_submissions", {"username": f"eq.{u}", "status": "eq.review"},
+                        {"status": d, "reason": DECISION[d], "decided_at": now, "updated_at": now})
+            with _lock:
+                _cache.clear()
+            return self.send(200, {"ok": True})
+        except Exception as e:  # noqa: BLE001
+            return self.send(500, {"error": f"{type(e).__name__}: {e}"})
+
     def do_GET(self):
         url = urlparse(self.path)
         p = unquote(url.path)
@@ -168,6 +215,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
             if p == "/api/creators":
                 return self.send(200, creators())
+            if p == "/api/submissions":
+                return self.send(200, submissions())
             if p == "/api/meta":
                 creators()
                 return self.send(200, META)
@@ -206,10 +255,11 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    global store
+    global store, PORT
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8791)
     a = ap.parse_args()
+    PORT = a.port
     store = Store()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     print(f"Kindred Board: http://127.0.0.1:{a.port}  (Ctrl-C to stop)", flush=True)
