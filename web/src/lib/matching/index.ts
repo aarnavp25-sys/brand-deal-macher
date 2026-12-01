@@ -300,10 +300,10 @@ export function unmet(e: Entry, b: Brief): string[] {
   }
   if (b.followers_min > FOLLOWERS_MIN && f.f < b.followers_min) out.push(`${k(f.f)} followers, below your ${k(b.followers_min)}`);
   if (b.followers_max < FOLLOWERS_MAX && f.f > b.followers_max) out.push(`${k(f.f)} followers, above your ${k(b.followers_max)}`);
-  if (b.languages.length && f.l.length && !b.languages.some((x) => f.l.includes(x))) {
+  if (b.languages.length && !b.languages.some((x) => f.l.includes(x))) {
     const said = f.l.map((id) => LANGUAGES.find((l) => l.id === id)?.label ?? id).join(", ");
     const want = b.languages.map((id) => LANGUAGES.find((l) => l.id === id)?.label ?? id).join(" or ");
-    out.push(`Speaks ${said}, not ${want}`);
+    out.push(said ? `Speaks ${said}, not ${want}` : `No talking in their reels (music only), you asked for ${want}`);
   }
   if (b.creator_gender !== "any" && f.g !== b.creator_gender) out.push(`${f.g === "male" ? "Male" : f.g === "female" ? "Female" : "Not a single"} creator, you asked for ${b.creator_gender}`);
   if ((b.customer_gender === "men" && f.a === "women") || (b.customer_gender === "women" && f.a === "men")) {

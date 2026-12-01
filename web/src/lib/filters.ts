@@ -7,8 +7,9 @@ import type { Draft } from "@/lib/brief";
   A creator passes when:
     - categories:      its main category is one of the chosen ones (none chosen / "All" = every category)
     - creator gender:  female / male matches; "No preference" = everyone
-    - languages:       it speaks at least one chosen language; creators with no speech at all (music-only reels)
-                       pass every language choice, since their videos have no language
+    - languages:       it speaks at least one chosen language. Creators with no speech at all (music-only reels)
+                       show only when the brand picks no language (user, 2026-12-01; before, they passed every
+                       choice and a Tamil saree brief got Manipuri lip-sync creators)
     - who buys it:     "Mostly men" hides creators whose audience is mostly women, and the other way round;
                        "Everyone" hides nobody
     - followers:       between the brand's min and max (user, 2026-11-27: a two-handle slider). The slider's ends
@@ -26,7 +27,7 @@ export type Facet = { c: string | null; g: string | null; l: string[]; a: string
 export function passes(f: Facet, b: Draft): boolean {
   if (b.categories?.length && !(b.categories as string[]).includes(f.c ?? "")) return false;
   if (b.creator_gender && b.creator_gender !== "any" && f.g !== b.creator_gender) return false;
-  if (b.languages?.length && f.l.length && !b.languages.some((x) => f.l.includes(x))) return false;
+  if (b.languages?.length && !b.languages.some((x) => f.l.includes(x))) return false;
   if (b.customer_gender === "men" && f.a === "women") return false;
   if (b.customer_gender === "women" && f.a === "men") return false;
   if (b.followers_min != null && b.followers_min > FOLLOWERS_MIN && f.f < b.followers_min) return false;

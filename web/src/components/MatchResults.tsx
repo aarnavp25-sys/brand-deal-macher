@@ -1,6 +1,7 @@
 "use client";
 import { Avatar } from "@/components/Avatar";
 import { CreatorStats } from "@/components/CreatorStats";
+import { ComingSoon, FEW_FITS } from "@/components/ComingSoon";
 import type { FitReel, GroupId, Match, ResultsV4 } from "@/lib/review";
 
 const CREATOR: Record<string, string> = { female: "Female creator", male: "Male creator", couple: "Couple" };
@@ -69,14 +70,9 @@ export function MatchResults({ results, photos }: { results: ResultsV4; photos: 
         {results.product.made_for !== "everyone" ? ` (made for ${results.product.made_for})` : ""}.{" "}
         {results.hidden_weak > 0 && `${results.hidden_weak} had no natural spot for it and are hidden. `}
         Kindred Score mixes how well they can sell it with their engagement and reach.
-        {total > 0 && total < 10 && ` Only ${total} fit well right now, so only ${total === 1 ? "that one is" : "those are"} shown. We add creators every week.`}
+
       </p>
-      {total === 0 && (
-        <div className="card p-8">
-          <p className="display text-2xl font-bold">No creator fits well yet</p>
-          <p className="mt-2 text-muted">Try more categories or any language. We add creators every week.</p>
-        </div>
-      )}
+      {total < FEW_FITS && <ComingSoon count={total} product={results.product.product_type} category={results.product.category} />}
       {order.map((id) =>
         groups[id]?.length ? (
           <section key={id} aria-labelledby={`g-${id}`}>
@@ -90,7 +86,7 @@ export function MatchResults({ results, photos }: { results: ResultsV4; photos: 
               ))}
             </ul>
           </section>
-        ) : id === "specialists" ? (
+        ) : id === "specialists" && total > 0 ? (
           <section key={id}>
             <h2 className="display text-2xl font-bold">Already showing products like yours</h2>
             <p className="mt-1 text-sm text-muted">None of our creators shows this kind of product on camera yet. The creators below can still sell it.</p>

@@ -409,7 +409,7 @@ function CreatorAnswer({ step, draft, facets, onSend }: AnswerProps) {
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted">Creators whose reels have no talking (music only) show up for every language.</p>
+          <p className="mt-3 text-xs text-muted">Creators whose reels have no talking (music only) show up when you pick no language.</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Fit n={live} />

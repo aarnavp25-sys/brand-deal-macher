@@ -58,16 +58,9 @@ server on :3100 was stopped.
 
 ## Continue from here
 
-1. **Approved, not yet built (user, 2026-12-01: "tk tune jo kaha woh kar ... jab results mai kam creators ho toh koi
-   cools sa message aaye ki ye get this soons"):**
-   a. Stricter "good fit" in `web/src/lib/review.ts`: good needs a product or shopping-world reel, or ≥25% of reels in
-      the product's category; a generic scene (gym, kitchen, festival, talking to camera) is not enough.
-   b. `web/src/lib/filters.ts`: creators with no speech pass only when the brand picks no language (the chat's live
-      count uses the same `passes()`).
-   c. A friendly "coming soon" message on the results page when 0 or few creators fit (`components/MatchResults.tsx`,
-      `RankedResults.tsx`), in the site's voice and palette.
-   Then re-run 8–10 briefs from scratchpad `stress50/` (thin fields: cricket, guitar, UPSC, funeral, pickleball, Tamil
-   saree; ~$0.05, AI on, dev server :3100 with `LLM_ENABLED=true LLM_REVIEW=true`), e2e, push, deploy.
+1. **Done after S-030's journal entry (same day, docs/website.md 5f):** stricter "good" (evidence needed), music-only
+   creators only when no language is picked, "Coming soon" card when fewer than 5 fit, "1 creator" plural. Deployed.
+   Wait for the user; the stress-test doc comment on the stricter rule is answered by this.
 2. Thin-field creator collection: NOT now (user). Later: finance, exam prep, sports, pets, instrument teachers,
    plus-size (~$0.013 per creator for the AI profile).
 3. Small, not approved yet: list proof reels so the first one makes the case (report recommendation 6).

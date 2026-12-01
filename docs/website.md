@@ -88,8 +88,12 @@ Durable knowledge about the brand-facing website in `web/` (built 2026-11-26). S
    statement timeout → covering index `scrape_reels_card_stats_idx` (migration 007, 4.6 s → ~10 ms) and `pool()`
    shares one in-flight load; (b) the product AI listed language names as product words ("hindi"), so Hindi lip-sync
    reels counted as the product → `lib/product.ts` drops language-only phrases; (c) language loosening and no cap in
-   5d. Open (need the user's go): the review's "good" accepts any scene where the product "could fit"; music-only
-   creators pass every language choice.
+   5d. Then approved by the user and done the same day: (d) "good" needs evidence: a product or shopping-world reel,
+   or ≥25% of reels in the product's own/close categories (Lifestyle only for lifestyle products); the prompt says a
+   generic scene is not enough; (e) music-only creators show only when the brand picks no language (`passes()`, so
+   the chat's live count follows); (f) `components/ComingSoon.tsx`: an Espresso "Coming soon" card when fewer than 5
+   creators fit (0 = "We're getting this one soon."). Re-run of 11 briefs: cricket bat 2 wrong → 1 real cricket
+   creator, funeral 7 → 0, Tamil saree 22 → 1, pickleball 14 → 5; phones 10, jhumkas 10, whey 5 kept ($0.027).
 5e. **Evidence on cards, no invented ideas (user, 2026-12-01: "real idea hai na usse hata de bas reason de ki isne
    phele ye ye reels banayi hai aur ye ye colab hai").** The review no longer asks for a reel idea; `why` (max 25
    words) states what they already filmed that fits and their brand work, with internal reel ids removed

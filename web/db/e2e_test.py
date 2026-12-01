@@ -122,7 +122,7 @@ def expected(b):
         if b["creator_gender"] != "any" and r["creator_gender"] != b["creator_gender"]:
             continue
         ids = lang_ids(r)
-        if b["languages"] and ids and not (ids & set(b["languages"])):
+        if b["languages"] and not (ids & set(b["languages"])):  # no-speech creators only when no language is picked
             continue
         if b["customer_gender"] == "men" and r["audience_gender_est"] == "women":
             continue

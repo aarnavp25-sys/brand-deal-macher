@@ -3,16 +3,16 @@ import { Avatar } from "@/components/Avatar";
 import { CreatorStats } from "@/components/CreatorStats";
 import type { ResultsV5 } from "@/lib/rank";
 import { FitReels, Unmet } from "@/components/MatchResults";
+import { ComingSoon, FEW_FITS } from "@/components/ComingSoon";
 
 const CREATOR: Record<string, string> = { female: "Female creator", male: "Male creator", couple: "Couple" };
 
 /** Top 20 by the candidate score (lib/rank.ts); at least 10, with what added creators miss (2026-12-01). */
-export function RankedResults({ results, photos }: { results: ResultsV5; photos: Record<string, string> }) {
+export function RankedResults({ results, photos, product }: { results: ResultsV5; photos: Record<string, string>; product: string }) {
   if (!results.top.length) {
     return (
-      <div className="card mt-10 p-8">
-        <p className="display text-2xl font-bold">Nobody fits this combo yet</p>
-        <p className="mt-2 text-muted">Try more categories or any language. We add creators every week.</p>
+      <div className="mt-10">
+        <ComingSoon count={0} product={product} />
       </div>
     );
   }
@@ -24,6 +24,11 @@ export function RankedResults({ results, photos }: { results: ResultsV5; photos:
         your buyers, whether they show up on camera, and their engagement and reach.
         {results.top.some((c) => c.unmet?.length) && " Few creators matched every choice, so we looked a little wider; those creators say which choice they miss."}
       </p>
+      {results.top.length < FEW_FITS && (
+        <div className="mt-6">
+          <ComingSoon count={results.top.length} product={product} />
+        </div>
+      )}
       <ol className="mt-6 grid gap-4 md:grid-cols-2">
         {results.top.map((c, i) => (
           <li key={c.username} className="card rise flex flex-col p-5 md:p-6" style={{ ["--i" as string]: Math.min(i, 8) }}>

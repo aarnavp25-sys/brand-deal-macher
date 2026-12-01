@@ -58,7 +58,7 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
         My searches
       </Link>
       <h1 className="display mt-3 text-3xl font-extrabold md:text-4xl">
-        {results.version === 5 ? `Top ${resultCount(results)} creators` : `${resultCount(results)} creators`} for {search.title}
+        {(() => { const n = resultCount(results) ?? 0; const w = n === 1 ? "creator" : "creators"; return results.version === 5 ? `Top ${n} ${w}` : `${n} ${w}`; })()} for {search.title}
       </h1>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Your choices">
         {choices(brief).map((c) => (
@@ -74,7 +74,7 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
         </Link>
       </p>
       {results.version === 5 ? (
-        <RankedResults results={results} photos={photos} />
+        <RankedResults results={results} photos={photos} product={search.title || "product"} />
       ) : results.version === 4 ? (
         <MatchResults results={results} photos={photos} />
       ) : (

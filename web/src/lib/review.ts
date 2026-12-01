@@ -77,7 +77,9 @@ Answer per creator:
 - verdict:
     "strong" = they already show this product type or items from its shopping world on camera (cite them),
                and their content suits the brand's buyers;
-    "good"   = at least two of their regular reels have a scene where the product fits naturally (cite them);
+    "good"   = at least two of their regular reels already belong to this product's own world: its category or its
+               shopping world (cite them). A generic scene that any product could sit in (a gym, a kitchen, a festival,
+               a celebration, a couple or family moment, talking to camera) is NOT enough on its own;
     "weak"   = no natural place for it, or their audience clearly does not match the brand's buyers.
   Most creators are "good" or "weak". Give "strong" only with reels to cite.
 - why: max 25 words, the evidence: what they have ALREADY filmed that fits this product (name those reels' topics)
@@ -251,6 +253,15 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     let verdict: Verdict | "weak" = r.verdict;
     if (verdict === "strong" && seen.length === 0 && x.ev.related_reels.length < 2) verdict = fits.length >= 2 ? "good" : "weak";
     if (verdict === "good" && fits.length < 2 && seen.length === 0 && x.ev.related_reels.length === 0) verdict = "weak";
+    // "good" needs evidence (user, 2026-12-01, after the 50-search stress test: a gym reel for a pickleball paddle,
+    // family reels for funeral services): a reel with the product or its shopping world, or at least a quarter of
+    // their reels in the product's own or close categories. A scene the product "could fit" alone is not enough.
+    if (verdict === "good" && seen.length === 0 && x.ev.related_reels.length === 0) {
+      // Lifestyle counts only for a lifestyle product: every vlogger has lifestyle reels
+      const ownCats = [p.category, ...p.close_categories].filter((c) => c !== "Lifestyle & Daily Vlog" || p.category === c);
+      const own = ownCats.reduce((a, c) => a + (x.entry.content_mix[c] ?? 0), 0);
+      if (own / x.entry.reels_noted < 0.25) verdict = "weak";
+    }
     // never shown, whatever the count (user, 2026-12-01)
     if (verdict === "weak") return void hidden++;
 
