@@ -222,6 +222,45 @@ Every route handler and page checks the user again with `supabase.auth.getUser()
 - `web/db/e2e_test.py` checks all of the above plus five test brands end to end (one types every answer) (92 checks, all passing on
   2026-11-26).
 
+## Admin dashboard (`/admin`, since 2026-12-01)
+
+The owner's view of everything (user, 2026-12-01: "pura database dekh saku jitne logo ne login kara hai ... past search
+... add creator ... kitne credits baaki kitne use horahe hai ... koi bhii usse access naa kar sake mere bina").
+
+**Two locks, both on the server, on every admin page and admin API call** (`web/src/lib/admin/auth.ts`):
+1. **Google account.** The signed-in email must be in `ADMIN_EMAILS`. Everyone else, signed out or signed in with
+   another account, gets the normal 404 page: the dashboard does not admit it exists. `/admin` is not in the proxy's
+   protected list on purpose (that would redirect to /login and reveal the path).
+2. **Password.** Checked against `ADMIN_PASSWORD_HASH` (scrypt N=2^15, r=8, p=1; format `scrypt:N:r:p:salt:hash`,
+   no `$` because Next expands `$` in `.env` files). The password itself is stored nowhere. A right password sets
+   `__Host-kindred_admin` (httpOnly, Secure, SameSite=Strict, 8 hours): HMAC-SHA256 over {user id, expiry} with
+   `ADMIN_SESSION_SECRET` + the password hash as key, so a cookie works only for that Google account and a new password
+   ends every session. 5 wrong passwords in 15 minutes lock the form for 15 minutes (table `admin_login_attempts`,
+   shown on the overview). The login API refuses if the log cannot be read or written (fail closed).
+Missing settings fail closed: no `ADMIN_EMAILS` → 404 for everyone; no hash/secret → the form says no password is set.
+"Lock" in the header ends the admin session; the Google sign-in stays.
+
+**Set or change the password:** in your own terminal, `python3 web/db/admin_password.py` (hidden prompt, min 12
+characters). It writes the three variables to `web/.env.local` and, as Sensitive variables, to Vercel production
+(`--local` skips Vercel). Production needs a redeploy to use them.
+
+**Pages:** Overview (credits, people, latest searches / added creators / sign-ins, admin login log) · Users (filter
+Google / test / old anonymous; per user: searches, added creators, AI spend) · Searches (filter by status; detail = the
+full chat, brief, creators shown with score and reasons, AI calls, raw JSON) · Added creators (who added what, the
+worker's decision and detail) · Creators (`creator_overview`: search, filter, sort; detail = profile, AI profile,
+reel notes) · All tables (every table/view in `public` with rows and size; raw rows 25 per page; only names returned
+by `admin_db_stats()` are accepted).
+
+**Where the credit numbers come from:**
+- OpenRouter balance = `GET /api/v1/credits` (account-wide: bought − used, every key incl. the AI runs on the Mac).
+  Today/week/month and the workspace daily budget = `GET /api/v1/key` for the website's key. Both calls are free.
+- Website AI = sum of `llm_calls.cost` against `LLM_TOTAL_CAP_USD` (the same numbers `lib/llm.ts` uses for the cap).
+- Add a creator AI = `creator_submissions.cost_usd`, counted once per handle (as the worker does). The worker's daily
+  cap is a flag on the Mac (`--max-usd-day`), so the site cannot show it.
+- Creator profiles = sum of `creator_ai.cost` (every video-AI run).
+- Supabase = `admin_db_stats()` (migration 005, service_role only): database size, storage, rows per table, number of
+  accounts. Free plan limits used for the bars: 500 MB database, 1 GB storage.
+
 ## Design
 
 Since 2026-12-01 the site uses the look of the approved landing concept (`~/Documents/ojt/kindred-design/

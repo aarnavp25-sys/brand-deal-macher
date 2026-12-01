@@ -35,6 +35,18 @@ python3 web/db/test_login.py --delete-all # remove all test brands and their sea
 
 Test sign-in uses the Supabase admin API (secret key), so only the project owner can do it.
 
+## Admin dashboard (`/admin`)
+
+Only the Google account(s) in `ADMIN_EMAILS` can see it (everyone else gets 404), and it then asks for a password.
+Set or change the password in your own terminal (typing is hidden; it saves only a hash, locally and on Vercel):
+
+```bash
+python3 web/db/admin_password.py            # web/.env.local + Vercel production, then redeploy
+python3 web/db/admin_password.py --local    # web/.env.local only
+```
+
+How it works and what it shows: `../docs/website.md` "Admin dashboard".
+
 ## Deploy on Vercel (from GitHub)
 
 1. Vercel -> Add New -> Project -> import this GitHub repository.

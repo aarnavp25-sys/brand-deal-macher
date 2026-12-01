@@ -495,6 +495,23 @@ def add_creator():
             rest(f"/rest/v1/creator_submissions?submitted_by=eq.{uid}", SECRET, method="DELETE")
 
 
+def admin_lock(clients):
+    """/admin must not exist for anyone but the owner's Google account (test brands are never owners)."""
+    print("\n== Admin dashboard lock")
+    c2 = clients[0][0]
+    anon = Client()
+    for who, c in (("signed out", anon), ("a signed-in brand", c2)):
+        for path in ["/admin", "/admin/users", "/admin/searches", "/admin/tables", "/admin/tables/brand_searches"]:
+            s, _, html = c.req("GET", path, origin=None)
+            check(f"{who}: {path} -> 404", s == 404 and "Enter password" not in html, str(s))
+        s, _ = c.json("POST", "/api/admin/login", {"password": "x" * 20})
+        check(f"{who}: admin login API -> 404", s == 404, str(s))
+    s, _ = rest("/rest/v1/admin_login_attempts?select=id&limit=1", PUB)
+    check("browser key cannot read the admin login log", s in (401, 403), str(s))
+    s, _ = rest("/rest/v1/rpc/admin_db_stats", PUB, method="POST", body={})
+    check("browser key cannot call admin_db_stats()", s in (401, 403, 404), str(s))
+
+
 def bundle_scan():
     print("\n== Browser bundle")
     static = HERE.parent / ".next" / "static"
@@ -513,6 +530,7 @@ if __name__ == "__main__":
     typed_brand()
     security(clients)
     add_creator()
+    admin_lock(clients)
     bundle_scan()
     print(f"\n{passed} passed, {len(failed)} failed")
     for f in failed:
