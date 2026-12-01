@@ -64,7 +64,7 @@ export default async function AdminCreators({ searchParams }: { searchParams: Pr
               </Link>
               {c.needs_review === true && <div className="mt-1"><Pill tone="failed">needs review</Pill></div>}
             </td>
-            <td className="mono">{compact(c.followers as number)}</td>
+            <td className="num text-base">{compact(c.followers as number)}</td>
             <td>
               {(c.category as string) ?? "-"}
               {typeof c.niche === "string" && <div className="max-w-[32ch] text-xs text-muted">{c.niche}</div>}
@@ -72,8 +72,8 @@ export default async function AdminCreators({ searchParams }: { searchParams: Pr
             <td>
               <Pill>{(c.activity as string) ?? "-"}</Pill>
             </td>
-            <td className="mono">{compact(c.median_views as number)}</td>
-            <td className="mono">
+            <td className="num text-base">{compact(c.median_views as number)}</td>
+            <td className="num text-base">
               {percent(c.engagement_rate as number)}
               {c.engagement_estimated === true && <span className="text-muted"> est.</span>}
             </td>

@@ -56,10 +56,10 @@ export default async function AdminSubmissions({ searchParams }: { searchParams:
                 <Pill>{String(r.status).replace("_", " ")}</Pill>
               </td>
               <td className="max-w-[40ch] text-muted">{(r.reason as string) ?? "-"}</td>
-              <td className="mono">{num(d.followers as number)}</td>
+              <td className="num text-base">{num(d.followers as number)}</td>
               <td className="mono">{(d.in_india as string) ?? "-"}</td>
-              <td className="mono">{r.attempts as number}</td>
-              <td className="mono">{usd(Number(r.cost_usd ?? 0))}</td>
+              <td className="num text-base">{r.attempts as number}</td>
+              <td className="num text-base">{usd(Number(r.cost_usd ?? 0))}</td>
               <td className="mono whitespace-nowrap text-xs">{when(r.created_at as string)}</td>
               <td className="mono whitespace-nowrap text-xs">{when(r.decided_at as string | null)}</td>
             </tr>

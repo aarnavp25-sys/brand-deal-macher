@@ -25,7 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (gate.kind === "hidden") notFound();
   const open = gate.kind === "open";
   return (
-    <div className="min-h-[100dvh]">
+    <div className="admin-ui min-h-[100dvh]">
       <header className="sticky top-0 z-20 bg-espresso text-espresso-ink">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 md:px-8">
           <Link href="/admin" className="display text-xl tracking-wide">

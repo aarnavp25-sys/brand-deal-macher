@@ -43,12 +43,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             </td>
             <td className="mono whitespace-nowrap text-xs">{when(u.created_at)}</td>
             <td className="mono whitespace-nowrap text-xs">{when(u.last_sign_in_at)}</td>
-            <td className="mono">
+            <td className="num text-base">
               {num(u.searches)}
               {u.searches > 0 && <span className="text-muted"> ({u.searchesDone} done)</span>}
             </td>
-            <td className="mono">{num(u.submissions)}</td>
-            <td className="mono">{usd(u.aiCost)}</td>
+            <td className="num text-base">{num(u.submissions)}</td>
+            <td className="num text-base">{usd(u.aiCost)}</td>
           </tr>
         ))}
       </Table>

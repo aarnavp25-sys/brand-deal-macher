@@ -27,8 +27,8 @@ export default async function AdminTables() {
             <td>
               <Pill>{t.kind}</Pill>
             </td>
-            <td className="mono">{num(t.rows)}</td>
-            <td className="mono">{bytes(t.bytes)}</td>
+            <td className="num text-base">{num(t.rows)}</td>
+            <td className="num text-base">{bytes(t.bytes)}</td>
           </tr>
         ))}
       </Table>

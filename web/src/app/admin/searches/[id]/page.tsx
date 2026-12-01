@@ -82,14 +82,14 @@ export default async function AdminSearch({ params }: { params: Promise<{ id: st
         <Table head={["#", "Creator", "Followers", "Score", "Group", "Why"]} empty={results.length === 0}>
           {results.map((c, i) => (
             <tr key={`${c.username}-${i}`}>
-              <td className="mono text-muted">{i + 1}</td>
+              <td className="num text-base text-muted">{i + 1}</td>
               <td>
                 <Link href={`/admin/creators/${c.username}`} className="mono font-semibold hover:underline">
                   @{c.username}
                 </Link>
               </td>
-              <td className="mono">{num(c.followers)}</td>
-              <td className="mono">{c.score ?? "-"}</td>
+              <td className="num text-base">{num(c.followers)}</td>
+              <td className="num text-base">{c.score ?? "-"}</td>
               <td className="text-muted">{c.group ?? "-"}</td>
               <td className="max-w-[60ch] text-muted">{c.note ?? "-"}</td>
             </tr>
@@ -106,10 +106,10 @@ export default async function AdminSearch({ params }: { params: Promise<{ id: st
               <td>
                 <Pill tone={c.ok ? "ok" : "wrong"}>{c.ok ? "ok" : "failed"}</Pill>
               </td>
-              <td className="mono">
+              <td className="num text-base">
                 {num(c.tokens_in as number)} / {num(c.tokens_out as number)}
               </td>
-              <td className="mono">{usd(Number(c.cost ?? 0))}</td>
+              <td className="num text-base">{usd(Number(c.cost ?? 0))}</td>
             </tr>
           ))}
         </Table>

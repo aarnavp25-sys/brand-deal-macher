@@ -50,8 +50,8 @@ export default async function AdminSearches({ searchParams }: { searchParams: Pr
               <td>
                 <Pill>{s.status}</Pill>
               </td>
-              <td className="mono">{s.creators ?? "-"}</td>
-              <td className="mono">{usd(s.ai_cost)}</td>
+              <td className="num text-base">{s.creators ?? "-"}</td>
+              <td className="num text-base">{usd(s.ai_cost)}</td>
               <td className="mono whitespace-nowrap text-xs">{when(s.created_at)}</td>
             </tr>
           );

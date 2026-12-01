@@ -67,7 +67,7 @@ export function Stat({ label, value, sub, href }: { label: string; value: ReactN
   const body = (
     <>
       <p className="label">{label}</p>
-      <p className="display mt-2 text-3xl tabular-nums md:text-4xl">{value}</p>
+      <p className="num mt-2 text-4xl md:text-5xl">{value}</p>
       {sub && <p className="mono mt-1 text-xs text-muted">{sub}</p>}
     </>
   );
@@ -88,7 +88,7 @@ export function Meter({ used, total, label }: { used: number; total: number; lab
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2" role="meter" aria-valuemin={0} aria-valuemax={total} aria-valuenow={used} aria-label={label}>
         <div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 80 ? "var(--warn)" : "var(--accent)" }} />
       </div>
-      <p className="mono mt-1.5 text-xs text-muted">{pct.toFixed(pct < 10 ? 1 : 0)}% used</p>
+      <p className="mt-1.5 text-xs text-muted"><span className="num text-sm">{pct.toFixed(pct < 10 ? 1 : 0)}%</span> used</p>
     </div>
   );
 }
@@ -155,7 +155,7 @@ export function Pager({ base, page, total, size }: { base: string; page: number;
         </Link>
       ) : null}
       <span className="mono text-sm text-muted">
-        page {page} of {pages} · {num(total)} rows
+        page <span className="num text-base">{page}</span> of <span className="num text-base">{pages}</span> · <span className="num text-base">{num(total)}</span> rows
       </span>
       {page < pages ? (
         <Link href={link(page + 1)} className="btn btn-ghost h-9 px-4 text-sm">
@@ -182,7 +182,7 @@ export function Json({ value, label = "Raw JSON", open = false }: { value: unkno
 export function Cell({ v }: { v: unknown }) {
   if (v == null) return <span className="text-muted">-</span>;
   if (typeof v === "boolean") return <span className="mono">{String(v)}</span>;
-  if (typeof v === "number") return <span className="mono tabular-nums">{v}</span>;
+  if (typeof v === "number") return <span className="num text-base">{v}</span>;
   if (typeof v === "string") {
     return v.length > 160 ? (
       <details>

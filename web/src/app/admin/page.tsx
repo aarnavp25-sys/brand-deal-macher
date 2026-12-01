@@ -69,25 +69,25 @@ export default async function AdminHome() {
             <p className="label !text-espresso-ink/70">OpenRouter balance · all AI on Kindred</p>
             {or.ok ? (
               <>
-                <p className="display mt-3 text-5xl tabular-nums md:text-6xl">{usd(or.left)}</p>
+                <p className="num mt-3 text-6xl md:text-7xl">{usd(or.left)}</p>
                 <p className="mono mt-1 text-sm opacity-80">
                   left of {usd(or.bought)} bought · {usd(or.used)} used
                 </p>
-                <div className="mt-5 [&_.label]:!text-espresso-ink/70 [&_p.mono]:!text-espresso-ink/70">
+                <div className="mt-5 [&_p]:!text-espresso-ink/75">
                   <Meter used={or.used} total={or.bought} label="OpenRouter credits used" />
                 </div>
                 <dl className="mono mt-5 grid grid-cols-3 gap-3 text-sm">
                   <div>
                     <dt className="opacity-70">Today</dt>
-                    <dd className="text-lg">{usd(or.key.daily)}</dd>
+                    <dd className="num text-2xl">{usd(or.key.daily)}</dd>
                   </div>
                   <div>
                     <dt className="opacity-70">This week</dt>
-                    <dd className="text-lg">{usd(or.key.weekly)}</dd>
+                    <dd className="num text-2xl">{usd(or.key.weekly)}</dd>
                   </div>
                   <div>
                     <dt className="opacity-70">This month</dt>
-                    <dd className="text-lg">{usd(or.key.monthly)}</dd>
+                    <dd className="num text-2xl">{usd(or.key.monthly)}</dd>
                   </div>
                 </dl>
                 <p className="mono mt-1 text-xs opacity-60">Today / week / month = the website&rsquo;s API key (UTC days).</p>
@@ -105,7 +105,7 @@ export default async function AdminHome() {
 
           <div className="card p-6 md:p-7">
             <p className="label">Website AI · brand chat + creator review</p>
-            <p className="display mt-3 text-5xl tabular-nums md:text-6xl">{usd(siteLeft)}</p>
+            <p className="num mt-3 text-6xl md:text-7xl">{usd(siteLeft)}</p>
             <p className="mono mt-1 text-sm text-muted">
               left of the {usd(site.cap)} cap · {usd(site.spent)} spent · {usd(site.today)} today
             </p>
@@ -131,13 +131,13 @@ export default async function AdminHome() {
           <Stat label="Creator profiles · video AI" value={usd(profiles.total)} sub={`${num(profiles.creators)} creators profiled (all runs)`} />
           <div className="card p-5">
             <p className="label">Supabase database</p>
-            <p className="display mt-2 text-3xl tabular-nums">{bytes(db.db_bytes)}</p>
+            <p className="num mt-2 text-4xl md:text-5xl">{bytes(db.db_bytes)}</p>
             <p className="mono mb-3 mt-1 text-xs text-muted">of 500 MB on the free plan</p>
             <Meter used={db.db_bytes} total={DB_LIMIT} label="Database size" />
           </div>
           <div className="card p-5">
             <p className="label">Supabase file storage</p>
-            <p className="display mt-2 text-3xl tabular-nums">{bytes(db.storage_bytes)}</p>
+            <p className="num mt-2 text-4xl md:text-5xl">{bytes(db.storage_bytes)}</p>
             <p className="mono mb-3 mt-1 text-xs text-muted">{num(db.storage_objects)} files · of 1 GB free</p>
             <Meter used={db.storage_bytes} total={STORAGE_LIMIT} label="File storage" />
           </div>
@@ -172,8 +172,8 @@ export default async function AdminHome() {
               <td>
                 <Pill>{s.status}</Pill>
               </td>
-              <td className="mono">{s.creators ?? "-"}</td>
-              <td className="mono">{usd(s.ai_cost)}</td>
+              <td className="num text-base">{s.creators ?? "-"}</td>
+              <td className="num text-base">{usd(s.ai_cost)}</td>
               <td className="mono whitespace-nowrap text-xs">{when(s.created_at)}</td>
             </tr>
           ))}
@@ -194,7 +194,7 @@ export default async function AdminHome() {
                 <Pill>{r.status as string}</Pill>
               </td>
               <td className="max-w-[40ch] text-muted">{(r.reason as string) ?? "-"}</td>
-              <td className="mono">{usd(Number(r.cost_usd ?? 0))}</td>
+              <td className="num text-base">{usd(Number(r.cost_usd ?? 0))}</td>
               <td className="mono whitespace-nowrap text-xs">{when(r.created_at as string)}</td>
             </tr>
           ))}
@@ -211,7 +211,7 @@ export default async function AdminHome() {
                 </Link>
               </td>
               <td>{u.chatName || u.name || "-"}</td>
-              <td className="mono">{u.searches}</td>
+              <td className="num text-base">{u.searches}</td>
               <td className="mono whitespace-nowrap text-xs">{when(u.last_sign_in_at)}</td>
             </tr>
           ))}

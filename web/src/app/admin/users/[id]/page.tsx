@@ -43,8 +43,8 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
               <td>
                 <Pill>{r.status}</Pill>
               </td>
-              <td className="mono">{r.creators ?? "-"}</td>
-              <td className="mono">{usd(r.ai_cost)}</td>
+              <td className="num text-base">{r.creators ?? "-"}</td>
+              <td className="num text-base">{usd(r.ai_cost)}</td>
               <td className="mono whitespace-nowrap text-xs">{when(r.created_at)}</td>
             </tr>
           ))}
@@ -60,7 +60,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
                 <Pill>{r.status as string}</Pill>
               </td>
               <td className="max-w-[50ch] text-muted">{(r.reason as string) ?? "-"}</td>
-              <td className="mono">{usd(Number(r.cost_usd ?? 0))}</td>
+              <td className="num text-base">{usd(Number(r.cost_usd ?? 0))}</td>
               <td className="mono whitespace-nowrap text-xs">{when(r.created_at as string)}</td>
             </tr>
           ))}
