@@ -68,6 +68,18 @@ Durable knowledge about the brand-facing website in `web/` (built 2026-11-26). S
    (only real watch-unboxing reels counted as "watch seen"). One search = 5 calls (1 product + 4 review batches of 10),
    about $0.0055 and ~45 s end to end on the live site. If the AI fails or the budget is used up, the code-only top 20
    (`lib/rank.ts`) is shown instead. Personalisation (how the user wants AI to tailor results) is still to be designed.
+5d. **At least 10 creators on every search (user, 2026-12-01: "top 10 creators ko rank karke dikha koi bhii aaye toh
+   atleast thode bohot creators dikhe").** Before, the chat choices were hard rules on the creator's MAIN category,
+   so a resume-builder search (Tech + Education, English, 10K–50K) kept 2 of 600 creators (main category: 8, English:
+   6, ≤50K: 2) and the AI showed 2; only 7 creators have Tech as their main category. Now (`MIN_SHOWN`, `widen()` and
+   `unmet()` in `lib/matching`): when fewer than 25 creators meet every choice, the closest others are added to the
+   AI shortlist, loosening one step at a time: (1) secondary category or 2+ of their last reels in the chosen
+   categories, (2) any follower count, (3) any language, (4) any creator gender and audience, (5) anyone; fewest
+   missed choices first. When fewer than 10 pass the review, the best "weak" ones fill a group "More creators to
+   consider" as "Possible fit" with the AI's reason. The code-only ranking fills to 10 the same way. Every creator
+   outside the choices carries `unmet` (shown on the card as "Outside your choices: …"); creators meeting every
+   choice always rank first. Same resume search after the change: 10 shown (2 meet everything, 8 with a note), AI
+   cost $0.0037. Creators meeting every choice are never pushed out by added ones.
    **Spend cap (user, 2026-11-26: "us pe $1 ka cap rakhna ... searches rok dena apne aap hi"):** `LLM_TOTAL_CAP_USD`
    (default 1) is a TOTAL cap over every row ever logged in `llm_calls` (tests included), checked before every AI call
    and before a new chat starts (`budgetReached()` in `lib/llm.ts`, stopping $0.01 early). When reached, new chats get

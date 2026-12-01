@@ -1,7 +1,7 @@
 import "server-only";
 import type { Brief } from "@/lib/brief";
 import { LLMUnavailable, callJSON } from "@/lib/llm";
-import { type Creator, type Entry, type Evidence, candidates, wordsRegex } from "@/lib/matching";
+import { type Creator, type Entry, type Evidence, MIN_SHOWN, candidates, evidence, pool, widen, wordsRegex } from "@/lib/matching";
 import type { ProductInfo } from "@/lib/product";
 
 /*
@@ -16,9 +16,14 @@ import type { ProductInfo } from "@/lib/product";
      "good" needs at least two reels whose scene fits; anything else is "weak" and hidden. Non-creators are hidden.
      (2026-11-20: with prose rules only, Haiku called nearly everyone "good".)
   4. Kindred Score 0-100 (code), groups: specialists / category / lifestyle & more.
+  5. At least 10 creators (user, 2026-12-01: "koi bhii aaye toh atleast thode bohot creators dikhe"): when fewer than
+     25 creators pass the brand's choices, the closest creators outside them join the shortlist (lib/matching widen(),
+     each with the choices it misses), and when fewer than 10 pass the review, the best of the rest fill a separate
+     "more" group as "possible" fits, with the AI's reason and what they miss. Nothing is hidden from the brand silently.
 */
 
-export type Verdict = "strong" | "good";
+/** possible = the review found no natural spot, shown only to reach 10 creators (group "more"). */
+export type Verdict = "strong" | "good" | "possible";
 export type Match = Creator & {
   score: number;
   verdict: Verdict;
@@ -27,8 +32,10 @@ export type Match = Creator & {
   product_reels: string[];
   related_reels: string[];
   fit_reels: string[];
+  /** brand choices this creator does not meet (only for creators added to reach 10); absent = meets them all */
+  unmet?: string[];
 };
-export type GroupId = "specialists" | "category" | "lifestyle";
+export type GroupId = "specialists" | "category" | "lifestyle" | "more";
 export type ResultsV4 = {
   version: 4;
   generated_at: string;
@@ -40,6 +47,8 @@ export type ResultsV4 = {
 
 const SHORTLIST = 40;
 const BATCH = 10;
+/** Below this many creators that meet every choice, the closest others are reviewed too. */
+const WIDEN_BELOW = 25;
 
 const SYSTEM = `You are the owner of a small Indian brand deciding which Instagram creators to pay for one reel each.
 For every creator you get their profile and notes on their latest reels (R1, R2, ...: topic, format, products seen
@@ -151,7 +160,15 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
   const ranked = all.sort((a, b) => pre(b.ev, b.entry) - pre(a.ev, a.entry));
   const specialists = ranked.filter((x) => x.ev.product_reels.length >= 1).slice(0, 20);
   const rest = ranked.filter((x) => !specialists.includes(x)).slice(0, SHORTLIST - specialists.length);
-  const shortlist = [...specialists, ...rest];
+  const shortlist: { entry: Entry; ev: Evidence; unmet?: string[] }[] = [...specialists, ...rest];
+  if (shortlist.length < WIDEN_BELOW) {
+    // Too few creators meet every choice: review the closest others too, fewest missed choices first.
+    const cats = [...new Set<string>([...brief.categories, p.category, ...p.close_categories])];
+    const extra = widen(await pool(), brief, new Set(all.map((x) => x.entry.creator.username)), WIDEN_BELOW - shortlist.length)
+      .map((x) => ({ entry: x.entry, ev: evidence(x.entry, p, cats), unmet: x.unmet }))
+      .sort((a, b) => a.unmet.length - b.unmet.length || pre(b.ev, b.entry) - pre(a.ev, a.entry));
+    shortlist.push(...extra.slice(0, WIDEN_BELOW - shortlist.length));
+  }
 
   const brandText = brandBlock(brief, p);
   const batches: (typeof shortlist)[] = [];
@@ -175,7 +192,8 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
   answers.forEach((a) => (a.creators ?? []).forEach((r) => byId.set(r.id, r)));
   if (byId.size < Math.ceil(shortlist.length * 0.8)) throw new LLMUnavailable("review answered too few creators");
 
-  const groups: Record<GroupId, Match[]> = { specialists: [], category: [], lifestyle: [] };
+  const groups: Record<GroupId, Match[]> = { specialists: [], category: [], lifestyle: [], more: [] };
+  const possible: Match[] = [];
   let hidden = 0;
   const productCats = new Set<string>([p.category, ...p.close_categories, ...brief.categories.filter((c) => c !== "Lifestyle & Daily Vlog")]);
 
@@ -197,10 +215,8 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     let verdict: Verdict | "weak" = r.verdict;
     if (verdict === "strong" && seen.length === 0 && x.ev.related_reels.length < 2) verdict = fits.length >= 2 ? "good" : "weak";
     if (verdict === "good" && fits.length < 2 && seen.length === 0 && x.ev.related_reels.length === 0) verdict = "weak";
-    if (verdict === "weak") return void hidden++;
-
     const e = x.entry;
-    const sell = verdict === "strong" ? 1 : 0.65;
+    const sell = verdict === "strong" ? 1 : verdict === "good" ? 0.65 : 0.25;
     const ev = Math.min(seen.length, 3) / 3 * 0.6 + Math.min(x.ev.related_reels.length, 4) / 4 * 0.4;
     const ready = e.creator.brand_collabs === "yes" || x.ev.sponsored_reels > 0 ? 1 : e.creator.brand_collabs === "maybe" ? 0.6 : 0.4;
     const score = Math.round(
@@ -209,17 +225,30 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     const m: Match = {
       ...e.creator,
       score,
-      verdict,
+      verdict: verdict === "weak" ? "possible" : verdict,
       why: String(r.why).slice(0, 160),
       idea: String(r.idea).slice(0, 160),
       product_reels: seen,
       related_reels: x.ev.related_reels,
       fit_reels: fits,
+      ...(x.unmet?.length ? { unmet: x.unmet } : {}),
     };
+    if (verdict === "weak") {
+      hidden++;
+      possible.push(m);
+      return;
+    }
     const group: GroupId = seen.length >= 2 ? "specialists" : productCats.has(e.creator.category ?? "") ? "category" : "lifestyle";
     groups[group].push(m);
   });
   for (const g of Object.values(groups)) g.sort((a, b) => b.score - a.score || b.followers - a.followers);
+  // Fewer than 10 good fits: show the best of the rest (creators meeting every choice first), clearly as "possible".
+  const shown = Object.values(groups).reduce((a, g) => a + g.length, 0);
+  if (shown < MIN_SHOWN) {
+    possible.sort((a, b) => (a.unmet?.length ? 1 : 0) - (b.unmet?.length ? 1 : 0) || b.score - a.score || b.followers - a.followers);
+    groups.more = possible.slice(0, MIN_SHOWN - shown);
+    hidden -= groups.more.length;
+  }
 
   return { version: 4, generated_at: new Date().toISOString(), product: p, checked: shortlist.length, hidden_weak: hidden, groups };
 }

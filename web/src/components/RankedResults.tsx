@@ -2,10 +2,11 @@
 import { Avatar } from "@/components/Avatar";
 import { CreatorStats } from "@/components/CreatorStats";
 import type { ResultsV5 } from "@/lib/rank";
+import { Unmet } from "@/components/MatchResults";
 
 const CREATOR: Record<string, string> = { female: "Female creator", male: "Male creator", couple: "Couple" };
 
-/** Top 20 by the candidate score (lib/rank.ts). */
+/** Top 20 by the candidate score (lib/rank.ts); at least 10, with what added creators miss (2026-12-01). */
 export function RankedResults({ results, photos }: { results: ResultsV5; photos: Record<string, string> }) {
   if (!results.top.length) {
     return (
@@ -22,6 +23,7 @@ export function RankedResults({ results, photos }: { results: ResultsV5; photos:
         {results.relevant < results.considered && results.relevant >= 5 ? `, and ${results.relevant} of them make content close to your product` : ""}.
         These are the top {results.top.length} by Kindred Score: how close their content is to your product, how well their audience matches
         your buyers, whether they show up on camera, and their engagement and reach.
+        {results.top.some((c) => c.unmet?.length) && " Fewer than 10 creators matched every choice, so the closest others are added, each with a note."}
       </p>
       <ol className="mt-6 grid gap-4 md:grid-cols-2">
         {results.top.map((c, i) => (
@@ -46,6 +48,7 @@ export function RankedResults({ results, photos }: { results: ResultsV5; photos:
               </div>
             </div>
 
+            <Unmet items={c.unmet} />
             {c.label && (
               <p className="mt-4 rounded-[12px] bg-surface-2 px-3 py-2 text-sm text-muted">{c.label}</p>
             )}

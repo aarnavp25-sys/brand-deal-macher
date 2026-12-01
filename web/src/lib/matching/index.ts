@@ -2,7 +2,7 @@ import "server-only";
 import { admin } from "@/lib/supabase/admin";
 import { heldUsernames } from "@/lib/creators";
 import { type Brief, type Category, LANGUAGES } from "@/lib/brief";
-import { type Facet, passes } from "@/lib/filters";
+import { FOLLOWERS_MAX, FOLLOWERS_MIN, type Facet, passes } from "@/lib/filters";
 import type { ProductInfo } from "@/lib/product";
 import { type Contact, contactFrom } from "@/lib/contact";
 
@@ -261,6 +261,73 @@ export async function candidates(brief: Brief, p: ProductInfo): Promise<{ entry:
     // but still must match the brand's creator gender, languages and buyers
     const specialist = ev.product_reels.length >= 2 && passes(e.facet, { ...brief, categories: [] });
     if (inChoice || specialist) out.push({ entry: e, ev });
+  }
+  return out;
+}
+
+/* ---------------- at least 10 creators (user, 2026-12-01) ---------------- */
+
+/** Every search shows at least this many creators (user, 2026-12-01: "top 10 creators ko rank karke dikha koi bhii
+ *  aaye toh atleast thode bohot creators dikhe"; a tech search had shown only 2). */
+export const MIN_SHOWN = 10;
+
+const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}K` : String(n));
+
+/** What a creator does NOT meet among the brand's choices, in words the brand understands. Empty = meets all. */
+export function unmet(e: Entry, b: Brief): string[] {
+  const out: string[] = [];
+  const f = e.facet;
+  const cats = b.categories as string[];
+  if (cats.length && !cats.includes(f.c ?? "")) {
+    const inCats = cats.reduce((a, c) => a + (e.content_mix[c] ?? 0), 0);
+    out.push(
+      inCats > 0
+        ? `Mainly ${f.c ?? "other content"}; ${inCats} of their last ${e.reels_noted} reels are in your categories`
+        : `Mainly ${f.c ?? "other content"}, not your categories`,
+    );
+  }
+  if (b.followers_min > FOLLOWERS_MIN && f.f < b.followers_min) out.push(`${k(f.f)} followers, below your ${k(b.followers_min)}`);
+  if (b.followers_max < FOLLOWERS_MAX && f.f > b.followers_max) out.push(`${k(f.f)} followers, above your ${k(b.followers_max)}`);
+  if (b.languages.length && f.l.length && !b.languages.some((x) => f.l.includes(x))) {
+    const said = f.l.map((id) => LANGUAGES.find((l) => l.id === id)?.label ?? id).join(", ");
+    const want = b.languages.map((id) => LANGUAGES.find((l) => l.id === id)?.label ?? id).join(" or ");
+    out.push(`Speaks ${said}, not ${want}`);
+  }
+  if (b.creator_gender !== "any" && f.g !== b.creator_gender) out.push(`${f.g === "male" ? "Male" : f.g === "female" ? "Female" : "Not a single"} creator, you asked for ${b.creator_gender}`);
+  if ((b.customer_gender === "men" && f.a === "women") || (b.customer_gender === "women" && f.a === "men")) {
+    out.push(`Audience mostly ${f.a} (estimated), your buyers are mostly ${b.customer_gender}`);
+  }
+  return out;
+}
+
+/**
+ * When fewer creators pass every choice than a search needs, loosen the choices one step at a time and return the
+ * extra creators (not in `taken`), each with what it does not meet. Steps, in order:
+ *   1. category: their secondary category, or 2+ of their last reels, is in the chosen categories
+ *   2. + any follower count    3. + any language    4. + any creator gender and audience    5. any creator
+ * Each step adds creators until `need` is reached; the caller ranks them after the creators that meet everything.
+ */
+export function widen(entries: Entry[], b: Brief, taken: Set<string>, need: number): { entry: Entry; unmet: string[] }[] {
+  const cats = b.categories as string[];
+  const related = (e: Entry) =>
+    !cats.length || cats.includes(e.facet.c ?? "") || cats.includes(e.creator.secondary_category ?? "") || cats.reduce((a, c) => a + (e.content_mix[c] ?? 0), 0) >= 2;
+  const anyCat = { ...b, categories: [] as Brief["categories"] };
+  const steps: ((e: Entry) => boolean)[] = [
+    (e) => related(e) && passes(e.facet, anyCat),
+    (e) => related(e) && passes(e.facet, { ...anyCat, followers_min: FOLLOWERS_MIN, followers_max: FOLLOWERS_MAX }),
+    (e) => related(e) && passes(e.facet, { ...anyCat, followers_min: FOLLOWERS_MIN, followers_max: FOLLOWERS_MAX, languages: [] }),
+    (e) => related(e),
+    () => true,
+  ];
+  const out: { entry: Entry; unmet: string[] }[] = [];
+  const seen = new Set(taken);
+  for (const ok of steps) {
+    if (out.length >= need) break;
+    for (const e of entries) {
+      if (seen.has(e.creator.username) || !ok(e)) continue;
+      seen.add(e.creator.username);
+      out.push({ entry: e, unmet: unmet(e, b) });
+    }
   }
   return out;
 }

@@ -11,12 +11,31 @@ function groupTitle(id: GroupId, r: ResultsV4): { title: string; sub: string } {
     const cats = [r.product.category, ...r.product.close_categories].join(", ");
     return { title: `${cats} creators`, sub: "Their regular content is where your product belongs." };
   }
+  if (id === "more") {
+    return {
+      title: "More creators to consider",
+      sub: "Fewer than 10 creators fit well, so here are the next best by Kindred Score. Read the note on each before you reach out.",
+    };
+  }
   return { title: "Lifestyle and more", sub: "Everyday creators with a natural spot for your product in what they already film." };
 }
 
+const VERDICT = { strong: ["Strong fit", "text-ok"], good: ["Good fit", "text-muted"], possible: ["Possible fit", "text-warn"] } as const;
+
+/** Brand choices a creator does not meet (creators added so the list has at least 10). */
+export function Unmet({ items }: { items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <p className="mt-3 rounded-[12px] bg-surface-2 px-3 py-2 text-sm text-warn">
+      <span className="font-semibold">Outside your choices:</span> {items.join(" · ")}
+    </p>
+  );
+}
+
 export function MatchResults({ results, photos }: { results: ResultsV4; photos: Record<string, string> }) {
-  const total = Object.values(results.groups).reduce((a, g) => a + g.length, 0);
-  const order: GroupId[] = ["specialists", "category", "lifestyle"];
+  const groups = { ...results.groups, more: results.groups.more ?? [] };
+  const total = Object.values(groups).reduce((a, g) => a + g.length, 0);
+  const order: GroupId[] = ["specialists", "category", "lifestyle", "more"];
 
   return (
     <div className="mt-8 grid gap-12">
@@ -33,14 +52,14 @@ export function MatchResults({ results, photos }: { results: ResultsV4; photos: 
         </div>
       )}
       {order.map((id) =>
-        results.groups[id].length ? (
+        groups[id].length ? (
           <section key={id} aria-labelledby={`g-${id}`}>
             <h2 id={`g-${id}`} className="display text-2xl font-bold">
-              {groupTitle(id, results).title} <span className="text-muted">{results.groups[id].length}</span>
+              {groupTitle(id, results).title} <span className="text-muted">{groups[id].length}</span>
             </h2>
             <p className="mt-1 text-sm text-muted">{groupTitle(id, results).sub}</p>
             <ul className="mt-5 grid gap-4 md:grid-cols-2">
-              {results.groups[id].map((m, i) => (
+              {groups[id].map((m, i) => (
                 <MatchCard key={m.username} m={m} photo={photos[m.username]} i={i} />
               ))}
             </ul>
@@ -74,10 +93,11 @@ function MatchCard({ m, photo, i }: { m: Match; photo?: string; i: number }) {
         </div>
         <div className="text-right">
           <p className="display text-3xl font-extrabold tabular-nums">{m.score}</p>
-          <p className={`text-xs font-semibold ${m.verdict === "strong" ? "text-ok" : "text-muted"}`}>{m.verdict === "strong" ? "Strong fit" : "Good fit"}</p>
+          <p className={`text-xs font-semibold ${(VERDICT[m.verdict] ?? VERDICT.good)[1]}`}>{(VERDICT[m.verdict] ?? VERDICT.good)[0]}</p>
         </div>
       </div>
 
+      <Unmet items={m.unmet} />
       <p className="mt-4 leading-relaxed">{m.why}</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         <span className="font-semibold text-ink">Reel idea:</span> {m.idea}

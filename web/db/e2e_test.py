@@ -211,15 +211,21 @@ def run_brand(n, name, answers):
     got = [x["username"] for x in top]
     want, not_creators = expected(answers)
     check(f"considered = every creator passing the choices ({len(want)}, independent DB query)", res.get("considered") == len(want), str(res.get("considered")))
+    # creators that meet every choice; when fewer than 10 do, the closest others are added with a note (2026-12-01)
+    strict = [x for x in top if not x.get("unmet")]
+    added = [x for x in top if x.get("unmet")]
     # portfolio pages (owner rarely on camera, showcasing own work) are left out, so a few fewer can show
-    check(f"up to {min(20, len(want))} shown, all from that set", 0 < len(got) <= min(20, len(want)) and set(got) <= want,
-          f"got {len(got)}; extra {sorted(set(got) - want)[:3]}")
-    scores = [x["score"] for x in top]
-    check("sorted by Kindred Score, scores 0-100", scores == sorted(scores, reverse=True) and all(0 <= v <= 100 for v in scores), str(scores[:5]))
+    check(f"up to {min(20, len(want))} that meet every choice, all from that set", 0 < len(strict) <= min(20, len(want)) and {x["username"] for x in strict} <= want,
+          f"got {len(strict)}; extra {sorted({x['username'] for x in strict} - want)[:3]}")
+    check("at least 10 creators shown", len(got) >= 10, str(len(got)))
+    check("creators outside the choices only when fewer than 10 meet them, never one that does", (not added or len(strict) < 10) and not ({x["username"] for x in added} & want),
+          f"{len(strict)} strict, {len(added)} added")
+    scores = [x["score"] for x in strict]
+    check("sorted by Kindred Score, scores 0-100", scores == sorted(scores, reverse=True) and all(0 <= x["score"] <= 100 for x in top), str(scores[:5]))
     if answers["categories"]:
-        check("every creator is in a chosen category", all(x["category"] in answers["categories"] for x in top))
+        check("every creator meeting the choices is in a chosen category", all(x["category"] in answers["categories"] for x in strict))
     if answers["creator_gender"] != "any":
-        check("every creator has the chosen gender", all(x["creator_gender"] == answers["creator_gender"] for x in top))
+        check("every creator meeting the choices has the chosen gender", all(x["creator_gender"] == answers["creator_gender"] for x in strict))
     check("no shop / brand / personal accounts", not (set(got) & not_creators))
     stored = {k: v for k, v in rows[0]["brief"].items() if k not in ("product_info", "name", "brand", "focus")}
     check("without AI the brand is not summarised (old flow: product question right after the brand)",

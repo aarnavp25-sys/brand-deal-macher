@@ -1,7 +1,7 @@
 import "server-only";
 import { type Brief, type Category, LANGUAGES, guessCategory, shortCategory } from "@/lib/brief";
 import { passes } from "@/lib/filters";
-import { type Creator, type Entry, pool, wordsRegex } from "@/lib/matching";
+import { type Creator, type Entry, MIN_SHOWN, pool, widen, wordsRegex } from "@/lib/matching";
 
 /*
   Demo ranking (user, 2026-11-26): from the creators that pass the brand's chat choices, the top 20 by a candidate
@@ -25,9 +25,13 @@ import { type Creator, type Entry, pool, wordsRegex } from "@/lib/matching";
     brand ready        3  brand collabs or sponsored reels seen
     quality            3  AI content quality good / ok
   Unknown product category (no keyword match): relevance = share of reels in the chosen categories.
+
+  At least 10 creators (user, 2026-12-01): when fewer meet every choice, the rest of the list is filled first with
+  creators that meet every choice but are less related to the product, then with the closest creators outside the
+  choices (lib/matching widen()), ranked by the same score, each saying which choices it misses (`unmet`).
 */
 
-export type Ranked = Creator & { score: number; reasons: string[]; label: string | null };
+export type Ranked = Creator & { score: number; reasons: string[]; label: string | null; unmet?: string[] };
 export type ResultsV5 = { version: 5; generated_at: string; considered: number; relevant: number; top: Ranked[] };
 
 const TOP = 20;
@@ -118,26 +122,45 @@ function score(e: Entry, c: Ctx): { score: number; rel: number; reasons: string[
 }
 
 export async function rankCreators(b: Brief): Promise<ResultsV5> {
-  const entries = (await pool()).filter((e) => passes(e.facet, b));
+  const everyone = await pool();
+  const entries = everyone.filter((e) => passes(e.facet, b));
   const productCat = guessCategory(b.product, b.about);
   const ctx: Ctx = { b, prodRe: wordsRegex(productWords(b.product)), productCat, close: productCat ? NEIGHBOURS[productCat] ?? [] : [] };
+  const byScore = (a: { score: number; followers: number; username: string }, x: { score: number; followers: number; username: string }) =>
+    x.score - a.score || x.followers - a.followers || a.username.localeCompare(x.username);
   const scored = entries
     .map((e) => {
       const s = score(e, ctx);
       return { ...e.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel };
     })
-    .sort((a, x) => x.score - a.score || x.followers - a.followers || a.username.localeCompare(x.username));
+    .sort(byScore);
   // Portfolio pages (clients' looks / own work, owner rarely on camera) are not creators for a brand reel:
   // never in the top 20 (user, 2026-11-26, about a designer's showcase page in a watch search).
   const usable = scored.filter((x) => !x.label?.startsWith("Portfolio"));
   const related = usable.filter((x) => x.rel >= MIN_RELEVANCE);
   const pick = related.length >= 5 ? related : usable;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const top: Ranked[] = pick.slice(0, TOP).map(({ rel, ...x }) => x);
+  // At least 10: first creators that meet every choice but are less related, then the closest outside the choices.
+  if (top.length < MIN_SHOWN) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    for (const { rel, ...x } of usable) if (top.length < MIN_SHOWN && !top.some((t) => t.username === x.username)) top.push(x);
+  }
+  if (top.length < MIN_SHOWN) {
+    const extra = widen(everyone, b, new Set(entries.map((e) => e.creator.username)), MIN_SHOWN - top.length)
+      .map(({ entry, unmet }) => {
+        const s = score(entry, ctx);
+        return { ...entry.creator, score: s.score, reasons: s.reasons, label: s.label, unmet };
+      })
+      .filter((x) => !x.label?.startsWith("Portfolio"))
+      .sort((a, x) => a.unmet.length - x.unmet.length || byScore(a, x));
+    top.push(...extra.slice(0, MIN_SHOWN - top.length));
+  }
   return {
     version: 5,
     generated_at: new Date().toISOString(),
     considered: entries.length,
     relevant: related.length,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    top: pick.slice(0, TOP).map(({ rel, ...x }) => x),
+    top,
   };
 }
