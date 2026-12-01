@@ -141,14 +141,21 @@ body {
 
 }
 
-/* Admin dashboard (user, 2026-12-01: "admin dashboard mai jitne bhii fonts hai usse mono mai karde aur numbers ko
-   classic mai karde"): every text in JetBrains Mono, headings included; numbers (.num) in Instrument Serif, the
-   serif the landing page uses for its counting numbers. Dates stay mono. */
+/* Admin dashboard type (user, 2026-12-01): every text in Apple's SF Pro ("font ko apple wale mai change kar de"),
+   headings included; numbers (.num) stay in Instrument Serif ("numbers ko classic mai karde"), the serif the landing
+   page uses for its counting numbers. SF Pro is a system font on Apple devices (it may not be served as a web font),
+   so other systems fall back to their own UI font; the admin is opened only by the owner on a Mac/iPhone. */
 .admin-ui,
 .admin-ui .display,
 .admin-ui .label,
-.admin-ui .serif { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; }
-.admin-ui .display { font-weight: 700; letter-spacing: -0.02em; }
+.admin-ui .mono,
+.admin-ui .serif {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  font-variation-settings: normal;
+}
+.admin-ui .mono { letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.admin-ui .label { letter-spacing: 0.06em; font-weight: 500; }
+.admin-ui .display { font-weight: 700; letter-spacing: -0.025em; }
 .admin-ui .num {
   font-family: var(--font-kserif), "Iowan Old Style", Georgia, serif;
   font-weight: 400;
