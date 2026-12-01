@@ -20,6 +20,11 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+// The pitch deck (/pitch, a static page in public/) loads its fonts from Google Fonts; only that page may.
+const pitchCsp = csp
+  .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
+  .replace("font-src 'self'", "font-src 'self' https://fonts.gstatic.com");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: {
@@ -33,7 +38,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // every path except the pitch deck (two CSP headers would both apply, so the deck is excluded here)
+        source: "/:path((?!pitch(?:\\.html)?$).*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Frame-Options", value: "DENY" },
@@ -43,7 +49,21 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         ],
       },
+      ...["/pitch", "/pitch.html"].map((source) => ({
+        source,
+        headers: [
+          { key: "Content-Security-Policy", value: pitchCsp },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        ],
+      })),
     ];
+  },
+  // the pitch deck at a clean address
+  async rewrites() {
+    return [{ source: "/pitch", destination: "/pitch.html" }];
   },
 };
 
