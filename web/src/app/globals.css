@@ -141,9 +141,9 @@ body {
 
 }
 
-/* Admin dashboard type (user, 2026-12-01): every text in Apple's SF Pro ("font ko apple wale mai change kar de"),
-   headings included; numbers (.num) stay in Instrument Serif ("numbers ko classic mai karde"), the serif the landing
-   page uses for its counting numbers. SF Pro is a system font on Apple devices (it may not be served as a web font),
+/* Admin dashboard type (user, 2026-12-01): every text and number in Apple's SF Pro ("font ko apple wale mai change kar de"),
+   headings included; numbers (.num) were Instrument Serif first, then the user asked for SF Pro there too.
+   SF Pro is a system font on Apple devices (it may not be served as a web font),
    so other systems fall back to their own UI font; the admin is opened only by the owner on a Mac/iPhone. */
 .admin-ui,
 .admin-ui .display,
@@ -156,12 +156,17 @@ body {
 .admin-ui .mono { letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .admin-ui .label { letter-spacing: 0.06em; font-weight: 500; }
 .admin-ui .display { font-weight: 700; letter-spacing: -0.025em; }
+/* Numbers in SF Pro too ("numbers ko bhii same font mai karde", 2026-12-01): big figures semibold and tight like
+   Apple's own stats; numbers inside tables stay regular weight. Tabular figures keep columns aligned. */
 .admin-ui .num {
-  font-family: var(--font-kserif), "Iowan Old Style", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   font-variant-numeric: lining-nums tabular-nums;
 }
+.admin-ui td.num,
+.admin-ui td .num,
+.admin-ui p > .num { font-weight: 400; letter-spacing: 0; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The chat box draws its own ring around the whole composer (focus-within), so the text area inside needs none:
