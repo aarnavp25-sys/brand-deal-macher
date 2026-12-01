@@ -73,10 +73,10 @@ def main():
         if "@" not in emails:
             raise SystemExit("That is not an email.")
 
-    print("Choose the admin password (at least 12 characters; typing is hidden).")
+    print("Choose the admin password (at least 8 characters; typing is hidden).")
     pw = getpass.getpass("Password: ")
-    if len(pw) < 12:
-        raise SystemExit("Too short: use at least 12 characters.")
+    if len(pw) < 8:
+        raise SystemExit("Too short: use at least 8 characters.")
     if getpass.getpass("Again: ") != pw:
         raise SystemExit("The two passwords do not match. Nothing changed.")
 

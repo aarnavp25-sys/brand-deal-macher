@@ -240,7 +240,7 @@ The owner's view of everything (user, 2026-12-01: "pura database dekh saku jitne
 Missing settings fail closed: no `ADMIN_EMAILS` → 404 for everyone; no hash/secret → the form says no password is set.
 "Lock" in the header ends the admin session; the Google sign-in stays.
 
-**Set or change the password:** in your own terminal, `python3 web/db/admin_password.py` (hidden prompt, min 12
+**Set or change the password:** in your own terminal, `python3 web/db/admin_password.py` (hidden prompt, min 8
 characters). It writes the three variables to `web/.env.local` and, as Sensitive variables, to Vercel production
 (`--local` skips Vercel). Production needs a redeploy to use them.
 
