@@ -801,3 +801,125 @@ Open:
 - Pitch placeholders: name, college, market size + source, price, target, funding, contact.
 - Favicon still shows the K mark; Kindred Board/admin not restyled.
 - Old items unchanged: creator login discussion, Vultr, `.m4a` cleanup, `.limit(5000)`, S-027 on-hold list.
+
+---
+
+## S-030 · 2026-12-01 · Admin dashboard (/admin, Google + password), AI category only, Kindred-Board-style Creators page, "fit only" matching with evidence cards, 50-search stress test (outage + 3 bugs fixed)
+
+Asked:
+- Admin: "abhii jo site hai na usme ek admindashboard daalde jo password ke bina nhii khulega aur usme mai pura
+  database dekh saku jitne logo ne login kara hai woh dekh saku past search dekh saku aur sath kissi ne add creator
+  kara hai woh bhii dekh saku mujhe exactly dikhe ki kitne credits baaki kitne use horahe hai sab ... dhyaan rakhna koi
+  bhii usse access naa kar sake mere bina"; then "8 characters kar" (password minimum); "mujhe acche se bata mai
+  terminal mai jaake kya karu".
+- Fonts: "admin dashboard mai jitne bhii fonts hai usse mono mai karde aur numbers ko classic mai karde", then "font ko
+  apple wale mai change kar de", then "numbers ko bhii same font mai karde".
+- "creators mai tune jo purana local host pe admin dashboard tha uske jaisa karde" (= Kindred Board, 8791).
+- "a creator hai usse automobile mai kyu rakha hai", then "apify ne jo tag diye hai usse mat rakh apne ai profile jo
+  tag diya hai usse hii final rakh aur db update karde sab kuch dekh ke".
+- "agar mai koi tech creator search karta hu na tab 2 hii creators kyu dikhta hai ... top 10 creators ko rank karke
+  dikha koi bhii aaye toh atleast thode bohot creators dikhe", then the correction: "10 creator ka matlab ye nhii hai
+  ki tujhe 10 laane hi hai agar woh fit hai brand ke liye toh hi dikhana aur real idea hai na usse hata de bas reason
+  de ki isne phele ye ye reels banayi hai aur ye ye colab hai ... aisa naa ho baadmai 10 creators ke chakkar mai tu
+  kaam ke bina wale dikhaye".
+- "50 search kar jo complicated searches ho skate hai ... field ke searches karna ki jisme creators kam ho ... acche se
+  report bana"; then "haa bug fix kar de aur report poori kar"; "kya karna chaiye"; "kya aya report mai".
+- Last: "tk tune jo kaha woh kar aur thin fiels wale ko rehne de jab results mai kam creators ho toh koi cools sa
+  message aaye ki ye get this soons aisa aaye".
+
+Done:
+- /context-read at start: INDEX matched the code (S-029 state, repo clean, :3000/:8788/:8791 + worker running).
+- **Admin dashboard** (durable description: docs/website.md "Admin dashboard"; commits 6bb177b, 5366647):
+  - Lock = owner's Google account (`ADMIN_EMAILS`, everyone else 404, /admin deliberately not in proxy PROTECTED) +
+    password (`ADMIN_PASSWORD_HASH` scrypt, `ADMIN_SESSION_SECRET`); cookie `__Host-kindred_admin` 8 h HMAC bound to user
+    id; 5 wrong tries / 15 min lockout logged in new table `admin_login_attempts` (migration `005_admin.sql`, also
+    function `admin_db_stats()` service_role only). Code: `web/src/lib/admin/{auth,data}.ts`, `app/admin/**`,
+    `app/api/admin/{login,logout}`. Password script `web/db/admin_password.py` (getpass, writes `.env.local` + Vercel
+    production Sensitive vars via `vercel env add --force --sensitive --project kindred --scope dragon-44d8`).
+  - AskUserQuestion: user chose "Google + password" and "type the password myself in the terminal". User said "haa" to
+    adding the second Google account; `ADMIN_EMAILS` = both of the user's Gmail accounts (in .env.local + Vercel only).
+  - The user ran the script in the VS Code terminal (screenshot: 3 Vercel vars set). Live login confirmed by a "right"
+    row from a Mac browser IP in the login log.
+  - Pages: Overview (OpenRouter balance via `/api/v1/credits` + `/api/v1/key`, site AI vs $1 cap, Add-a-creator AI,
+    video-AI cost, Supabase size meters), Users, Searches (+ full chat detail), Added creators, Creators, All tables.
+  - Tests: scratchpad `admintest/check.py` 44 lock checks (signed out, other brand, wrong/right password, CSRF, forged and
+    stolen cookie, lockout) pass in dev and production build; e2e gained an admin-lock section.
+- **Admin fonts:** mono + Instrument Serif numbers (a19f531) → SF Pro text (a8fb1d1) → SF Pro numbers too (50dcf7b).
+  `.admin-ui` rules in `web/src/app/globals.css`.
+- **Creators page like Kindred Board** (d4ef8bc): `lib/admin/board.ts`, `app/admin/creators/{CreatorBoard,CreatorDetail}.tsx`,
+  drawer API `/api/admin/creators/:username`, CSV `/api/admin/creators-export`. Reel covers/videos are Mac-only, so posts
+  link to Instagram. Profile photos from the private bucket (664 creators have one).
+- **AI category is the only category** (c17982e): the "Category" column came from Apify index tags
+  (`index_creator_categories` → `index_category_groups`); 281 of 662 profiled creators (42%) had an Apify tag matching
+  neither AI category (a creator: Apify "Biking" → Automobile; AI: Lifestyle + Fashion). Migration
+  `006_ai_categories.sql`: dropped the 9 Apify `cat_*` views, created `creator_categories` + 18 `cat_<slug>` views on
+  the AI categories (cat_automobile 21 rows, 19 primary). Admin board + Kindred Board (server.py, index.html; restarted
+  with the scraper venv) now show AI category only. Raw index tables kept. Durable rule: docs/ai-profile-spec.md;
+  memory `ai-category-final`.
+- **Matching, step 1 ("at least 10")** (1d7690e): `MIN_SHOWN`, `widen()`, `unmet()` in `lib/matching`; weak AI fits
+  filled a "More creators to consider" group. Replaced the same day after the user's correction.
+- **Matching, step 2 ("fit only", evidence cards)** (c786bcb): weak never shown; review prompt no longer asks for a
+  reel idea, `why` = past reels + brand work; cards list "Reels they already made" (topic + Instagram link, from
+  `reel_ai.shortcode`) via `FitReel`/`FitReels`; code-only ranking shows only product-linked creators (rel ≥ 0.2);
+  "Only N fit well right now" line; `cleanWhy()` strips "R3"-style reel ids. Memory `fit-only-no-filler`.
+  Durable: docs/website.md 5d/5e.
+- **50-search stress test** (report: private Claude Doc "Kindred — 50-search stress test",
+  https://claude.ai/artifact/MRzr1VwXaXmGqcxqZmmHQi; runner + briefs + outputs in scratchpad `stress50/`): 50 briefs
+  through the real chat with AI on (local dev server on :3100, code = live), thin fields first. Verdict 20 right, 20
+  partly, 10 wrong. AI cost $0.16 (site total $0.34 of $1), 11.3 s per search.
+  Fixes from it (19cfd5a, deployed): covering index `scrape_reels_card_stats_idx` (migration 007; view
+  `creator_card_stats` 4.6 s → ~10 ms after a one-time manual `vacuum (analyze)`), `pool()` shares one in-flight load;
+  `lib/product.ts` drops language-only product words; `widen()` no longer loosens language; widened creators only fill
+  a list up to 10. Durable: docs/website.md 5f.
+- Every change above: tsc + eslint clean, e2e (last run 171/172), pushed, deployed with `git archive HEAD` from the
+  repo root → `vercel deploy --prod` (last deployment kindred-ivv7t396x, Ready, 2026-12-01).
+
+Did not work:
+- First Vercel deploy attempt archived only `web/`: "The specified Root Directory "web" does not exist". Deploy must
+  archive the whole repo (Root Directory is `web`).
+- Playwright MCP browser was "already in use" by another session; screenshots were taken with a small Node CDP script
+  driving headless Chrome (`scratchpad/admintest/shot.mjs`), cookies supplied by the Python test client.
+- First stress run: 43 of 50 searches failed with 500 at the categories step: `card stats: canceling statement due to
+  statement timeout` (5 concurrent cold `pool()` loads, each running the 4.6 s view). Second and third runs: 22 then 8
+  searches failed with 401 "Please sign in with Google": repeated magic-link sign-ins for test brands hit Supabase's
+  auth rate limit; fixed in the runner by signing each test brand in once and running 1–2 at a time.
+- The runner's `exec` of e2e_test.py overwrote `HERE`, so the first outputs landed in `web/db/out` (moved out, never
+  committed).
+- A migration file with `vacuum` cannot run through migrate.py (transaction); vacuum was run once by hand, file holds
+  only the index. Splitting the SQL on ";" broke on a comment containing ";".
+- The first "at least 10" design padded results with weak and loosely related creators; the user rejected it.
+- A test search through the AI chat flow first stalled at the "confirm" step (AI flow asks confirm/focus); the runner
+  now answers whatever step the chat asks.
+
+Established:
+- OpenRouter: `GET /api/v1/credits` (account: bought $18.50, used $14.24 on 2026-12-01) works with the normal key;
+  `/api/v1/key` gives the key's daily/weekly/monthly use and the workspace daily budget ($12).
+- Next expands `$` in `.env` files, so hash formats must avoid `$` (admin hash uses ":").
+- Supabase role `authenticator` has statement_timeout 8 s; `anon` 3 s; `service_role` none set.
+- Searchable pool on 2026-12-01: 600 creators; main-category counts Tech 7, Parenting 7, Gaming 6, Home 5, Jewelry 3,
+  Home Decor 2, Sports 2, Education & Finance 1, Pets 1 (9 of 18 categories under 10).
+- The AI review's "good" accepts any scene where the product "could fit" (gym reel for a pickleball paddle, family reels
+  for funeral services): the main cause of wrong results in thin fields. Creators with no speech pass every language
+  choice (Tamil saree brief got Manipuri lip-sync creators).
+- The live Mac worker grabs e2e test handles within 30 s, so the e2e check "another user adding a handle ... rides
+  along (queued)" fails now and then ("scraping" instead of "queued"); not a site bug.
+
+User decided:
+- Admin: two locks (Google + password), password typed only by the user; minimum 8 characters; both Gmail accounts
+  are owners; admin text and numbers in Apple SF Pro.
+- A creator's category is the AI profile only; Apify tags are never a category (memory `ai-category-final`).
+- 10 is a target, not a quota; show only real fits; cards show past reels + collabs, never an invented reel idea
+  (memory `fit-only-no-filler`).
+- Thin-field creator collection: not now ("thin fiels wale ko rehne de").
+- Go ahead with my recommendations 2–4: stricter "good fit" (needs evidence), music-only creators pass language only
+  when the brand picks no language, and a friendly "coming soon" message when few creators fit ("koi cools sa message
+  aaye ki ye get this soons").
+
+Open:
+- Implement the three approved changes in `web/src/lib/review.ts` (stricter good: product or shopping-world reel, or
+  ≥25% reels in the product category; generic scenes not enough), `lib/filters.ts` (no-speech creators only when no
+  language chosen; the chat's live count uses the same rule), and `components/MatchResults.tsx` / `RankedResults.tsx`
+  (coming-soon message when 0–few fit). Re-run 8–10 stress briefs (~$0.05) from scratchpad `stress50/`, then e2e,
+  push, deploy.
+- Recommendation 6 (proof reels ordered so the first one makes the case) not done.
+- Report comment in the doc asks the user to confirm the stricter rule (now approved in chat).
