@@ -168,8 +168,18 @@ async function loadCardStats(): Promise<Map<string, { mean_views: number | null;
   return out;
 }
 
+let loading: Promise<Entry[]> | null = null;
+
+/** Every creator a search can show, cached 5 minutes. Searches that arrive while it loads share that one load
+ *  (2026-12-01 stress test: 5 searches at once each started their own load, the database passed its 8 s statement
+ *  timeout, and brands saw "Something went wrong"). */
 export async function pool(): Promise<Entry[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.entries;
+  if (!loading) loading = loadPool().finally(() => (loading = null));
+  return loading;
+}
+
+async function loadPool(): Promise<Entry[]> {
   const [{ data, error }, notes, stats, held] = await Promise.all([
     admin().from("creator_overview").select(SELECT).eq("ai_status", "done").eq("activity", "active").order("followers", { ascending: false }).limit(5000),
     loadReelNotes(),
@@ -306,8 +316,10 @@ export function unmet(e: Entry, b: Brief): string[] {
  * When fewer creators pass every choice than a search needs, look a little wider for creators who may still FIT, and
  * return them (not in `taken`), each with what it does not meet. Steps, in order:
  *   1. category: their secondary category, or 2+ of their last reels, is in the chosen categories
- *   2. + any follower count    3. + any language
- * Creator gender and the brand's buyers are never loosened, and a creator always needs content in the chosen
+ *   2. + any follower count
+ * Creator gender, the brand's buyers and the brand's languages are never loosened (2026-12-01 stress test: with
+ * language loosened, an Odia/Assamese travel brief got 13 Hindi/English/Bengali creators, who cannot reach that
+ * audience), and a creator always needs content in the chosen
  * categories. These are only CANDIDATES: the caller shows one only if it fits the product (AI verdict strong/good,
  * or product relevance in the code-only ranking), after the creators that meet every choice.
  */
@@ -319,7 +331,6 @@ export function widen(entries: Entry[], b: Brief, taken: Set<string>, need: numb
   const steps: ((e: Entry) => boolean)[] = [
     (e) => related(e) && passes(e.facet, anyCat),
     (e) => related(e) && passes(e.facet, { ...anyCat, followers_min: FOLLOWERS_MIN, followers_max: FOLLOWERS_MAX }),
-    (e) => related(e) && passes(e.facet, { ...anyCat, followers_min: FOLLOWERS_MIN, followers_max: FOLLOWERS_MAX, languages: [] }),
   ];
   const out: { entry: Entry; unmet: string[] }[] = [];
   const seen = new Set(taken);

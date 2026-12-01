@@ -52,8 +52,22 @@ const SCHEMA = {
   },
 };
 
+/* Language words are never product words (2026-12-01 stress test: for a "Hindi-first" AI writing app the AI listed
+   "hindi" as a product word, so every reel note with "Hindi" in it, lip-syncs to Hindi songs and shayari, counted
+   as "your product on camera" and those creators were shown as specialists; a UPSC coaching brief got "hindi
+   classes"). A phrase is dropped when it is only language words, or language words + a generic word. Phrases where
+   the language word is part of the product name stay ("english willow" bat, "spoken english" course). */
+const LANG_WORDS = new Set(
+  "hindi english hinglish urdu marathi gujarati punjabi bengali bangla tamil telugu malayalam kannada odia oriya assamese bhojpuri haryanvi rajasthani".split(" "),
+);
+const GENERIC = new Set("classes class content song songs videos video reels reel posts post language languages medium speaking speakers audience".split(" "));
+function languageOnly(phrase: string): boolean {
+  const ts = phrase.split(/[\s-]+/).filter(Boolean);
+  return ts.some((t) => LANG_WORDS.has(t)) && ts.every((t) => LANG_WORDS.has(t) || GENERIC.has(t));
+}
+
 const clean = (ws: unknown, max: number) =>
-  [...new Set((Array.isArray(ws) ? ws : []).map((w) => String(w).toLowerCase().trim()).filter((w) => w.length >= 3 && w.length <= 40))].slice(0, max);
+  [...new Set((Array.isArray(ws) ? ws : []).map((w) => String(w).toLowerCase().trim()).filter((w) => w.length >= 3 && w.length <= 40 && !languageOnly(w)))].slice(0, max);
 
 /** Without AI: the keyword guess from the chat, product words from the brand's own product name. */
 function fallback(about: string, product: string): ProductInfo {

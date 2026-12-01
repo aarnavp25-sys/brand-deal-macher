@@ -74,12 +74,22 @@ Durable knowledge about the brand-facing website in `web/` (built 2026-11-26). S
    "10 creator ka matlab ye nhii hai ki tujhe 10 laane hi hai agar woh fit hai brand ke liye toh hi dikhana ... aisa
    naa ho baadmai 10 creators ke chakkar mai tu kaam ke bina wale dikhaye". So 10 (`MIN_SHOWN`) is a target, not a
    quota. When fewer than 25 creators meet every choice, `widen()` (lib/matching) adds candidates a little outside
-   them: (1) secondary category or 2+ of their last reels in the chosen categories, (2) any follower count, (3) any
-   language. Creator gender and the brand's buyers are never loosened. A widened creator is shown only if it fits:
+   them: (1) secondary category or 2+ of their last reels in the chosen categories, (2) any follower count. Creator
+   gender, the brand's buyers and its languages are never loosened (the 50-search stress test of 2026-12-01 showed an
+   Odia/Assamese brief getting 13 Hindi/English/Bengali speakers when language was loosened), and widened creators
+   only top a list up to 10 (uncapped, one list reached 22). A widened creator is shown only if it fits:
    AI verdict strong/good (weak is never shown), or, in the code-only ranking, product relevance ≥ 0.2 (the code-only
    ranking also no longer shows unrelated creators when fewer than 5 relate). Each carries `unmet`, shown as "Outside
    your choices: …"; creators meeting every choice rank first. Fewer than 10 fits = fewer shown, with "Only N fit
    well right now". Same resume search after the change: AI showed 8 (2 meet everything), 17 hidden; cost $0.0037.
+5f. **50-search stress test (2026-12-01, report: private Claude Doc https://claude.ai/artifact/MRzr1VwXaXmGqcxqZmmHQi).**
+   20 right, 20 partly, 10 wrong; wrong ones are in fields with under 10 creators (finance, exam prep, sports, music).
+   Found and fixed: (a) with 5 searches at once, 43 of 50 failed: view `creator_card_stats` took 4.6 s against the 8 s
+   statement timeout → covering index `scrape_reels_card_stats_idx` (migration 007, 4.6 s → ~10 ms) and `pool()`
+   shares one in-flight load; (b) the product AI listed language names as product words ("hindi"), so Hindi lip-sync
+   reels counted as the product → `lib/product.ts` drops language-only phrases; (c) language loosening and no cap in
+   5d. Open (need the user's go): the review's "good" accepts any scene where the product "could fit"; music-only
+   creators pass every language choice.
 5e. **Evidence on cards, no invented ideas (user, 2026-12-01: "real idea hai na usse hata de bas reason de ki isne
    phele ye ye reels banayi hai aur ye ye colab hai").** The review no longer asks for a reel idea; `why` (max 25
    words) states what they already filmed that fits and their brand work, with internal reel ids removed

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Brief } from "@/lib/brief";
 import { LLMUnavailable, callJSON } from "@/lib/llm";
-import { type Creator, type Entry, type Evidence, candidates, evidence, pool, widen, wordsRegex } from "@/lib/matching";
+import { type Creator, type Entry, type Evidence, MIN_SHOWN, candidates, evidence, pool, widen, wordsRegex } from "@/lib/matching";
 import type { ProductInfo } from "@/lib/product";
 
 /*
@@ -17,9 +17,10 @@ import type { ProductInfo } from "@/lib/product";
      (2026-11-20: with prose rules only, Haiku called nearly everyone "good".)
   4. Kindred Score 0-100 (code), groups: specialists / category / lifestyle & more.
   5. Looking wider for fits (user, 2026-12-01): when fewer than 25 creators pass the brand's choices, the closest
-     creators outside them (lib/matching widen(): related category, then any followers, then any language; each with
-     the choices it misses) join the shortlist. They are shown ONLY if the review finds a real fit; "weak" is never
-     shown to reach a number (user: "agar woh fit hai brand ke liye toh hi dikhana").
+     creators outside them (lib/matching widen(): related category, then any followers; each with the choices it
+     misses) join the shortlist. They are shown ONLY if the review finds a real fit; "weak" is never shown to reach a
+     number (user: "agar woh fit hai brand ke liye toh hi dikhana"). They only top the list up to 10 (MIN_SHOWN):
+     the 2026-12-01 stress test showed up to 22 when they were not capped.
   6. Each card shows the evidence, not an invented idea (user: "real idea ... hata de bas reason de ki isne phele ye
      ye reels banayi hai aur ye ye colab hai"): the reels they already made that fit (topic + Instagram link) and
      their brand collabs.
@@ -274,6 +275,15 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     const group: GroupId = seen.length >= 2 ? "specialists" : productCats.has(e.creator.category ?? "") ? "category" : "lifestyle";
     groups[group].push(m);
   });
+  // Creators from outside the brand's choices only top the list up to 10, best first; the rest stay hidden.
+  const all3 = Object.values(groups).flat();
+  const room = Math.max(0, MIN_SHOWN - all3.filter((m) => !m.unmet?.length).length);
+  const keep = new Set(all3.filter((m) => m.unmet?.length).sort((a, b) => b.score - a.score).slice(0, room).map((m) => m.username));
+  for (const id of Object.keys(groups) as GroupId[]) {
+    const before = groups[id].length;
+    groups[id] = groups[id].filter((m) => !m.unmet?.length || keep.has(m.username));
+    hidden += before - groups[id].length;
+  }
   for (const g of Object.values(groups)) g.sort((a, b) => b.score - a.score || b.followers - a.followers);
 
   return { version: 4, generated_at: new Date().toISOString(), product: p, checked: shortlist.length, hidden_weak: hidden, groups };
