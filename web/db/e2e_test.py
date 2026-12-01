@@ -211,15 +211,19 @@ def run_brand(n, name, answers):
     got = [x["username"] for x in top]
     want, not_creators = expected(answers)
     check(f"considered = every creator passing the choices ({len(want)}, independent DB query)", res.get("considered") == len(want), str(res.get("considered")))
-    # creators that meet every choice; when fewer than 10 do, the closest others are added with a note (2026-12-01)
+    # creators that meet every choice; when fewer than 10 do, fitting creators a little outside are added with a note
+    # (2026-12-01). 10 is a target, not a quota: no filler.
     strict = [x for x in top if not x.get("unmet")]
     added = [x for x in top if x.get("unmet")]
     # portfolio pages (owner rarely on camera, showcasing own work) are left out, so a few fewer can show
     check(f"up to {min(20, len(want))} that meet every choice, all from that set", 0 < len(strict) <= min(20, len(want)) and {x["username"] for x in strict} <= want,
           f"got {len(strict)}; extra {sorted({x['username'] for x in strict} - want)[:3]}")
-    check("at least 10 creators shown", len(got) >= 10, str(len(got)))
-    check("creators outside the choices only when fewer than 10 meet them, never one that does", (not added or len(strict) < 10) and not ({x["username"] for x in added} & want),
-          f"{len(strict)} strict, {len(added)} added")
+    check("creators outside the choices only when fewer than 10 meet them, never one that does, never above 10 total then",
+          (not added or (len(strict) < 10 and len(got) <= 10)) and not ({x["username"] for x in added} & want), f"{len(strict)} strict, {len(added)} added")
+    check("every creator outside the choices is linked to the product and keeps the brand's creator gender",
+          all(x.get("reels") or any("reels" in r for r in x["reasons"]) for x in added)
+          and (answers["creator_gender"] == "any" or all(x["creator_gender"] == answers["creator_gender"] for x in added)), str([x["username"] for x in added][:3]))
+    check("no reel ideas on cards (evidence only)", "Reel idea" not in html)
     scores = [x["score"] for x in strict]
     check("sorted by Kindred Score, scores 0-100", scores == sorted(scores, reverse=True) and all(0 <= x["score"] <= 100 for x in top), str(scores[:5]))
     if answers["categories"]:

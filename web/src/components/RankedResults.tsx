@@ -2,7 +2,7 @@
 import { Avatar } from "@/components/Avatar";
 import { CreatorStats } from "@/components/CreatorStats";
 import type { ResultsV5 } from "@/lib/rank";
-import { Unmet } from "@/components/MatchResults";
+import { FitReels, Unmet } from "@/components/MatchResults";
 
 const CREATOR: Record<string, string> = { female: "Female creator", male: "Male creator", couple: "Couple" };
 
@@ -19,11 +19,10 @@ export function RankedResults({ results, photos }: { results: ResultsV5; photos:
   return (
     <div className="mt-8">
       <p className="text-sm text-muted">
-        {results.considered} creators match your picks
-        {results.relevant < results.considered && results.relevant >= 5 ? `, and ${results.relevant} of them make content close to your product` : ""}.
+        {results.considered} creators match your picks, and {results.relevant} of them make content close to your product. Only those are shown.
         These are the top {results.top.length} by Kindred Score: how close their content is to your product, how well their audience matches
         your buyers, whether they show up on camera, and their engagement and reach.
-        {results.top.some((c) => c.unmet?.length) && " Fewer than 10 creators matched every choice, so the closest others are added, each with a note."}
+        {results.top.some((c) => c.unmet?.length) && " Few creators matched every choice, so we looked a little wider; those creators say which choice they miss."}
       </p>
       <ol className="mt-6 grid gap-4 md:grid-cols-2">
         {results.top.map((c, i) => (
@@ -66,6 +65,8 @@ export function RankedResults({ results, photos }: { results: ResultsV5; photos:
                 ))}
               </ul>
             )}
+
+            <FitReels reels={c.reels} />
 
             <CreatorStats c={c} />
           </li>

@@ -15,7 +15,7 @@ import { type Contact, contactFrom } from "@/lib/contact";
   That evidence picks the shortlist the AI reviews (lib/review.ts) and feeds the score.
 */
 
-export type ReelNote = { reel: string; topic: string; format: string; products: { item: string; type: string }[]; sponsored: boolean; on_camera: boolean; speaks: boolean };
+export type ReelNote = { reel: string; code?: string; topic: string; format: string; products: { item: string; type: string }[]; sponsored: boolean; on_camera: boolean; speaks: boolean };
 
 export type Creator = {
   username: string;
@@ -136,17 +136,17 @@ async function loadReelNotes(): Promise<Map<string, ReelNote[]>> {
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await admin()
       .from("reel_ai")
-      .select("username,reel,topic:note->>topic,format:note->>format,products:note->products,sponsored:note->>sponsored_signs,on:note->>owner_on_screen,sp:note->>owner_speaks")
+      .select("username,reel,shortcode,topic:note->>topic,format:note->>format,products:note->products,sponsored:note->>sponsored_signs,on:note->>owner_on_screen,sp:note->>owner_speaks")
       .order("username")
       .order("reel")
       .range(offset, offset + 999);
     if (error) throw new Error(`reel notes: ${error.message}`);
-    for (const r of (data ?? []) as unknown as { username: string; reel: string; topic: string | null; format: string | null; products: unknown; sponsored: string | null; on: string | null; sp: string | null }[]) {
+    for (const r of (data ?? []) as unknown as { username: string; reel: string; shortcode: string | null; topic: string | null; format: string | null; products: unknown; sponsored: string | null; on: string | null; sp: string | null }[]) {
       const products = (Array.isArray(r.products) ? r.products : [])
         .map((p) => ({ item: String((p as { item?: unknown }).item ?? ""), type: String((p as { type?: unknown }).type ?? "") }))
         .filter((p) => p.item || p.type);
       const list = out.get(r.username) ?? [];
-      list.push({ reel: r.reel, topic: r.topic ?? "", format: r.format ?? "", products, sponsored: Boolean(r.sponsored && r.sponsored.trim()), on_camera: r.on === "yes", speaks: r.sp === "yes" });
+      list.push({ reel: r.reel, code: r.shortcode ?? undefined, topic: r.topic ?? "", format: r.format ?? "", products, sponsored: Boolean(r.sponsored && r.sponsored.trim()), on_camera: r.on === "yes", speaks: r.sp === "yes" });
       out.set(r.username, list);
     }
     if (!data || data.length < 1000) break;
@@ -267,8 +267,10 @@ export async function candidates(brief: Brief, p: ProductInfo): Promise<{ entry:
 
 /* ---------------- at least 10 creators (user, 2026-12-01) ---------------- */
 
-/** Every search shows at least this many creators (user, 2026-12-01: "top 10 creators ko rank karke dikha koi bhii
- *  aaye toh atleast thode bohot creators dikhe"; a tech search had shown only 2). */
+/** How many fitting creators a search tries to find (user, 2026-12-01: "top 10 creators ko rank karke dikha"; a tech
+ *  search had shown only 2). A TARGET, never a quota: only creators that fit the brand are shown, even if fewer
+ *  (user, same day: "10 creator ka matlab ye nhii hai ki tujhe 10 laane hi hai agar woh fit hai brand ke liye toh hi
+ *  dikhana ... aisa naa ho baadmai 10 creators ke chakkar mai tu kaam ke bina wale dikhaye"). */
 export const MIN_SHOWN = 10;
 
 const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}K` : String(n));
@@ -301,11 +303,13 @@ export function unmet(e: Entry, b: Brief): string[] {
 }
 
 /**
- * When fewer creators pass every choice than a search needs, loosen the choices one step at a time and return the
- * extra creators (not in `taken`), each with what it does not meet. Steps, in order:
+ * When fewer creators pass every choice than a search needs, look a little wider for creators who may still FIT, and
+ * return them (not in `taken`), each with what it does not meet. Steps, in order:
  *   1. category: their secondary category, or 2+ of their last reels, is in the chosen categories
- *   2. + any follower count    3. + any language    4. + any creator gender and audience    5. any creator
- * Each step adds creators until `need` is reached; the caller ranks them after the creators that meet everything.
+ *   2. + any follower count    3. + any language
+ * Creator gender and the brand's buyers are never loosened, and a creator always needs content in the chosen
+ * categories. These are only CANDIDATES: the caller shows one only if it fits the product (AI verdict strong/good,
+ * or product relevance in the code-only ranking), after the creators that meet every choice.
  */
 export function widen(entries: Entry[], b: Brief, taken: Set<string>, need: number): { entry: Entry; unmet: string[] }[] {
   const cats = b.categories as string[];
@@ -316,8 +320,6 @@ export function widen(entries: Entry[], b: Brief, taken: Set<string>, need: numb
     (e) => related(e) && passes(e.facet, anyCat),
     (e) => related(e) && passes(e.facet, { ...anyCat, followers_min: FOLLOWERS_MIN, followers_max: FOLLOWERS_MAX }),
     (e) => related(e) && passes(e.facet, { ...anyCat, followers_min: FOLLOWERS_MIN, followers_max: FOLLOWERS_MAX, languages: [] }),
-    (e) => related(e),
-    () => true,
   ];
   const out: { entry: Entry; unmet: string[] }[] = [];
   const seen = new Set(taken);

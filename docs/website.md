@@ -68,18 +68,24 @@ Durable knowledge about the brand-facing website in `web/` (built 2026-11-26). S
    (only real watch-unboxing reels counted as "watch seen"). One search = 5 calls (1 product + 4 review batches of 10),
    about $0.0055 and ~45 s end to end on the live site. If the AI fails or the budget is used up, the code-only top 20
    (`lib/rank.ts`) is shown instead. Personalisation (how the user wants AI to tailor results) is still to be designed.
-5d. **At least 10 creators on every search (user, 2026-12-01: "top 10 creators ko rank karke dikha koi bhii aaye toh
-   atleast thode bohot creators dikhe").** Before, the chat choices were hard rules on the creator's MAIN category,
-   so a resume-builder search (Tech + Education, English, 10K–50K) kept 2 of 600 creators (main category: 8, English:
-   6, ≤50K: 2) and the AI showed 2; only 7 creators have Tech as their main category. Now (`MIN_SHOWN`, `widen()` and
-   `unmet()` in `lib/matching`): when fewer than 25 creators meet every choice, the closest others are added to the
-   AI shortlist, loosening one step at a time: (1) secondary category or 2+ of their last reels in the chosen
-   categories, (2) any follower count, (3) any language, (4) any creator gender and audience, (5) anyone; fewest
-   missed choices first. When fewer than 10 pass the review, the best "weak" ones fill a group "More creators to
-   consider" as "Possible fit" with the AI's reason. The code-only ranking fills to 10 the same way. Every creator
-   outside the choices carries `unmet` (shown on the card as "Outside your choices: …"); creators meeting every
-   choice always rank first. Same resume search after the change: 10 shown (2 meet everything, 8 with a note), AI
-   cost $0.0037. Creators meeting every choice are never pushed out by added ones.
+5d. **Look wider for fits, never fill (user, 2026-12-01).** First ask: "top 10 creators ko rank karke dikha koi bhii
+   aaye toh atleast thode bohot creators dikhe" (a resume-builder search, Tech + Education, English, 10K–50K, kept 2 of
+   600 creators: main category 8, English 6, ≤50K 2; only 7 creators have Tech as main category). Then, the same day:
+   "10 creator ka matlab ye nhii hai ki tujhe 10 laane hi hai agar woh fit hai brand ke liye toh hi dikhana ... aisa
+   naa ho baadmai 10 creators ke chakkar mai tu kaam ke bina wale dikhaye". So 10 (`MIN_SHOWN`) is a target, not a
+   quota. When fewer than 25 creators meet every choice, `widen()` (lib/matching) adds candidates a little outside
+   them: (1) secondary category or 2+ of their last reels in the chosen categories, (2) any follower count, (3) any
+   language. Creator gender and the brand's buyers are never loosened. A widened creator is shown only if it fits:
+   AI verdict strong/good (weak is never shown), or, in the code-only ranking, product relevance ≥ 0.2 (the code-only
+   ranking also no longer shows unrelated creators when fewer than 5 relate). Each carries `unmet`, shown as "Outside
+   your choices: …"; creators meeting every choice rank first. Fewer than 10 fits = fewer shown, with "Only N fit
+   well right now". Same resume search after the change: AI showed 8 (2 meet everything), 17 hidden; cost $0.0037.
+5e. **Evidence on cards, no invented ideas (user, 2026-12-01: "real idea hai na usse hata de bas reason de ki isne
+   phele ye ye reels banayi hai aur ye ye colab hai").** The review no longer asks for a reel idea; `why` (max 25
+   words) states what they already filmed that fits and their brand work, with internal reel ids removed
+   (`cleanWhy`). Cards list "Reels they already made" (up to 4: product reels, then reels where it fits, then related
+   items; topic + Instagram link from `reel_ai.shortcode`) and the brand collabs. Old saved results keep `idea` but it
+   is no longer shown.
    **Spend cap (user, 2026-11-26: "us pe $1 ka cap rakhna ... searches rok dena apne aap hi"):** `LLM_TOTAL_CAP_USD`
    (default 1) is a TOTAL cap over every row ever logged in `llm_calls` (tests included), checked before every AI call
    and before a new chat starts (`budgetReached()` in `lib/llm.ts`, stopping $0.01 early). When reached, new chats get

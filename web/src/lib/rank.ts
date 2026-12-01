@@ -2,6 +2,7 @@ import "server-only";
 import { type Brief, type Category, LANGUAGES, guessCategory, shortCategory } from "@/lib/brief";
 import { passes } from "@/lib/filters";
 import { type Creator, type Entry, MIN_SHOWN, pool, widen, wordsRegex } from "@/lib/matching";
+import type { FitReel } from "@/lib/review";
 
 /*
   Demo ranking (user, 2026-11-26): from the creators that pass the brand's chat choices, the top 20 by a candidate
@@ -26,12 +27,14 @@ import { type Creator, type Entry, MIN_SHOWN, pool, widen, wordsRegex } from "@/
     quality            3  AI content quality good / ok
   Unknown product category (no keyword match): relevance = share of reels in the chosen categories.
 
-  At least 10 creators (user, 2026-12-01): when fewer meet every choice, the rest of the list is filled first with
-  creators that meet every choice but are less related to the product, then with the closest creators outside the
-  choices (lib/matching widen()), ranked by the same score, each saying which choices it misses (`unmet`).
+  Only creators linked to the product are shown (user, 2026-12-01: "agar woh fit hai brand ke liye toh hi dikhana"):
+  relevance >= 0.2. When fewer than 10 such creators meet every choice, creators a little outside the choices
+  (lib/matching widen(): related category, any followers, any language) are added only if THEY are linked to the
+  product too, after the others, each saying which choices it misses (`unmet`). Fewer than 10 is fine.
+  Each creator carries the reels that show products like the brand's (`reels`, with links).
 */
 
-export type Ranked = Creator & { score: number; reasons: string[]; label: string | null; unmet?: string[] };
+export type Ranked = Creator & { score: number; reasons: string[]; label: string | null; unmet?: string[]; reels?: FitReel[] };
 export type ResultsV5 = { version: 5; generated_at: string; considered: number; relevant: number; top: Ranked[] };
 
 const TOP = 20;
@@ -69,7 +72,7 @@ type Ctx = { b: Brief; prodRe: RegExp | null; productCat: Category | null; close
 
 function relevance(e: Entry, c: Ctx): { rel: number; seen: number; line: string | null } {
   const reels = e.reels_noted;
-  const seen = c.prodRe ? e.reels.filter((r) => c.prodRe!.test(`${r.topic} ${r.products.map((p) => `${p.item} ${p.type}`).join(" ")}`)).length : 0;
+  const seen = productReels(e, c).length;
   if (!c.productCat) {
     const n = c.b.categories.length ? c.b.categories.reduce((a, k) => a + (e.content_mix[k] ?? 0), 0) : reels * 0.6;
     const rel = Math.min(1, n / reels + 0.15 * Math.min(seen, 3));
@@ -84,6 +87,14 @@ function relevance(e: Entry, c: Ctx): { rel: number; seen: number; line: string 
   if (close) parts.push(`${close} ${c.close.map((k) => shortCategory(k).toLowerCase()).join("/")}`);
   if (life && !own && !close) parts.push(`${life} lifestyle`);
   return { rel, seen, line: parts.length ? `Of their last ${reels} reels: ${parts.join(", ")}` : null };
+}
+
+/** Their reels that show products like the brand's (code match on the reel notes). */
+function productReels(e: Entry, c: Ctx): FitReel[] {
+  if (!c.prodRe) return [];
+  return e.reels
+    .filter((r) => c.prodRe!.test(`${r.topic} ${r.products.map((p) => `${p.item} ${p.type}`).join(" ")}`))
+    .map((r) => ({ reel: r.reel, topic: r.topic.slice(0, 120), code: r.code, kind: "product" as const }));
 }
 
 function score(e: Entry, c: Ctx): { score: number; rel: number; reasons: string[]; label: string | null } {
@@ -131,30 +142,27 @@ export async function rankCreators(b: Brief): Promise<ResultsV5> {
   const scored = entries
     .map((e) => {
       const s = score(e, ctx);
-      return { ...e.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel };
+      return { ...e.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel, reels: productReels(e, ctx).slice(0, 4) };
     })
     .sort(byScore);
   // Portfolio pages (clients' looks / own work, owner rarely on camera) are not creators for a brand reel:
   // never in the top 20 (user, 2026-11-26, about a designer's showcase page in a watch search).
   const usable = scored.filter((x) => !x.label?.startsWith("Portfolio"));
+  // only creators linked to the product (no filler, user 2026-12-01)
   const related = usable.filter((x) => x.rel >= MIN_RELEVANCE);
-  const pick = related.length >= 5 ? related : usable;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const top: Ranked[] = pick.slice(0, TOP).map(({ rel, ...x }) => x);
-  // At least 10: first creators that meet every choice but are less related, then the closest outside the choices.
+  const top: Ranked[] = related.slice(0, TOP).map(({ rel, ...x }) => x);
   if (top.length < MIN_SHOWN) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    for (const { rel, ...x } of usable) if (top.length < MIN_SHOWN && !top.some((t) => t.username === x.username)) top.push(x);
-  }
-  if (top.length < MIN_SHOWN) {
-    const extra = widen(everyone, b, new Set(entries.map((e) => e.creator.username)), MIN_SHOWN - top.length)
+    // look a little wider, but keep only creators linked to the product
+    const extra = widen(everyone, b, new Set(entries.map((e) => e.creator.username)), 100)
       .map(({ entry, unmet }) => {
         const s = score(entry, ctx);
-        return { ...entry.creator, score: s.score, reasons: s.reasons, label: s.label, unmet };
+        return { ...entry.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel, unmet, reels: productReels(entry, ctx).slice(0, 4) };
       })
-      .filter((x) => !x.label?.startsWith("Portfolio"))
+      .filter((x) => x.rel >= MIN_RELEVANCE && !x.label?.startsWith("Portfolio"))
       .sort((a, x) => a.unmet.length - x.unmet.length || byScore(a, x));
-    top.push(...extra.slice(0, MIN_SHOWN - top.length));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    top.push(...extra.slice(0, MIN_SHOWN - top.length).map(({ rel, ...x }) => x));
   }
   return {
     version: 5,
