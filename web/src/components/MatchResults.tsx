@@ -77,7 +77,7 @@ export function MatchResults({ results, photos }: { results: ResultsV4; photos: 
         groups[id]?.length ? (
           <section key={id} aria-labelledby={`g-${id}`}>
             <h2 id={`g-${id}`} className="display text-2xl font-bold">
-              {groupTitle(id, results).title} <span className="text-muted">{groups[id].length}</span>
+              {groupTitle(id, results).title} <span className="num-apple text-muted">{groups[id].length}</span>
             </h2>
             <p className="mt-1 text-sm text-muted">{groupTitle(id, results).sub}</p>
             <ul className="mt-5 grid gap-4 md:grid-cols-2">
@@ -114,7 +114,7 @@ function MatchCard({ m, photo, i }: { m: Match; photo?: string; i: number }) {
           <p className="mt-0.5 text-sm text-muted">{[CREATOR[m.creator_gender ?? ""], m.category].filter(Boolean).join(", ")}</p>
         </div>
         <div className="text-right">
-          <p className="display text-3xl font-extrabold tabular-nums">{m.score}</p>
+          <p className="num-apple text-3xl font-bold">{m.score}</p>
           <p className={`text-xs font-semibold ${(VERDICT[m.verdict] ?? VERDICT.good)[1]}`}>{(VERDICT[m.verdict] ?? VERDICT.good)[0]}</p>
         </div>
       </div>

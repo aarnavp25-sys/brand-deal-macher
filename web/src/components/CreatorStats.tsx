@@ -81,7 +81,7 @@ function Metric({ label, value, hint, note }: { label: string; value: string; hi
   return (
     <div title={hint}>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="display mt-1 text-xl font-bold tabular-nums">
+      <dd className="num-apple mt-1 text-xl font-semibold">
         {value}
         {note && <span className="ml-1 align-middle text-xs font-normal text-muted">{note}</span>}
       </dd>

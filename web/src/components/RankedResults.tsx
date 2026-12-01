@@ -33,7 +33,7 @@ export function RankedResults({ results, photos, product }: { results: ResultsV5
         {results.top.map((c, i) => (
           <li key={c.username} className="card rise flex flex-col p-5 md:p-6" style={{ ["--i" as string]: Math.min(i, 8) }}>
             <div className="flex items-start gap-4">
-              <span className="w-6 pt-1 text-sm font-semibold text-muted tabular-nums">{i + 1}</span>
+              <span className="num-apple w-6 pt-1 text-sm font-semibold text-muted">{i + 1}</span>
               <Avatar src={photos[c.username]} name={c.username} size={56} />
               <div className="min-w-0 flex-1">
                 <a
@@ -47,7 +47,7 @@ export function RankedResults({ results, photos, product }: { results: ResultsV5
                 <p className="mt-0.5 text-sm text-muted">{[CREATOR[c.creator_gender ?? ""], c.category].filter(Boolean).join(", ")}</p>
               </div>
               <div className="text-right">
-                <p className="display text-3xl font-extrabold tabular-nums">{c.score}</p>
+                <p className="num-apple text-3xl font-bold">{c.score}</p>
                 <p className="text-xs text-muted">Kindred Score</p>
               </div>
             </div>

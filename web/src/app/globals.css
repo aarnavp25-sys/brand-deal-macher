@@ -168,6 +168,15 @@ body {
 .admin-ui td .num,
 .admin-ui p > .num { font-weight: 400; letter-spacing: 0; }
 
+/* Numbers on the brand's results page in Apple's SF Pro too (user, 2026-12-02: "results ... jo bhii numbers hai usse
+   apple wale karde"): Kindred Score, card metrics, rank, counts. Same stack as the admin; non-Apple systems fall back
+   to their own UI font. Tabular figures keep the metric grid aligned. */
+.num-apple {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 /* Admin Creators drawer: slides in from the right, as on Kindred Board. */
 @media (prefers-reduced-motion: no-preference) {
   .drawer-in { animation: drawer-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }

@@ -58,7 +58,17 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
         My searches
       </Link>
       <h1 className="display mt-3 text-3xl font-extrabold md:text-4xl">
-        {(() => { const n = resultCount(results) ?? 0; const w = n === 1 ? "creator" : "creators"; return results.version === 5 ? `Top ${n} ${w}` : `${n} ${w}`; })()} for {search.title}
+        {(() => {
+          const n = resultCount(results) ?? 0;
+          const w = n === 1 ? "creator" : "creators";
+          return (
+            <>
+              {results.version === 5 && "Top "}
+              <span className="num-apple">{n}</span> {w}
+            </>
+          );
+        })()}{" "}
+        for {search.title}
       </h1>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Your choices">
         {choices(brief).map((c) => (
