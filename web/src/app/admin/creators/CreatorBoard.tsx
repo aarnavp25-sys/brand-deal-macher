@@ -49,7 +49,26 @@ function eng(x: unknown, r: BoardRow): ReactNode {
 
 const COLS: Col[] = [
   { k: "username", t: "Creator", l: true },
-  { k: "categories", t: "Category", l: true, v: (r) => r.categories.join(", ") || null },
+  {
+    k: "categories",
+    t: "Category",
+    l: true,
+    tip: "from the AI profile: primary + secondary",
+    v: (r) => r.categories.join(" + ") || null,
+    f: (x, r) =>
+      !r.ai ? (
+        <span className="text-muted">not profiled</span>
+      ) : r.ai.status === "failed" ? (
+        <Badge tone="bad">AI failed</Badge>
+      ) : x ? (
+        <>
+          <b className="font-medium">{r.categories[0]}</b>
+          {r.categories[1] ? <span className="text-muted"> + {r.categories[1]}</span> : null}
+        </>
+      ) : (
+        "—"
+      ),
+  },
   { k: "followers", t: "Followers", f: n },
   {
     k: "reels_count",
@@ -82,20 +101,6 @@ const COLS: Col[] = [
   },
   { k: "activity", t: "Activity", l: true, f: (x) => (x === "active" ? <Badge tone="ok">Active</Badge> : <Badge tone="bad">Inactive</Badge>) },
   { k: "content_format", t: "Content format", l: true, f: (x) => FMT[String(x)] ?? "—" },
-  {
-    k: "ai_cat",
-    t: "AI category",
-    l: true,
-    v: (r) => (r.ai?.category ? r.ai.category + (r.ai.secondary_category ? " + " + r.ai.secondary_category : "") : null),
-    f: (x, r) =>
-      !r.ai ? (
-        <span className="text-muted">not yet</span>
-      ) : r.ai.status === "failed" ? (
-        <Badge tone="bad">AI failed</Badge>
-      ) : (
-        String(x ?? "—")
-      ),
-  },
   { k: "ai_gender", t: "Gender", l: true, v: (r) => r.ai?.creator_gender ?? null, f: (x) => (x ? String(x) : "—") },
   {
     k: "ai_lang",
@@ -176,13 +181,12 @@ const COLS: Col[] = [
   { k: "collab_share", t: "Collab", f: pct },
   { k: "viral_reels", t: "Viral", f: (x) => String(x ?? 0), tip: "reels ≥ 3 × median views" },
 ];
-const TEXT_SORT = ["username", "categories", "activity", "content_format", "ai_cat", "ai_gender", "ai_lang", "ai_niche", "ai_role", "ai_collab"];
+const TEXT_SORT = ["username", "categories", "activity", "content_format", "ai_gender", "ai_lang", "ai_niche", "ai_role", "ai_collab"];
 
 type Filters = {
   q: string;
   cat: string;
   act: string;
-  aicat: string;
   gen: string;
   lang: string;
   aist: string;
@@ -194,7 +198,7 @@ type Filters = {
 
 export function CreatorBoard({ rows: ALL, hidden }: { rows: BoardRow[]; hidden: number }) {
   const router = useRouter();
-  const [f, setF] = useState<Filters>({ q: "", cat: "", act: "active", aicat: "", gen: "", lang: "", aist: "", rev: false, fmt: "", lt12: false, est: false });
+  const [f, setF] = useState<Filters>({ q: "", cat: "", act: "active", gen: "", lang: "", aist: "", rev: false, fmt: "", lt12: false, est: false });
   const [sortK, setSortK] = useState("followers");
   const [dir, setDir] = useState(-1);
   const [open, setOpen] = useState<string | null>(null);
@@ -207,7 +211,6 @@ export function CreatorBoard({ rows: ALL, hidden }: { rows: BoardRow[]; hidden: 
     const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort();
     return {
       cats: uniq(ALL.flatMap((r) => r.categories)),
-      aicats: uniq(ALL.flatMap((r) => (r.ai ? [r.ai.category, r.ai.secondary_category] : []))),
       langs: uniq(ALL.flatMap((r) => (r.ai?.languages ? Object.keys(r.ai.languages) : []))),
     };
   }, [ALL]);
@@ -218,7 +221,6 @@ export function CreatorBoard({ rows: ALL, hidden }: { rows: BoardRow[]; hidden: 
     const out = ALL.filter(
       (r) =>
         (!q || r.username.includes(q) || (r.bio ?? "").toLowerCase().includes(q)) &&
-        (!f.aicat || (r.ai && (r.ai.category === f.aicat || r.ai.secondary_category === f.aicat))) &&
         (!f.gen || r.ai?.creator_gender === f.gen) &&
         (!f.lang || (r.ai?.languages && f.lang in r.ai.languages)) &&
         (!f.aist || (f.aist === "none" ? !r.ai : r.ai?.status === f.aist)) &&
@@ -313,12 +315,6 @@ export function CreatorBoard({ rows: ALL, hidden }: { rows: BoardRow[]; hidden: 
           <option value="">Active + inactive</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
-        <select value={f.aicat} onChange={(e) => set("aicat", e.target.value)} className={sel} aria-label="AI category">
-          <option value="">Any AI category</option>
-          {opts.aicats.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
         </select>
         <select value={f.gen} onChange={(e) => set("gen", e.target.value)} className={sel} aria-label="Gender">
           <option value="">Any gender</option>

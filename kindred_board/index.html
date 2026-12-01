@@ -111,7 +111,6 @@
   <input type="search" id="q" placeholder="Search username or bio">
   <select id="cat"><option value="">All categories</option></select>
   <select id="act"><option value="">Active + inactive</option><option value="active" selected>Active</option><option value="inactive">Inactive</option></select>
-  <select id="aicat"><option value="">Any AI category</option></select>
   <select id="gen"><option value="">Any gender</option><option value="female">Female</option><option value="male">Male</option><option value="unclear">Unclear</option></select>
   <select id="lang"><option value="">Any language</option></select>
   <select id="aist"><option value="">Any AI status</option><option value="done">AI done</option><option value="failed">AI failed</option><option value="none">Not analysed yet</option></select>
@@ -133,7 +132,9 @@
 const FMT = { own_audio: "Own audio", music: "Music / trend", mixed: "Mixed", not_enough_data: "Not enough data" };
 const COLS = [
   { k: "username", t: "Creator", l: true },
-  { k: "categories", t: "Category", l: true, v: r => (r.categories || []).join(", ") },
+  { k: "categories", t: "Category", l: true, tip: "from the AI profile: primary + secondary", v: r => (r.categories || []).join(" + ") || null,
+    f: (x, r) => !r.ai ? '<span class="muted">not profiled</span>' : r.ai.status === "failed" ? '<span class="badge b-bad">AI failed</span>'
+      : x ? `<b>${esc(r.categories[0])}</b>${r.categories[1] ? ' <span class="muted">+ ' + esc(r.categories[1]) + '</span>' : ""}` : "—" },
   { k: "followers", t: "Followers", f: n },
   { k: "reels_count", t: "Reels", f: (x, r) => r.fewer_than_12 ? `<span class="badge b-warn" title="Fewer than 12 reels on the account">${x} · &lt;12</span>` : x },
   { k: "median_views", t: "Median views", f: n },
@@ -144,9 +145,6 @@ const COLS = [
   { k: "days_since_last_reel", t: "Last reel", f: (x, r) => x == null ? "—" : `${x} d <span class="muted">· ${d(r.last_reel_at)}</span>` },
   { k: "activity", t: "Activity", l: true, f: x => x === "active" ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Inactive</span>' },
   { k: "content_format", t: "Content format", l: true, f: x => FMT[x] || "—" },
-  { k: "ai_cat", t: "AI category", l: true, v: r => r.ai && r.ai.category ? r.ai.category + (r.ai.secondary_category ? " + " + r.ai.secondary_category : "") : null,
-    f: (x, r) => !r.ai ? '<span class="muted">not yet</span>' : r.ai.status === "failed" ? '<span class="badge b-bad">AI failed</span>'
-      : r.ai.status === "stopped_non_creator" ? `<span class="badge b-bad" title="${esc(r.ai.stop_reason || "")}">not a creator</span>` : esc(x || "—") },
   { k: "ai_gender", t: "Gender", l: true, v: r => r.ai && r.ai.creator_gender, f: x => x ? esc(x) : "—" },
   { k: "ai_lang", t: "Language", l: true, v: r => r.ai && r.ai.main_language, f: (x, r) => x ? esc(x.replace("hindi", "Hindi/Hinglish")) : (r.ai && r.ai.status === "done" ? '<span class="muted">no speech</span>' : "—") },
   { k: "ai_niche", t: "Niche", l: true, v: r => r.ai && r.ai.niche_status, f: (x, r) => x === "niche" ? `<span class="badge b-ok" title="${esc(r.ai.niche || "")}">niche</span>` : x === "near_niche" ? `<span class="badge b-n" title="${esc(r.ai.niche || "")}">almost</span>` : x ? '<span class="muted">mixed</span>' : "—" },
@@ -177,8 +175,6 @@ async function load() {
   if (!r.ok) throw new Error(j.error || r.status);
   ALL = j;
   const cats = [...new Set(ALL.flatMap(x => x.categories || []))].sort();
-  const aicats = [...new Set(ALL.flatMap(x => x.ai ? [x.ai.category, x.ai.secondary_category] : []).filter(Boolean))].sort();
-  document.getElementById("aicat").innerHTML = '<option value="">Any AI category</option>' + aicats.map(c => `<option>${esc(c)}</option>`).join("");
   const langs = [...new Set(ALL.flatMap(x => x.ai && x.ai.languages ? Object.keys(x.ai.languages) : []))].sort();
   document.getElementById("lang").innerHTML = '<option value="">Any language</option>' + langs.map(c => `<option>${esc(c)}</option>`).join("");
   document.getElementById("cat").innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join("");
@@ -195,11 +191,10 @@ function filtered() {
   const cat = document.getElementById("cat").value, act = document.getElementById("act").value;
   const fmt = document.getElementById("fmt").value;
   const lt = document.getElementById("lt12").checked, est = document.getElementById("est").checked;
-  const aicat = document.getElementById("aicat").value, gen = document.getElementById("gen").value;
+  const gen = document.getElementById("gen").value;
   const lang = document.getElementById("lang").value, aist = document.getElementById("aist").value;
   const rev = document.getElementById("rev").checked;
   return ALL.filter(r => (!q || r.username.includes(q) || (r.bio || "").toLowerCase().includes(q))
-    && (!aicat || (r.ai && (r.ai.category === aicat || r.ai.secondary_category === aicat)))
     && (!gen || (r.ai && r.ai.creator_gender === gen)) && (!lang || (r.ai && r.ai.languages && lang in r.ai.languages))
     && (!aist || (aist === "none" ? !r.ai : r.ai && r.ai.status === aist)) && (!rev || (r.ai && r.ai.needs_review))
     && (!cat || (r.categories || []).includes(cat)) && (!act || r.activity === act)
@@ -343,9 +338,9 @@ async function openCreator(u) {
 function closeDrawer() { document.getElementById("dr").classList.remove("open"); document.getElementById("drawer").innerHTML = ""; }
 
 document.getElementById("head").addEventListener("click", e => { const th = e.target.closest("th"); if (!th) return;
-  const k = th.dataset.k; if (k === sortK) sortDir = -sortDir; else { sortK = k; sortDir = ["username", "categories", "activity", "content_format", "ai_cat", "ai_gender", "ai_lang", "ai_niche", "ai_role", "ai_collab"].includes(k) ? 1 : -1; } render(); });
+  const k = th.dataset.k; if (k === sortK) sortDir = -sortDir; else { sortK = k; sortDir = ["username", "categories", "activity", "content_format", "ai_gender", "ai_lang", "ai_niche", "ai_role", "ai_collab"].includes(k) ? 1 : -1; } render(); });
 document.getElementById("rows").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) openCreator(tr.dataset.u); });
-["q", "cat", "act", "fmt", "lt12", "est", "aicat", "gen", "lang", "aist", "rev"].forEach(id => document.getElementById(id).addEventListener("input", render));
+["q", "cat", "act", "fmt", "lt12", "est", "gen", "lang", "aist", "rev"].forEach(id => document.getElementById(id).addEventListener("input", render));
 document.getElementById("shade").onclick = closeDrawer;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 document.getElementById("reload").onclick = async () => { await fetch("/api/refresh"); await load(); };

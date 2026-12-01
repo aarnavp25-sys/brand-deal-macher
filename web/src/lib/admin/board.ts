@@ -4,7 +4,9 @@ import { admin } from "@/lib/supabase/admin";
 /*
   Data for the admin Creators page, built like Kindred Board (kindred_board/server.py, 127.0.0.1:8791; user,
   2026-12-01: "creators mai ... purana local host pe admin dashboard tha uske jaisa karde"): one row per creator with
-  metrics + profile + index categories + the flat AI fields, and the full record (all posts + reel notes) for the drawer.
+  metrics + profile + the flat AI fields, and the full record (all posts + reel notes) for the drawer.
+  Category = the AI profile's category + secondary category only (user, 2026-12-01: "apify ne jo tag diye hai usse mat
+  rakh apne ai profile jo tag diya hai usse hii final rakh"); Apify's index tags are never shown as a category.
   Accounts the AI found are not creators (status stopped_non_creator) are hidden, as on the board.
   Callers must have passed requireAdmin() / adminApi(): this reads with the secret key.
   Reel covers and videos live only on the Mac (instagram-scraper/media), so the website shows no reel media.
@@ -95,27 +97,16 @@ async function photos(usernames: string[]): Promise<Map<string, string>> {
 }
 
 export async function loadBoard(): Promise<{ rows: BoardRow[]; hidden: number }> {
-  const [metrics, profiles, groups, cats, ai] = await Promise.all([
+  const [metrics, profiles, ai] = await Promise.all([
     all(
       "creator_metrics",
       "username,calc_at,followers,reels_count,fewer_than_12,activity,last_reel_at,days_since_last_reel,median_views,reach_ratio," +
         "engagement_rate,engagement_estimated,comment_rate,likes_hidden_share,reels_per_week,viral_reels,collab_share,content_format",
     ),
     all("scrape_profiles", "username,bio,is_verified"),
-    all("index_category_groups", "category,group_name"),
-    all("index_creator_categories", "username,category"),
     all("creator_ai", AI_LIST),
   ]);
   const prof = new Map(profiles.map((p) => [p.username as string, p]));
-  const group = new Map(groups.map((g) => [g.category as string, g.group_name as string]));
-  const catsOf = new Map<string, string[]>();
-  for (const c of cats) {
-    const g = group.get(c.category as string);
-    if (!g) continue;
-    const list = catsOf.get(c.username as string) ?? [];
-    if (!list.includes(g)) list.push(g);
-    catsOf.set(c.username as string, list);
-  }
   const aiOf = new Map(ai.map((a) => [a.username as string, a]));
   const hidden = new Set(ai.filter((a) => a.status === "stopped_non_creator").map((a) => a.username as string));
   const keep = metrics.filter((m) => !hidden.has(m.username as string));
@@ -131,7 +122,8 @@ export async function loadBoard(): Promise<{ rows: BoardRow[]; hidden: number }>
       photo: pics.get(u) ?? null,
       bio: (p.bio as string) ?? null,
       is_verified: (p.is_verified as boolean) ?? null,
-      categories: (catsOf.get(u) ?? []).sort(),
+      // AI primary first, then secondary; empty when the AI has not profiled the creator (inactive ones)
+      categories: a && a.status === "done" ? [a.category, a.secondary_category].filter((x, i, l): x is string => typeof x === "string" && !!x && l.indexOf(x) === i) : [],
       ai: a ? ({ ...a, username: undefined } as unknown as BoardAI) : null,
     } as BoardRow;
   });
@@ -180,7 +172,8 @@ export async function loadCreatorFull(username: string): Promise<CreatorFull | n
 export function boardCsv(rows: BoardRow[]): string {
   const cols: [string, (r: BoardRow) => unknown][] = [
     ["username", (r) => r.username],
-    ["categories", (r) => r.categories.join("; ")],
+    ["category", (r) => r.categories[0]],
+    ["secondary_category", (r) => r.categories[1]],
     ["followers", (r) => r.followers],
     ["reels", (r) => r.reels_count],
     ["median_views", (r) => r.median_views],
@@ -193,8 +186,6 @@ export function boardCsv(rows: BoardRow[]): string {
     ["activity", (r) => r.activity],
     ["content_format", (r) => r.content_format],
     ["ai_status", (r) => r.ai?.status],
-    ["ai_category", (r) => r.ai?.category],
-    ["ai_secondary_category", (r) => r.ai?.secondary_category],
     ["gender", (r) => r.ai?.creator_gender],
     ["main_language", (r) => r.ai?.main_language],
     ["niche_status", (r) => r.ai?.niche_status],

@@ -53,21 +53,13 @@ def cached(key, fn):
 
 
 def creators():
-    """One row per creator: metrics + profile + categories."""
+    """One row per creator: metrics + profile + AI profile. Category = the AI's category + secondary category only
+    (user, 2026-12-01: Apify's index tags are never a creator's category; they only say where a username was found)."""
     def load():
         m = {r["username"]: r for r in store.select("creator_metrics", {"select": "*"})}
         p = {r["username"]: r for r in store.select("scrape_profiles", {
             "select": "username,ig_id,following,total_posts,total_posts_text,bio,bio_links,is_verified,"
                       "profile_pic_file,last_post_at,scraped_at"})}
-        groups = {r["category"]: r["group_name"] for r in store.select("index_category_groups",
-                                                                       {"select": "category,group_name",
-                                                                        "order": "category.asc"})}
-        cats = {}
-        for r in store.select("index_creator_categories", {"select": "username,category",
-                                                           "order": "username.asc,category.asc"}):
-            g = groups.get(r["category"])
-            if g and g not in cats.setdefault(r["username"], []):
-                cats[r["username"]].append(g)
         try:
             ai = {r["username"]: r for r in store.select("creator_ai", {"select": "username," + AI_COLS})}
         except Exception:  # noqa: BLE001  (table not created yet)
@@ -81,8 +73,11 @@ def creators():
             if u in hidden:
                 continue
             row = dict(row, **{k: v for k, v in p.get(u, {}).items() if k != "username"})
-            row["categories"] = cats.get(u, [])
-            row["ai"] = ai.get(u)
+            a = ai.get(u)
+            row["categories"] = ([c for i, c in enumerate([a.get("category"), a.get("secondary_category")])
+                                  if c and c not in [a.get("category"), a.get("secondary_category")][:i]]
+                                 if a and a.get("status") == "done" else [])
+            row["ai"] = a
             out.append(row)
         out.sort(key=lambda r: r["username"])
         return out

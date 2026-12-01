@@ -72,6 +72,16 @@ Tier A may become a hard filter only after it passes the gold test. Tier B only 
 removes a creator. Every field has an on/off switch (`FIELD_SWITCHES`) so a field that fails is turned off without a
 re-run.
 
+**The AI category is the only creator category** (user, 2026-12-01: "apify ne jo tag diye hai usse mat rakh apne ai
+profile jo tag diya hai usse hii final rakh"). Apify's index tags (`index_creator_categories`, one paid index search
+per tag) only record where a username was found: on 2026-12-01, 281 of 662 profiled creators (42%) had an Apify tag
+that matched neither AI category (a fashion/lifestyle creator tagged "Biking" showed as Automobile; 17 of 26
+"Automobile" creators posted no automobile reels). So every list and filter uses `creator_ai.category` /
+`secondary_category`: brand search (`creator_overview`), the views `creator_categories` and `cat_<slug>` (one per AI
+category, migration `web/db/migrations/006_ai_categories.sql`), the website admin and Kindred Board. A creator without
+a finished AI profile (inactive ones, the AI ran only on active creators) has no category; the raw index tables stay
+as the record of how each username was found.
+
 ## Gold test (before any full run)
 
 30–40 creators labelled by the owner by hand first, chosen to include hard cases: male comedians playing women,
