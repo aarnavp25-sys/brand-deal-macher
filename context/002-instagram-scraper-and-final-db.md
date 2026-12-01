@@ -815,7 +815,7 @@ Asked:
 - Fonts: "admin dashboard mai jitne bhii fonts hai usse mono mai karde aur numbers ko classic mai karde", then "font ko
   apple wale mai change kar de", then "numbers ko bhii same font mai karde".
 - "creators mai tune jo purana local host pe admin dashboard tha uske jaisa karde" (= Kindred Board, 8791).
-- "a creator hai usse automobile mai kyu rakha hai", then "apify ne jo tag diye hai usse mat rakh apne ai profile jo
+- "<creator> hai usse automobile mai kyu rakha hai" (a creator handle, removed: public repo), then "apify ne jo tag diye hai usse mat rakh apne ai profile jo
   tag diya hai usse hii final rakh aur db update karde sab kuch dekh ke".
 - "agar mai koi tech creator search karta hu na tab 2 hii creators kyu dikhta hai ... top 10 creators ko rank karke
   dikha koi bhii aaye toh atleast thode bohot creators dikhe", then the correction: "10 creator ka matlab ye nhii hai
@@ -851,7 +851,7 @@ Done:
   link to Instagram. Profile photos from the private bucket (664 creators have one).
 - **AI category is the only category** (c17982e): the "Category" column came from Apify index tags
   (`index_creator_categories` → `index_category_groups`); 281 of 662 profiled creators (42%) had an Apify tag matching
-  neither AI category (a creator: Apify "Biking" → Automobile; AI: Lifestyle + Fashion). Migration
+  neither AI category (one creator: Apify "Biking" → Automobile; AI: Lifestyle + Fashion). Migration
   `006_ai_categories.sql`: dropped the 9 Apify `cat_*` views, created `creator_categories` + 18 `cat_<slug>` views on
   the AI categories (cat_automobile 21 rows, 19 primary). Admin board + Kindred Board (server.py, index.html; restarted
   with the scraper venv) now show AI category only. Raw index tables kept. Durable rule: docs/ai-profile-spec.md;
