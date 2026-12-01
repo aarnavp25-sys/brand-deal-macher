@@ -685,3 +685,119 @@ Open:
   - incremental refresh
   - Meta App Review
 - Unchanged from S-027: the on-hold UX and matching fixes, the old Render API, key rotations.
+
+---
+
+## S-029 · 2026-12-01 · Landing finished (scroll effects, stencil type, sample profile, 6 sections); logo "The Fit"; landing ported to web/ as the home page; app restyled to Oats/Espresso/Persimmon; deployed; pitch decks; OJT logbook
+
+Asked:
+- Landing: "scrolling ke waqt ginne effect add kar de"; the user's 2026-12-01 desktop screen recording ("woh wala effect bhii
+  add karde"); "pages thode kam karde"; a photo of tall stencil type ("waise add kar"); "first page pe instagram user hai
+  woh hata de"; "handwritten font"; "intro mai jo kindred hai uska bhii font change karde"; "niche ready aaraha hai woh
+  hat jana chaiye"; "ready pe click ... woh bhii click ho jata hai"; "100 hata de"; "2026 india bhii hata de".
+- Copy: "for small indian brands ye cheap lag raha hai ... growing brands"; heading "difficult to find creators ... apne
+  hisaab se soch"; "nahi followers count real reels ke badle ... every analytics ... side pe"; "ready campaign idea mat
+  likh"; "brands ko actual mein need hai ... hassle".
+- Layout: "fonts bahut chhote ... boxed kar"; "stop searching ek line mein for creators ek line mein"; "enter dabane ke
+  badle cursor aa raha hai"; "instagram profile ... arrow dikha ke engagement real views"; marquee "everyone get started
+  a startup ... so this is our website ... font mono ya classic"; "So we built Kindred ... sirf Kindred persimmon";
+  "page 2 aur page 3 interchange"; "last mein ... anaya ke badle profile"; "top 20 creators"; "active creators";
+  "what we do ke badle ... creator types ... same animation"; numbers "8016 reels deeply analysed by our system ... 12
+  hata ... 100K hata"; "counting effect ... jab mai us page pe aau tab hi"; "mono mein kar"; "848 wala text change kar".
+- Logo: "ek accha sa logo bata kindred ke liye" → "haa bana ke dikha".
+- Real site: "jab koi sign in karega ... dashboard ... isske hisaab se set kar"; "abhi hii karde aur vercel pe deploy kar
+  aur saari cheeze git pe push aur commit karde"; then "orange bahut zyada lag raha hai ... oat mil bhi to hona hi
+  chahiye theme, bhool mat use baar baar"; "sign in kar dete to kindred ka logo kyu aa raha hai, woh logo hata de";
+  "abhi bhi kindred ke bajoo mein logo dikh raha hai".
+- Pitch: a 7-slide Gamma prompt ("teachers aur companies ... fund karega"), then "paid scraper costly bhi the aur exact
+  ... de bhi nahi raha tha"; then "tu banake de saare animations ... static site naa ho"; then "ppt toh poori static hai
+  aur ... site khol di ho ... site aur ppt alag honi chaiye".
+- OJT logbook PDF: fill Day 1 from 2026-09-01 to 2026-12-02, 9:30 AM to 7:30 PM, department Computer Science
+  Engineering, designation GenAI, Monday to Saturday; 1 Sep–15 Nov "research kari, alag alag cheeze try kari"; typed font.
+- Git: "jitni bhi cheezein ... site pe changes ... check kar git pe push aur commit kar de".
+
+Done:
+- /context-read at the start: INDEX matched the code; S-028 context files were uncommitted (committed later as cea48a3).
+- **Landing concept** (`~/Documents/ojt/kindred-design/landing-immersive.html`, artifact 3nGw43QGqFp1tJpAeBtnbC, v7 → v29;
+  v6 backup `landing-immersive.v6-backup.html`):
+  - From the user's screen recording: a creator-types section in big uppercase lines whose word gaps open and close with
+    scroll (words are translated by weights driven by a smoothed scroll position; they stop when scrolling stops).
+  - Fixed `[ 000 ]` scroll counter bottom right; numbers count up from 0 when the numbers row comes into view (GSAP
+    `toggleActions: restart`), not tied to scroll.
+  - 8 sections → 6: hero, story strip, How it works (pinned horizontal, 3 panels), Creator types + numbers, For
+    creators, Start (Persimmon block, keeps the 45/35/20 ratio).
+  - Type: Stardos Stencil (intro KINDRED, hero, creator-type lines, scaleY ≈1.2), Reenie Beanie handwritten notes,
+    JetBrains Mono (How heading, tags, labels, creators section), Instrument Serif (story strip, numbers).
+  - Hero: "001 — Built for India's rising brands", "STOP SEARCHING / FOR CREATORS. / START GROWING / WITH THEM." in four
+    lines; a sample creator card ("Your next creator", Fit 84, avg views, engagement, brand deals, "Sample profile")
+    with handwritten arrows "real views / true engagement / past collabs" in a side column.
+  - Story strip: "Everyone's starting up. · You've built the product. · But which creator will sell it? · Scrolling
+    won't tell you. · So we built *Kindred.*" (only "Kindred." Persimmon).
+  - Pain row above How it works, struck through on scroll: "Hours of scrolling Instagram · Guessing from follower counts ·
+    DMs that go nowhere".
+  - Numbers: 848 creators, 8,016 reels deeply analysed, 662 profiles ready for brands, 685 active creators.
+  - Intro: "Loading/Ready" label, 000→100 counter and "2026 · India" removed; only the [ENTER] button or the Enter key
+    opens the page.
+- **Logo "The Fit"**: stencil K in two parts (stem = brand, arms = creator) with a Persimmon dot in the gap; logo sheet
+  artifact BJu6S3U2o66fMHRMPJrYXR (Design canvas). Later removed from every visible place except the favicon, by the user.
+- **Port to the real site** (user approved via AskUserQuestion: landing as home page, Oats light only, GSAP + Lenis OK):
+  - `npm install gsap@3.12.5 lenis@1.1.13` in web/.
+  - `web/src/app/page.tsx` → `components/Landing.tsx` (client; markup from `landing-markup.ts`, CSS `app/landing.css`
+    scoped under `.kl` by a generator script, runtime `landing-runtime.js` with full cleanup on leave).
+  - `layout.tsx`: next/font for Archivo, JetBrains Mono (`--font-jbmono`), Stardos Stencil, Instrument Serif
+    (`--font-kserif`), Reenie Beanie; `themeColor #ECE3D2`, light only.
+  - `globals.css` tokens → Oats palette, dark theme removed, `.display` = stencil; `.btn-primary` Espresso,
+    `.btn-accent` Persimmon; signed-in header an Espresso band; dashboard hero card Espresso.
+  - Durable description → docs/website.md "Design" (rewritten).
+  - Checks: `tsc` clean, `npm run build` ok, e2e 142/142 three times (AI off), screenshots signed in (test brand),
+    real mouse clicks on [ENTER] at 1710/1440/390 on localhost and on the live site.
+  - Commits pushed: cea48a3 (S-028 context), 35325f5 (new look), 3bd693a (Espresso back), 12fb074 (no K mark after
+    sign-in), b4470f9 (no K mark in landing nav). Each deployed from a `git archive HEAD` export
+    (`vercel link` → delete `.env.local` → `vercel deploy --prod`); last deployment kindred-izv9wuve2, Ready.
+- **Pitch**: Gamma prompt `~/Documents/ojt/kindred-design/gamma-prompt-7-slides.md` (7 slides, site colours, real
+  numbers, placeholders for market size/price/funding; slide 5 problem → fix table incl. paid-scraper gaps). Then a
+  Slides-type deck artifact 4q4ZuszYy2PZ79at3GGpgj (superseded). Then an own interactive deck
+  `~/Documents/ojt/kindred-design/kindred-pitch.html` → artifact Rkm1s5SHLZbWarR8KZLVsq: 1600×900 stage scaled to
+  the window, ←/→/click navigation, per-slide drawn diagrams, counting numbers, score bars, presenter-stepped slide 5.
+- **OJT logbook**: `~/Downloads/OJT Logbook - filled.pdf` from `~/Downloads/OJT Logbook.pdf` (90 pages, day pages
+  8–83 = Day 1–76; supervisor pages untouched; learner details left blank). PyMuPDF + pypdf installed in the
+  scratchpad venv (user approved). 76 days Mon–Sat, 2026-09-01 → 2026-12-02 with 4 holidays (2 Oct, 20 Oct, 9 and
+  10 Nov) to fit 76 pages. 16 Nov onward from this journal; earlier days from the user's one-line summary. Every
+  section 3–4 lines; date without weekday; model names only where an LLM ran in the project.
+- Git check at the end: both repos clean and equal to origin/main.
+
+Did not work:
+- Mid-session the Mac had no internet (curl to google.com timed out, even unsandboxed); headless tests hung ~60 s on
+  the Lenis CDN. Fixed in tests by blocking unreachable URLs over CDP; the Artifact tool still worked.
+- First manifesto render: the global `.nums span` rule hit the word spans (tiny scattered words). Fixed: `.nums .n span`.
+- After stretching KINDRED with `scaleY`, its box covered [ENTER]: text cursor, clicks never reached the button. Fixed with
+  `pointer-events:none` on the word and `z-index` on the button.
+- Remotion's bundled ffmpeg has no `fps`/`tile` filters; frames were taken one `-ss` at a time.
+- A headless test script read `process.argv` heights as strings (`top + H` concatenated) and looped past the 300 s
+  timeout; TaskStop also killed the shared test Chrome.
+- First live Enter test "failed" at 1710: the test clicked before CSS/intro finished; waiting for the intro bar fixed it.
+- Tailwind's `--font-mono`/`--font-serif` collided with next/font variable names; renamed to `--font-jbmono`/`--font-kserif`.
+- The first app restyle made buttons and the dashboard card Persimmon; the user said Espresso had disappeared.
+- The Slides-type deck: animations only play in Present mode and its cards looked like the website; the user rejected it.
+- A bar-chart SVG path in kindred-pitch.html was generated with hundreds of repeated points; replaced with 4 bars.
+- Write to the logbook entries file was refused once ("modified since read"); moved the old file aside and wrote anew.
+
+Established:
+- Persimmon #E4643A as text on Oats is 2.6:1; text uses #B5431D (~4.3:1).
+- next/font serves all fonts from the site, so the CSP stays `font-src 'self'`; GSAP/Lenis from npm need no CSP change.
+- The landing numbers (848 / 8,016 / 662 / 685) are hard-coded in `landing-markup.ts` (2026-11-30 figures).
+- Screenshots with the test brand created 6 empty chats in that test account.
+
+User decided:
+- Palette rule for every screen: Oats 45 / Espresso 35 / Persimmon 20; Espresso visibly present, Persimmon small accents
+  only ("bhool mat use baar baar"); memory `oats-espresso-persimmon-ratio` saved.
+- No K mark anywhere visible (header, chat, landing nav); favicon still has it (not asked).
+- No "small brands" wording, no ready campaign/reel idea, no "we watch reels" in the hero; sample card labelled.
+- Pitch must look like a presentation, not the website, and must move.
+- Logbook: Mon–Sat, no weekday names, no coding-assistant mentions; LLM names only where used in the project.
+
+Open:
+- Confirm the 4 logbook holidays and the research-phase wording with the user; 2 Dec entry was written a day ahead.
+- Pitch placeholders: name, college, market size + source, price, target, funding, contact.
+- Favicon still shows the K mark; Kindred Board/admin not restyled.
+- Old items unchanged: creator login discussion, Vultr, `.m4a` cleanup, `.limit(5000)`, S-027 on-hold list.
