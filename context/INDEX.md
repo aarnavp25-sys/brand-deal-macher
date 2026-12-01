@@ -21,9 +21,8 @@ Last rewritten: 2026-12-01 (S-030).
 
 ## Where things stand
 
-**Live site:** https://kindred-eta-black.vercel.app (Vercel `kindred`, sin1; Supabase "database"). Last deploy: commit
-19cfd5a (2026-12-01), deployment kindred-ivv7t396x, Ready. Repo clean and equal to origin after that push (the S-030
-context commit comes after it).
+**Live site:** https://kindred-eta-black.vercel.app (Vercel `kindred`, sin1; Supabase "database"). Last deploy: commit 3bfa2f8 (2026-12-01), deployment kindred-dnpt4ftyh, Ready. Repo clean and equal to origin. History after 19cfd5a was
+rewritten on 2026-12-01 (user's go) to drop a creator handle from the journal; old hashes a164797/125ee1c/a025f77 are gone.
 
 **Admin dashboard `/admin` (S-030, docs/website.md "Admin dashboard"):** two locks: the owner's Google account
 (`ADMIN_EMAILS`, both of the user's Gmail accounts; everyone else gets 404) + a password (scrypt hash in
