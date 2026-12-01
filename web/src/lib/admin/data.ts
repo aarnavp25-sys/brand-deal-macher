@@ -356,55 +356,7 @@ export async function submissionCounts(): Promise<Record<string, number>> {
   return out;
 }
 
-/* ---------------- creators ---------------- */
-
-export const CREATOR_COLS =
-  "username,followers,activity,last_reel_at,median_views,engagement_rate,engagement_estimated,reels_per_week,ai_status,account_type,category,secondary_category,niche,quality,in_india,needs_review,ai_cost";
-
-export async function listCreators(opts: { q?: string; category?: string; activity?: string; ai?: string; sort?: string; limit: number; offset: number }) {
-  const sorts: Record<string, [string, boolean]> = {
-    followers: ["followers", false],
-    views: ["median_views", false],
-    engagement: ["engagement_rate", false],
-    recent: ["last_reel_at", false],
-    name: ["username", true],
-  };
-  const [col, asc] = sorts[opts.sort ?? "followers"] ?? sorts.followers;
-  let q = admin()
-    .from("creator_overview")
-    .select(CREATOR_COLS, { count: "exact" })
-    .order(col, { ascending: asc, nullsFirst: false })
-    .range(opts.offset, opts.offset + opts.limit - 1);
-  const term = (opts.q ?? "").trim().toLowerCase().replace(/[^a-z0-9._]/g, "");
-  if (term) q = q.ilike("username", `%${term}%`);
-  if (opts.category) q = q.eq("category", opts.category);
-  if (opts.activity) q = q.eq("activity", opts.activity);
-  if (opts.ai) q = q.eq("ai_status", opts.ai);
-  const { data, error, count } = await q;
-  if (error) throw new Error(error.message);
-  return { rows: (data ?? []) as unknown as Record<string, unknown>[], total: count ?? 0 };
-}
-
-export async function creatorFacets(): Promise<{ categories: string[]; activities: string[]; aiStatuses: string[] }> {
-  const { data, error } = await admin().from("creator_overview").select("category,activity,ai_status").limit(100000);
-  if (error) throw new Error(error.message);
-  const uniq = (k: "category" | "activity" | "ai_status") =>
-    [...new Set((data ?? []).map((r) => r[k]).filter((x): x is string => typeof x === "string" && x.length > 0))].sort();
-  return { categories: uniq("category"), activities: uniq("activity"), aiStatuses: uniq("ai_status") };
-}
-
-export async function getCreator(username: string) {
-  if (!/^[a-z0-9._]{1,30}$/.test(username)) return null;
-  const db = admin();
-  const [o, p, r] = await Promise.all([
-    db.from("creator_overview").select("*").eq("username", username).maybeSingle(),
-    db.from("scrape_profiles").select("username,ig_id,followers,following,total_posts,bio,bio_links,is_verified,is_private,lane,scraped_at,last_post_at,last_reel_at,activity").eq("username", username).maybeSingle(),
-    db.from("reel_ai").select("*").eq("username", username).limit(50),
-  ]);
-  if (o.error) throw new Error(o.error.message);
-  if (!o.data && !p.data) return null;
-  return { overview: o.data as Record<string, unknown> | null, profile: p.data as Record<string, unknown> | null, reels: (r.data ?? []) as Record<string, unknown>[] };
-}
+/* creators: see lib/admin/board.ts (Kindred Board layout) */
 
 /* ---------------- raw tables ---------------- */
 

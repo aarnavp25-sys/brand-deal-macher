@@ -506,6 +506,9 @@ def admin_lock(clients):
             check(f"{who}: {path} -> 404", s == 404 and "Enter password" not in html, str(s))
         s, _ = c.json("POST", "/api/admin/login", {"password": "x" * 20})
         check(f"{who}: admin login API -> 404", s == 404, str(s))
+        for path in ["/api/admin/creators/some.creator", "/api/admin/creators-export"]:
+            s, _, body = c.req("GET", path, origin=None)
+            check(f"{who}: {path} -> 404, no data", s == 404 and "username" not in body, str(s))
     s, _ = rest("/rest/v1/admin_login_attempts?select=id&limit=1", PUB)
     check("browser key cannot read the admin login log", s in (401, 403), str(s))
     s, _ = rest("/rest/v1/rpc/admin_db_stats", PUB, method="POST", body={})

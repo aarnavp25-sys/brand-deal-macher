@@ -247,8 +247,10 @@ characters). It writes the three variables to `web/.env.local` and, as Sensitive
 **Pages:** Overview (credits, people, latest searches / added creators / sign-ins, admin login log) · Users (filter
 Google / test / old anonymous; per user: searches, added creators, AI spend) · Searches (filter by status; detail = the
 full chat, brief, creators shown with score and reasons, AI calls, raw JSON) · Added creators (who added what, the
-worker's decision and detail) · Creators (`creator_overview`: search, filter, sort; detail = profile, AI profile,
-reel notes) · All tables (every table/view in `public` with rows and size; raw rows 25 per page; only names returned
+worker's decision and detail) · Creators (laid out like Kindred Board, user 2026-12-01: 9 cards that follow the
+filters, the board's 11 filters, 20 sortable columns with profile photos, CSV export, a drawer with profile, 18 metrics,
+the full AI profile and every post with its AI note; reel covers/videos are on the Mac only, so posts link to Instagram;
+non-creators hidden as on the board; data via `lib/admin/board.ts`, drawer API `/api/admin/creators/:username`) · All tables (every table/view in `public` with rows and size; raw rows 25 per page; only names returned
 by `admin_db_stats()` are accepted).
 
 **Where the credit numbers come from:**
