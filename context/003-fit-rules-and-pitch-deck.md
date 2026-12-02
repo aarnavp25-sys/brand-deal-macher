@@ -101,3 +101,63 @@ Open:
 - Deck placeholders: [Your name], [College / OJT]. The speech is in English; a Hinglish version was offered, not asked.
 - The deck is private; sharing it is the user's call (Share menu).
 - From S-030: proof-reel ordering (recommendation 6) not done; thin-field collection deferred.
+
+---
+
+## S-032 · 2026-12-01 → 2026-12-02 · Pitch reworked (cover, closing, animated slides 3/4, Apple numbers) and hosted at /pitch; pitch scripts; OJT logbook details + 55→8.8 MB; viva prep (scraper lessons, competitors); results numbers in SF Pro; Supabase labelled and cleaned
+
+Asked:
+- Deck: "first page mai se kindred ko bata kar de jaise ye ek project hai ... your name aur ojt hata de"; "so we build kindred woh thoda bada karde"; later "Project 26 India hata de ... Kindred hai, usko orange kar de ... Start Growing With Them ... oat pe kar de ... link ... orange ... Your Brand wala ... kaafi ganda hai"; last slide "What Next hata de ... Every niche, one search ... Kindred ... Thank You"; "right side ... poora space hi use nahi ho raha"; slide 4 "41, 8 out of 10, 85 ... bahut static ... ek-ek cheez color ho rahi hai"; "slide 3 bhi ... interactive"; "poore ismein Apple wale numbers"; cover "Kindred ... reveal ho raha hai".
+- Scripts: "ek acchi si presentation pitch ... best pitch"; "written presentation de ppt ko mat ched"; "Question-answer type wala mat de ... yeh hai mera product ... problem statement"; "thoda presentation kam rakho ... direct hook ... ye to bahut hi school mein banate hain"; "handmade oxidized Juhii ka ... aisa koi bechta hi nahi ... clothing brand".
+- Logbook: fill the first page (learner details, given in chat); "logbook ki file ko 35 MB se kam".
+- Viva prep: "agar sir ne mujhe kaha ki tum dusre scrapper bhii use kar sakte the"; "git pe kitne instagram scrapper pade hai"; database choice; where the usernames came from; social_developer fields/cost; "मोडेश या फिर कोरेज वो सब यूज़ क्यों नहीं करा"; competitors ("gitwit ... sab jagah search"); "chhote brands aur chhote creators ke liye kaun karta hai"; "teeno site check karke ... free mein use ho paye to use karke batao"; "saare scraper ... technical cheezein ... detail mein" then "tu mere ko ek cheez seekha. phir main usko ... batata hoon"; "personalized creator kaise aa rahe hain ... Kindred score ... alag-alag kyun".
+- Site: "results ... jo bhii numbers hai usse apple wale karde"; "push karke deploy kar de ... saari cheeze commit karde"; "isne jo ye search kara hai woh 0$ kyu hai" (admin screenshot of a real user).
+- Submission: "PPT ki link de. wo submit karni hai"; "PPT pe Claude AI, ye sab nahi hona chahiye, link mein bhi".
+- Supabase: "storage ... poora organized kar de"; "haan, theek hai, kar de"; "kar de commit aur push".
+- Also: "ye chat cluade code ki jagah cluade mai karni hai taaki meri limit claude code ki use na ho".
+
+Done:
+- **Deck** (`~/Documents/ojt/kindred-design/kindred-pitch.html`, artifact Rkm1s5SHLZbWarR8KZLVsq versions 11–17; backups v3–v7 in the same folder; outside git):
+  - Slide 1: label removed; "Kindred" 210px Persimmon with a letter-by-letter mask reveal (`.kreveal`, 80 ms stagger, then an Oats underline draws); "Start growing with them." in Oats; site URL in Persimmon-light; the "YOUR BRAND" network diagram replaced by an illustrative product card stack (`.cv*`): brand message "We just started a clothing brand for college students." and three creator cards (Fashion creator 24K, Campus lifestyle vlogger 58K, Streetwear stylist 12K) with three proof-reel thumbs and Kindred Score 92/88/85 (no handles; an illustration, not a real result).
+  - Slide 6: "So we built Kindred." at 120px with "Our project" label.
+  - Slide 9: "What's next" timeline removed; centered "Every niche. One search." (124px) · rule with an Oats dot · "Kindred" 300px · "Thank you.".
+  - Slide 3: cards drop in like bricks (`.brick` keyframes), icons pop, Persimmon underline draws under "or never promote at all."; hover/click focuses a card (`.wall`, `.wallc.sel`).
+  - Slide 4: stats count up (`data-count` spans); waffle rebuilt: 100 dots arrive one by one (22 ms), then the 15 campaign dots light one by one (170 ms, flash); rows `.wrow` highlight parts of the waffle on hover/click (all / 80 growing / 85 empty). `window.__waffle.play()` runs from `go()`; the stage click handler ignores `.ix` elements so these clicks do not change slide.
+  - All numbers in Apple SF Pro (`--apple` stack on `.stat`, `.num`, `.cv-s b`, the slide counter).
+  - Speaker notes rewritten (Riya story, cue lines `.notes .cue`, live-demo cue); `kindred-speech.md` regenerated with 11 Q&A answers and Hinglish delivery tips (backup `kindred-speech.v1-backup.md`). Separate read-aloud pitch `kindred-presentation.md`: first a 12-section 1,370-word version (backup `kindred-presentation.v1-backup.md`), then a 614-word hook version ("Two lakh startups. Forty-one lakh creators. And nobody connecting them."); its jhumka line was replaced by a college student's clothing brand.
+  - Downloads: `~/Downloads/Kindred-pitch.html` (Claude-free copy) and `~/Downloads/Kindred-pitch.pdf` (9 pages 16:9, final-state screenshots via a CDP script, controls hidden).
+  - **Hosted at https://kindred-eta-black.vercel.app/pitch** (commit 7cd379f; durable details → docs/website.md "Where things run").
+- **Website:** results-page numbers in SF Pro via `.num-apple` (CreatorStats `Metric`, scores in MatchResults/RankedResults, rank, group counts, the results heading count) → commit 0a4f098, deployed (kindred-jxfregp6t, Ready); then /pitch → commit 7cd379f, deployed (kindred-pltfy6vtv, Ready). Live CSS and headers checked with curl.
+- **AI-spend question:** the admin row showing $0 was a real user whose only search had 3 assistant messages, 0 user messages, `llm_calls` empty: they never answered the first question, so no AI ran (admin `usd()` prints "$0" only for exactly 0).
+- **OJT logbook** (`~/Downloads/OJT Logbook - filled.pdf`): page 3 learner details filled with PyMuPDF (scratchpad venv of an earlier session); the 55 MB was ~51 MB of Adobe Illustrator private data (`/PieceInfo` → `AIPDFPrivateData*` streams); setting PieceInfo to null on 90 objects + `garbage=4` gave 8.8 MB with all 90 pages rendering identically. Backups in Downloads: "(before learner details)" and "(55MB original)".
+- **Supabase organised:** migration `web/db/migrations/008_table_comments.sql` (applied; commit 608111f) puts a [Scraper]/[AI]/[Website]/[Index]/[View] description on all 40 public tables and views. Backups (counts verified) to `instagram-scraper/state/backups/2026-12-02_supabase_cleanup/`, then in one guarded transaction: `drop schema legacy cascade` (6 tables, 2,476 rows, 10 views; no cross-schema dependents) and `delete from scrape_log where at < '2026-11-26'` (50,576 rows; 327 kept). Afterwards 851 profiles, 15,799 reels, DB 108 MB; site 200. Durable note → docs/website.md; scraper README's two `legacy` lines updated (not committed in that repo).
+- **Viva explanations given in chat** (not saved as files): Apify search audit, social_developer fields and pricing, data-source and database choices, competitors, a 10-lesson scraper course (HTTP, HTML/JSON parsing, TLS fingerprint + curl_cffi, closed endpoints, three working routes, cursor pagination, GraphQL/doc_id/LSD+csrftoken, traps, DASH/ffmpeg, WARP/Docker lanes and /64s, architecture), and the per-brand Kindred Score (→ docs/website.md 5g).
+- Memory: `realistic-brand-examples` saved.
+
+Did not work:
+- Artifact publish was refused once ("hadn't viewed the live version"), then refused again as "identical content"; the third identical publish went through.
+- web-fetch could not read wobb.ai or starbuzz.ai/pricing (JavaScript-only pages, 42-character shells); a headless-Chrome CDP text dump (`scratchpad/sites/text.mjs`) read them. Playwright MCP said "Browser is already in use" (as in S-021).
+- A CDP screenshot of a dev-server results page hung past 120 s; the change was verified by computed `font-family` on 141 `.num-apple` elements instead.
+- The old main Supabase host failed DNS (`nodename nor servname provided`); the Management API lists only the "database" project.
+- One AskUserQuestion dialog (asking what "TrendyGraph" meant) was rejected; the user rephrased in chat ("ye saare competitors ... creators aaye kahan se").
+- First wall hover CSS used `transform`/`opacity`, which the brick animation's fill-mode overrode; moved to `translate` + `filter`.
+
+Established:
+- GitHub "instagram scraper": ~2,942 repos; 38 with ≥100 stars; 9 of those pushed after 2026-06-01, none fitting Kindred. Instaloader/gallery-dl have open November 2026 issues for logged-out breakage.
+- social_developer actor: $0.02 per result regardless of fields used; returns username, url, category, rounded followers, bracket, city (regionalFocus), country, posts, avg likes/comments/views, engagement, verified (no bio, reels, media).
+- Competitor facts read on 2026-12-02 (vendor pages, unverified): Wobb $99/279/499 per month, 3-day trial, "400M+" creators, Launchpad ₹15,000–24,999/month; Starbuzz $199/499/999 per month (USD page), 7-day trial no card, "100,000+" creators; Instagram Creator Marketplace in India since Feb 2024 via Meta Business Suite, creator filters incl. 0–100K followers, opt-in creators. Modash: ~$199–299/month from, says it collects public data "like Google Search"; HypeAuditor estimates audience demographics with ML.
+- Claude Code and claude.ai usage: told the user they likely share one plan limit (not verified on their plan page); suggested Sonnet for small tasks.
+
+User decided:
+- Deck: no name/OJT on the cover; orange Kindred; Oats tagline; product illustration instead of the network; closing slide without "What's next"; animated slides 3 and 4; Apple numbers everywhere; no Claude anywhere in the deck or its link.
+- Pitch script: short, hook-first, not school-style sections; realistic brand examples (memory saved).
+- Supabase: labels yes; drop `legacy` and archive old `scrape_log` rows; schemas not split (code would change before demo day).
+- Commit and push everything; deploy the results-number change and /pitch.
+
+Open:
+- `/pitch` shows speaker notes on N (they include "[Your name]" and cues); offered to strip notes from the public copy, no answer.
+- Deck notes and `kindred-speech.md` still use the Riya jhumkas story and the live-demo jhumka search; the user said jhumkas are unrealistic but has not asked to change the notes (offered).
+- Deck note on slide 8 still says "the AI does not decide the score"; suggested the precise wording (docs/website.md 5g), not applied.
+- After any deck edit: republish the artifact and copy the file to `web/public/pitch.html` (remove the `claude:viewport-fit-sides` meta), commit, push, deploy.
+- This journal entry, INDEX and docs/website.md are not committed yet; instagram-scraper README edit not committed.
+- MP4 export of the deck offered, not asked.
