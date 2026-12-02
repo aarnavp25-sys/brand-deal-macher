@@ -204,6 +204,8 @@ export type Draft = Partial<Brief> & {
   focus?: "product" | "brand";
   /** the brand tapped "Let Kindred decide"; `categories` holds what Kindred picked */
   categories_by_kindred?: boolean;
+  /** times the brand went back to change an answer (lib/searches.ts rewind) */
+  edits?: number;
 };
 
 /** The next question. The order is fixed; confirm / more / focus / product appear only when they apply. */

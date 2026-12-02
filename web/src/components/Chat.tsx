@@ -24,6 +24,8 @@ export function Chat({ initial, facets }: Props) {
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // After "Change" on a typed answer, the box opens with the old text so the brand can edit it, not retype it.
+  const [prefill, setPrefill] = useState<{ step: string; text: string } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   const revealing = shown < view.messages.length;
@@ -71,6 +73,7 @@ export function Chat({ initial, facets }: Props) {
       const before = view.messages.length;
       setView(j as ChatView);
       setShown(before + 1); // the brand's own message shows at once; Kindred's lines follow one by one
+      setPrefill(null);
     } catch (e) {
       setNote((e as Error).message);
     } finally {
@@ -78,6 +81,32 @@ export function Chat({ initial, facets }: Props) {
       setBusy(false);
     }
   };
+
+  // "Change" on one of the brand's answers: the chat goes back to that question (lib/searches.ts rewind).
+  const change = async (i: number) => {
+    if (busy || revealing) return;
+    const m = view.messages[i];
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await fetch(`/api/searches/${view.id}/rewind`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ at: i }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) return router.replace(`/login?next=/find/${view.id}`);
+      if (!r.ok) throw new Error(j.error ?? "Hmm, that didn't go through. Try again?");
+      setView(j as ChatView);
+      setShown((j as ChatView).messages.length);
+      setPrefill(m.step ? { step: m.step, text: m.text } : null);
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const canChange = view.status === "chatting" && !busy && !revealing;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -87,7 +116,7 @@ export function Chat({ initial, facets }: Props) {
           return m.role === "assistant" ? (
             <Kindred key={i} text={m.text} gap={firstOfGroup && i > 0} />
           ) : (
-            <Me key={i} text={m.text} gap={firstOfGroup} />
+            <Me key={i} text={m.text} gap={firstOfGroup} onChange={canChange && m.editable ? () => change(i) : undefined} />
           );
         })}
         {pending && <Me text={pending} gap />}
@@ -105,7 +134,16 @@ export function Chat({ initial, facets }: Props) {
 
       {step && !busy && (
         <div className="rise mt-6">
-          <Answer key={step.id} step={step} draft={view.brief} facets={facets} suggest={suggest} suggests={suggests} onSend={send} />
+          <Answer
+            key={`${step.id}-${view.messages.length}`}
+            step={step}
+            draft={view.brief}
+            facets={facets}
+            suggest={suggest}
+            suggests={suggests}
+            prefill={prefill?.step === step.id ? prefill.text : undefined}
+            onSend={send}
+          />
         </div>
       )}
       <div ref={bottom} className="h-4" />
@@ -124,23 +162,34 @@ function Kindred({ text, gap }: { text: string; gap: boolean }) {
   );
 }
 
-function Me({ text, gap }: { text: string; gap: boolean }) {
+function Me({ text, gap, onChange }: { text: string; gap: boolean; onChange?: () => void }) {
   return (
-    <li className={`rise max-w-[85%] justify-self-end ${gap ? "mt-3" : ""}`}>
+    <li className={`rise grid max-w-[85%] justify-self-end ${gap ? "mt-3" : ""}`}>
       <p className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-2.5 leading-relaxed text-bg">
         <span className="sr-only">You: </span>
         {text}
       </p>
+      {onChange && (
+        <button
+          type="button"
+          onClick={onChange}
+          className="justify-self-end px-1 pt-1 text-xs font-semibold text-muted hover:text-accent-text focus-visible:text-accent-text"
+          aria-label={`Change your answer: ${text.slice(0, 60)}`}
+        >
+          Change
+        </button>
+      )}
     </li>
   );
 }
 
 /* ---------------- replying ---------------- */
 
-type AnswerProps = { step: Step; draft: Draft; facets: Facet[]; suggest?: string; suggests?: string[]; onSend: Send };
+type AnswerProps = { step: Step; draft: Draft; facets: Facet[]; suggest?: string; suggests?: string[]; prefill?: string; onSend: Send };
 
 function Answer(props: AnswerProps) {
-  if (props.step.kind === "text") return <Composer step={props.step} onSend={(t) => props.onSend(t, t)} big={props.step.id === "about" || props.step.id === "more"} />;
+  if (props.step.kind === "text")
+    return <Composer step={props.step} initial={props.prefill} onSend={(t) => props.onSend(t, t)} big={props.step.id === "about" || props.step.id === "more"} />;
   if (props.step.kind === "choice") return <ChoiceAnswer {...props} />;
   if (props.step.kind === "single") return <BuyerAnswer {...props} />;
   if (props.step.kind === "multi") return <CategoryAnswer {...props} />;
@@ -149,8 +198,20 @@ function Answer(props: AnswerProps) {
 }
 
 /** The message box. On choice questions it is the "or just type it" option. */
-function Composer({ step, onSend, big = false, placeholder }: { step: Step; onSend: (t: string) => void; big?: boolean; placeholder?: string }) {
-  const [text, setText] = useState("");
+function Composer({
+  step,
+  onSend,
+  big = false,
+  placeholder,
+  initial = "",
+}: {
+  step: Step;
+  onSend: (t: string) => void;
+  big?: boolean;
+  placeholder?: string;
+  initial?: string;
+}) {
+  const [text, setText] = useState(initial);
   const max = step.max ?? 300;
   const submit = () => {
     const t = text.trim();

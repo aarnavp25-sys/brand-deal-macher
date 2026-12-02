@@ -100,6 +100,14 @@ Durable knowledge about the brand-facing website in `web/` (built 2026-11-26). S
    (`cleanWhy`). Cards list "Reels they already made" (up to 4: product reels, then reels where it fits, then related
    items; topic + Instagram link from `reel_ai.shortcode`) and the brand collabs. Old saved results keep `idea` but it
    is no longer shown.
+5g. **Kindred Score with AI on (`lib/review.ts`, the score brands see on the live site):** 100 × (0.40 sell + 0.20
+   evidence + 0.10 audience fit + 0.15 engagement percentile + 0.10 reach percentile + 0.05 brand-ready). sell = 1 for
+   "strong", 0.65 for "good" (the AI's verdict after the code checks of 5f); evidence = product reels (max 3) × 0.6 +
+   related reels (max 4) × 0.4; audience fit = creator audience vs the brand's buyers (1 / 0.7 mixed / 0.2 opposite).
+   70% depends on the brand's product and buyers, so one creator scores differently per brand (or is hidden as weak).
+   The number is a fixed formula, but its largest input is the AI verdict (checked by code), so the precise line is
+   "the AI gives a verdict that must cite real reels; code verifies it; the score itself is a formula", not "the AI
+   has no part in the score". The code-only fallback (`lib/rank.ts`, 5b) is used when AI is off or the cap is reached.
    **Spend cap (user, 2026-11-26: "us pe $1 ka cap rakhna ... searches rok dena apne aap hi"):** `LLM_TOTAL_CAP_USD`
    (default 1) is a TOTAL cap over every row ever logged in `llm_calls` (tests included), checked before every AI call
    and before a new chat starts (`budgetReached()` in `lib/llm.ts`, stopping $0.01 early). When reached, new chats get
@@ -128,6 +136,15 @@ for you." It can also be typed ("you decide").
 live creator count; it can also be typed ("20k to 50k", "under 30k", "50k+"). The ends mean "no limit on that side",
 so creators who dropped just under 10K still show when the lower handle stays at 10K. Stored as `followers_min` /
 `followers_max`; the same `passes()` rule filters the results.
+
+**Change an answer (user, 2026-12-02: "select karne ke baad change karne ka option nhii milta"):** every answer in
+the chat has a small "Change" under it. Each user message stores `before` (the brief before that answer; never sent
+to the browser, `chatView` turns it into `editable`). `POST /api/searches/:id/rewind {at}` (`rewind()` in
+`lib/searches.ts`) cuts the chat back to that question and restores `before`, so every later question is asked again;
+a typed answer (brand, product) comes back in the box to edit. A finished search can be changed too: "Change your
+answers" on the results page rewinds to the last answer (status back to `chatting`, results cleared, found again
+after the last answer, which runs the AI review again). `MAX_EDITS` = 12 per chat (`brief.edits`). Searches made
+before 2026-12-02 have no snapshots, so no Change buttons.
 
 **Creator cards (user, 2026-11-27; `components/CreatorStats.tsx`, the same block on every results layout):**
 Followers · Avg views (mean of the last 12 reels) · Reach (typical views ÷ followers) · Engagement ("est." when many
@@ -218,6 +235,17 @@ Live: Vercel project `kindred` (team dragon-44d8), https://kindred-eta-black.ver
   itself. Render's free plan also sleeps after 15 minutes (about a minute for the first request), and a split
   frontend/backend would need cross-domain login cookies and CORS.
 - Supabase project "database" holds the creator data, the website tables and the sessions (Supabase Auth, Google sign-in).
+  Every table and view carries a description tagged [Scraper] / [AI] / [Website] / [Index] / [View] (migration 008,
+  2026-12-02). Schema `legacy` (the 2026-11-24 index copy) was dropped and `scrape_log` keeps rows from 2026-11-26 on;
+  both were archived first to `instagram-scraper/state/backups/2026-12-02_supabase_cleanup/`. Storage: one private
+  bucket, `creator-photos/<username>.jpg`.
+- The old main Supabase project (yqaducvspzrqokcqwlga, 3,229 creators) no longer resolves and is not in the account
+  (checked 2026-12-02), so the old Render API that read it no longer works.
+- **`/pitch`** = the pitch deck as a static page: `web/public/pitch.html` (a copy of
+  `~/Documents/ojt/kindred-design/kindred-pitch.html` without the artifact-only meta tag; copy it again after deck
+  edits), rewrite `/pitch` → `/pitch.html` in `next.config.ts`. The deck loads Google Fonts, so `/pitch` and
+  `/pitch.html` get their own CSP allowing fonts.googleapis.com / fonts.gstatic.com, and the site-wide rule excludes
+  those two paths (two CSP headers would both apply and the stricter one would win). Speaker notes show with N.
 
 ## Request flow
 
@@ -305,7 +333,9 @@ landing-immersive.html`, artifact 3nGw43QGqFp1tJpAeBtnbC), chosen by the user ov
   `#241510`. One light look only: no dark theme (user, 2026-12-01). No purple (user: "Purple color bilkul nahi").
 - **Type:** Stardos Stencil for headings (tall, set with `scaleY` on the landing), JetBrains Mono for labels and
   numbers, Instrument Serif for the story strip and the landing numbers, Reenie Beanie for a few handwritten notes,
-  Archivo for body text. All served by `next/font` from the site itself (CSP `font-src 'self'`).
+  Archivo for body text. All served by `next/font` from the site itself (CSP `font-src 'self'`). Numbers on the
+  results page (Kindred Score, card metrics, rank, counts) are Apple SF Pro via `.num-apple` in `globals.css` (user,
+  2026-12-02), the same system-font stack as the admin; other systems fall back to their UI font.
 - **Logo "The Fit":** a stencil K cut in two (stem = brand, arms = creator) with a Persimmon dot in the gap
   (`components/Logo.tsx` `KMark`, `app/icon.svg`; logo sheet artifact BJu6S3U2o66fMHRMPJrYXR).
 - **Shape:** cards 16px radius, inputs 12px, buttons and chips pills. Creator photos sit in a solid Persimmon ring.

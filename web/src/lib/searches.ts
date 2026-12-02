@@ -27,7 +27,16 @@ export function resultCount(r: Results | null | undefined): number | null {
   bypasses RLS, so this filter is the access check).
 */
 
-export type Msg = { role: "assistant" | "user"; text: string; step?: StepId; suggest?: string; suggests?: string[]; at: string };
+/** `before` (user messages only): the brief as it was before this answer, so the brand can go back and change it. */
+export type Msg = {
+  role: "assistant" | "user";
+  text: string;
+  step?: StepId;
+  suggest?: string;
+  suggests?: string[];
+  at: string;
+  before?: StoredBrief;
+};
 export type Status = "chatting" | "ready" | "searching" | "done" | "failed";
 
 export type Search = {
@@ -44,6 +53,8 @@ export type Search = {
 
 const MAX_SEARCHES_PER_DAY = 25;
 const MAX_MESSAGES = 60;
+/** How many times one chat can go back to change an answer (each change can run the AI again). */
+const MAX_EDITS = 12;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLS = "id,title,status,messages,brief,results,error,created_at,updated_at";
 
@@ -172,7 +183,7 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
     draft.categories = [...new Set(picks)] as Draft["categories"];
     draft.categories_by_kindred = true;
   }
-  const messages: Msg[] = [...s.messages, { role: "user", step: step.id, text: typed || parsed.label, at: now() }];
+  const messages: Msg[] = [...s.messages, { role: "user", step: step.id, text: typed || parsed.label, at: now(), before: prev }];
   const ctx = { typed: typed ?? undefined, label: describe(step.id, draft) };
 
   let update: Record<string, unknown>;
@@ -201,7 +212,7 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
       }
     }
     messages.push(...toMsgs(lines(step.id, draft, { ...ctx, count: resultCount(results) ?? 0 })));
-    update = { brief: { ...brief, product_info: info, brand: draft.brand, focus: draft.focus }, messages, status: "done", results, error: null };
+    update = { brief: { ...brief, product_info: info, brand: draft.brand, focus: draft.focus, edits: draft.edits }, messages, status: "done", results, error: null };
   }
 
   const { data, error } = await admin()
@@ -214,6 +225,34 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new UserError("That question was already answered. Refresh the page.", 409);
+  return data as Search;
+}
+
+/**
+ * "Change" on one of the brand's answers (user, 2026-12-02: "select karne ke baad change karne ka option nhii milta"):
+ * the chat goes back to that question. The answer and everything after it are removed and the brief is restored to
+ * what it was before that answer, so the questions after it are asked again. Works on a finished search too (its
+ * results are cleared and found again after the last answer).
+ */
+export async function rewind(userId: string, id: string, at: unknown): Promise<Search> {
+  const s = await getSearch(userId, id);
+  if (!s) throw new UserError("Search not found.", 404);
+  if (s.status !== "chatting" && s.status !== "done") throw new UserError("This chat can't be changed right now.", 409);
+  const i = typeof at === "number" && Number.isInteger(at) ? at : -1;
+  const msg = s.messages[i];
+  if (!msg || msg.role !== "user" || !msg.before) throw new UserError("That answer can't be changed. Start a new search?", 409);
+  const edits = (s.brief?.edits ?? 0) + 1;
+  if (edits > MAX_EDITS) throw new UserError("You've changed this chat a lot. Start a new search?", 429);
+  const { data, error } = await admin()
+    .from("brand_searches")
+    .update({ brief: { ...msg.before, edits }, messages: s.messages.slice(0, i), status: "chatting", results: null, error: null, updated_at: now() })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("status", s.status)
+    .select(COLS)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new UserError("This chat just changed. Refresh the page.", 409);
   return data as Search;
 }
 

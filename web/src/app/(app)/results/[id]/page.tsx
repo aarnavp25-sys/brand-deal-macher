@@ -8,6 +8,7 @@ import { Results } from "@/components/Results";
 import { type Results as ResultsData, resultCount } from "@/lib/searches";
 import { MatchResults } from "@/components/MatchResults";
 import { RankedResults } from "@/components/RankedResults";
+import { EditAnswers } from "@/components/EditAnswers";
 import { BUYERS, CREATOR_GENDERS, type Draft, LANGUAGES, followersLabel } from "@/lib/brief";
 
 export const metadata: Metadata = { title: "Creators" };
@@ -51,6 +52,8 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
         : results.creators.map((c) => c.username);
   const photos = await photoLinks(names);
   const brief = (search.brief ?? {}) as Draft;
+  // The last answer that can be changed (searches made before 2026-12-02 have no snapshots, so no button).
+  const lastAnswer = search.messages.findLastIndex((m) => m.role === "user" && m.before);
 
   return (
     <div>
@@ -79,8 +82,13 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
       </ul>
       <p className="mt-4 text-sm text-muted">
         Want different creators?{" "}
+        {lastAnswer >= 0 && (
+          <>
+            <EditAnswers id={search.id} at={lastAnswer} /> or{" "}
+          </>
+        )}
         <Link href="/find" className="font-semibold text-accent-text hover:underline">
-          Start a new search
+          {lastAnswer >= 0 ? "start a new search" : "Start a new search"}
         </Link>
       </p>
       {results.version === 5 ? (
