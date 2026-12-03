@@ -48,9 +48,13 @@ export default async function AdminSubmissions({ searchParams }: { searchParams:
                 )}
               </td>
               <td>
-                <Link href={`/admin/users/${r.submitted_by as string}`} className="mono text-xs hover:underline">
-                  {who?.email ?? String(r.submitted_by).slice(0, 8)}
-                </Link>
+                {r.submitted_by ? (
+                  <Link href={`/admin/users/${r.submitted_by as string}`} className="mono text-xs hover:underline">
+                    {who?.email ?? String(r.submitted_by).slice(0, 8)}
+                  </Link>
+                ) : (
+                  <span className="mono text-xs">creator (Instagram login)</span>
+                )}
               </td>
               <td>
                 <Pill>{String(r.status).replace("_", " ")}</Pill>

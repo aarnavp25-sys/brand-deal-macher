@@ -5,6 +5,7 @@ import { type Brief, type Category, LANGUAGES } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, type Facet, passes } from "@/lib/filters";
 import type { ProductInfo } from "@/lib/product";
 import { type Contact, contactFrom } from "@/lib/contact";
+import type { Audience } from "@/lib/creator/types";
 
 /*
   Creator data for matching (view creator_overview + per-reel notes in reel_ai, both made by the video AI from each
@@ -43,6 +44,12 @@ export type Creator = {
   collab_brands: string[];
   /** email / phone / WhatsApp the creator put in their own bio */
   contact?: Contact;
+  /** set on the results page (not stored): the creator signed in with Instagram (lib/creator/accounts brandView) */
+  verified?: boolean;
+  /** the creator's own contact from their Kindred dashboard (replaces the bio contact when set) */
+  contact_from_creator?: boolean;
+  /** Instagram audience, only when the creator allowed brands to see it */
+  ig_audience?: Audience;
 };
 
 export type Evidence = { product_reels: string[]; related_reels: string[]; sponsored_reels: number; category_share: number };

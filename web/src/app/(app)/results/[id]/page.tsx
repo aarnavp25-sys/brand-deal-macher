@@ -10,6 +10,37 @@ import { MatchResults } from "@/components/MatchResults";
 import { RankedResults } from "@/components/RankedResults";
 import { EditAnswers } from "@/components/EditAnswers";
 import { BUYERS, CREATOR_GENDERS, type Draft, LANGUAGES, followersLabel } from "@/lib/brief";
+import type { Creator } from "@/lib/matching";
+import { brandView } from "@/lib/creator/accounts";
+
+function usernamesOf(r: ResultsData): string[] {
+  if (r.version === 4) return Object.values(r.groups).flat().map((c) => c.username);
+  if (r.version === 5) return r.top.map((c) => c.username);
+  return r.creators.map((c) => c.username);
+}
+
+/** Creators who signed in with Instagram (2026-12-04): verified badge, their own contact, their Instagram audience if
+ *  they allowed it; paused or deleted creators are left out. Applied when the page is shown, so old searches get it. */
+async function withCreatorAccounts(r: ResultsData): Promise<ResultsData> {
+  const { extras, hidden } = await brandView(usernamesOf(r));
+  const fix = <T extends Creator>(c: T): T => {
+    const x = extras[c.username];
+    if (!x) return c;
+    return {
+      ...c,
+      verified: true,
+      ig_audience: x.audience,
+      ...(x.contact ? { contact: { email: x.contact.email, whatsapp: x.contact.whatsapp }, contact_from_creator: true } : {}),
+    };
+  };
+  const keep = (c: Creator) => !hidden.has(c.username);
+  if (r.version === 4) {
+    const groups = Object.fromEntries(Object.entries(r.groups).map(([k, v]) => [k, v.filter(keep).map(fix)])) as typeof r.groups;
+    return { ...r, groups };
+  }
+  if (r.version === 5) return { ...r, top: r.top.filter(keep).map(fix) };
+  return { ...r, creators: r.creators.filter(keep).map(fix) };
+}
 
 export const metadata: Metadata = { title: "Creators" };
 
@@ -43,7 +74,7 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
   if (!search) notFound();
   if (search.status !== "done" || !search.results) redirect(`/find/${id}`);
 
-  const results = search.results as ResultsData;
+  const results = await withCreatorAccounts(search.results as ResultsData);
   const names =
     results.version === 4
       ? Object.values(results.groups).flat().map((c) => c.username)

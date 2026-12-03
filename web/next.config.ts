@@ -10,8 +10,8 @@ const csp = [
   // Next.js injects small inline bootstrap scripts; dev mode also needs eval for fast refresh.
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  // lh3.googleusercontent.com = the brand's Google profile photo
-  `img-src 'self' data: blob: ${supabase} https://lh3.googleusercontent.com`,
+  // lh3.googleusercontent.com = the brand's Google profile photo; Instagram's CDN = a signed-in creator's own photo
+  `img-src 'self' data: blob: ${supabase} https://lh3.googleusercontent.com https://*.cdninstagram.com https://*.fbcdn.net`,
   "font-src 'self'",
   `connect-src 'self' ${supabase}${dev ? " ws:" : ""}`,
   `form-action 'self' ${supabase}`,

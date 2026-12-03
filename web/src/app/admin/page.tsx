@@ -186,9 +186,13 @@ export default async function AdminHome() {
             <tr key={r.id as string}>
               <td className="mono">@{r.username as string}</td>
               <td>
-                <Link href={`/admin/users/${r.submitted_by as string}`} className="mono text-xs hover:underline">
-                  {email(r.submitted_by as string)}
-                </Link>
+                {r.submitted_by ? (
+                  <Link href={`/admin/users/${r.submitted_by as string}`} className="mono text-xs hover:underline">
+                    {email(r.submitted_by as string)}
+                  </Link>
+                ) : (
+                  <span className="mono text-xs">creator (Instagram login)</span>
+                )}
               </td>
               <td>
                 <Pill>{r.status as string}</Pill>

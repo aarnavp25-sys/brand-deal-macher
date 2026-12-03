@@ -199,6 +199,63 @@ rejected, `unclear` = `review` (checked by hand). The other AI rules are the sam
 **Privacy.** Users see only their own added handles (RLS + API filter). The public key can't read the table. Worker
 logs hold real handles and stay in the gitignored `worker/state/`.
 
+## Creator login with Instagram (since 2026-12-04)
+
+Creators sign in **only with Instagram** (user, 2026-12-04: "sirf instagram se"; the bio-code method was refused:
+"bio code bahut ganda hai"). Meta's official APIs work only for **professional** (Creator/Business) accounts since
+Meta ended the Basic Display API on 2024-12-04, so `/creators` tells personal accounts how to switch (free, 1 minute).
+
+**Meta setup (App Dashboard, done by the owner 2026-12-03/04):** app "kindred" (Meta app id in `META_APP_ID`), use case
+"Manage messaging & content on Instagram", **API setup with Unified login** (new apps no longer get "Instagram login"),
+business portfolio "Kindred Creator Platform" (required; unverified), Facebook Login for Business configuration
+"Kindred creator login" (`META_LOGIN_CONFIG_ID`): login variation General, **system-user access token** (does not
+expire), asset Instagram accounts (required), permissions `instagram_basic` + `instagram_manage_insights` (added
+first under Use cases → Permissions and features). Redirect URL `https://kindred-eta-black.vercel.app/api/creator/instagram/callback`.
+Until App Review + Business Verification (registered-business documents) only people with a role (Instagram
+Testers) can sign in. Still to set in the dashboard: Privacy policy URL `/privacy`, Terms URL `/terms`, Data deletion
+request URL `/api/creator/instagram/data-deletion`, Deauthorize callback URL `/api/creator/instagram/deauthorize`.
+
+**What the creator sees (tested 2026-12-04):** "Continue with Instagram" → Meta's "Log in to Business Tools" →
+Continue with Instagram → "Log in as …" (the page says "Meta Business Suite / Boost post", hence the note under
+the button) → business portfolio and Instagram account come pre-selected → permissions (profile/posts, insights) →
+Save → back to Kindred. About 5 clicks.
+
+**Flow (`web/src/lib/creator/`, `web/src/app/api/creator/`):**
+1. `GET /api/creator/instagram/start`: random `state` in an HttpOnly `__Host-kindred_ig_state` cookie (Lax, 10 min),
+   redirect to `facebook.com/dialog/oauth` with `client_id`, `config_id`, `redirect_uri`, `response_type=code`,
+   `override_default_response_type=true`, `state`.
+2. `GET /api/creator/instagram/callback`: state must match; `oauth/access_token` (Graph v27.0, Meta app id + secret,
+   server only) → token; `/me?fields=id,client_business_id`; `/me/assigned_instagram_accounts`; profile
+   (`/<ig id>?fields=id,username,name,profile_picture_url,followers_count,media_count`, host graph.facebook.com);
+   `follower_demographics` (age, gender, city, country; last 30 days; only from 100 followers). Every call sends
+   `appsecret_proof`. Token stored **AES-256-GCM encrypted** (`CREATOR_TOKEN_KEY`). Session: HMAC-signed
+   `__Host-kindred_creator` cookie, 30 days (`CREATOR_SESSION_SECRET`), separate from the brands' Google login.
+   Errors return to `/creators?error=cancelled|expired|no_account|meta|setup`.
+3. `/creator` dashboard: verified, listing status (live / adding / checking / paused / not listed + reason), numbers,
+   brand interest (done searches of 30 days that showed the creator, by the brand's product category, never brand
+   names), Instagram audience, contact (email, Indian WhatsApp), consents (brand offers by email; show audience to
+   brands, **off by default**), "creator says" chips (secondary signal; matching unchanged), Update from Instagram
+   (max once an hour), Pause, Sign out, Delete my data.
+4. A creator not in the database is queued through **Add a creator** (`creator_submissions.submitted_by` null,
+   `source = 'creator_login'`), same listing rules. Needs the Mac worker and Docker WARP lanes running.
+5. Brand results (`results/[id]/page.tsx`, applied at render so old searches get it too): "✓ Verified with
+   Instagram", the creator's own contact ("Contact (from the creator)") instead of the bio contact, "Audience (from
+   Instagram)" only with consent; paused creators and creators who deleted their data are left out. Ranking unchanged.
+6. Meta callbacks `data-deletion` and `deauthorize` (POST from Meta's servers, exempt from the same-origin check in
+   `proxy.ts`): `signed_request` verified (HMAC-SHA256 of the encoded payload with the app secret); deletion removes the
+   account and answers `{url, confirmation_code}` (status page `/creator/deletion?code=`); deauthorize drops the token.
+
+**Tables (migration 009):** `creator_accounts`, `creator_insights`, `creator_deletions` (RLS on, no policies,
+service role only). **Settings:** `python3 web/db/meta_secrets.py` run by the owner in their own terminal (App Secret
+typed hidden; writes `META_*`, `CREATOR_SESSION_SECRET`, `CREATOR_TOKEN_KEY`, optional `PUBLIC_CONTACT_EMAIL` to
+`.env.local` and Vercel production). Legal pages `/privacy`, `/terms`, `/data-deletion`. CSP allows Instagram's CDN
+images (`*.cdninstagram.com`, `*.fbcdn.net`).
+
+**Tests:** `web/db/creator_test.py` (41 checks without Meta: login URL and state cookie, wrong state, cancel, session
+forging, settings validation, cross-site 403, brand-side badge/contact/audience/pause, signed callbacks with good and
+bad signatures, own delete). Run on a dev server started with throwaway `META_*`/`CREATOR_*` values; see the file.
+The real Meta round trip is checked by hand with an Instagram Tester.
+
 ## Known matching limits (stress test of 20 brands, 2026-11-27)
 
 Report: "Kindred — Matching Stress Test (20 brands)" (private Claude Doc, https://claude.ai/artifact/Mav7LbwJsy26j7GhNHXsb4).

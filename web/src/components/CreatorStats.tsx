@@ -1,5 +1,6 @@
 import { compact, percent } from "@/lib/format";
 import type { Creator } from "@/lib/matching";
+import { GENDER_LABEL, shares } from "@/lib/creator/types";
 
 const AUDIENCE: Record<string, string> = { women: "mostly women", men: "mostly men", unisex: "men and women" };
 
@@ -13,8 +14,17 @@ export function CreatorStats({ c }: { c: Creator }) {
   const shown = brands.slice(0, 8);
   const contact = c.contact ?? {};
   const hasContact = Boolean(contact.email || contact.phone || contact.whatsapp);
+  const ig = c.ig_audience;
+  const age = shares(ig?.age, 2);
+  const gender = shares(ig?.gender, 2);
+  const cities = shares(ig?.city, 3);
   return (
     <>
+      {c.verified && (
+        <p className="mt-4 text-sm font-semibold text-ok" title="This creator signed in to Kindred with their own Instagram account">
+          ✓ Verified with Instagram
+        </p>
+      )}
       <dl className="mt-5 grid grid-cols-3 gap-x-3 gap-y-4 border-t border-line pt-4 sm:grid-cols-5">
         <Metric label="Followers" value={compact(c.followers)} />
         <Metric label="Avg views" value={compact(c.mean_views ?? c.median_views)} hint="Average views of their last 12 reels" />
@@ -32,12 +42,21 @@ export function CreatorStats({ c }: { c: Creator }) {
         <span>
           <span className="text-muted">Speaks</span> {c.languages.length ? c.languages.join(", ") : "no talking, music only"}
         </span>
-        {c.audience_gender && (
+        {c.audience_gender && !ig && (
           <span>
             <span className="text-muted">Audience (est.)</span> {AUDIENCE[c.audience_gender] ?? c.audience_gender}
           </span>
         )}
       </p>
+
+      {ig && (age.length > 0 || gender.length > 0 || cities.length > 0) && (
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <span className="text-muted">Audience (from Instagram)</span>
+          {gender.length > 0 && <span>{gender.map(([k, v]) => `${GENDER_LABEL[k] ?? k} ${v}%`).join(" · ")}</span>}
+          {age.length > 0 && <span>{age.map(([k, v]) => `${k}: ${v}%`).join(" · ")}</span>}
+          {cities.length > 0 && <span>Top cities: {cities.map(([k]) => k).join(", ")}</span>}
+        </p>
+      )}
 
       <p className="mt-3 text-sm">
         <span className="text-muted">Brand collabs</span>{" "}
@@ -55,7 +74,7 @@ export function CreatorStats({ c }: { c: Creator }) {
 
       {hasContact && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">Contact (from their bio)</span>
+          <span className="text-muted">{c.contact_from_creator ? "Contact (from the creator)" : "Contact (from their bio)"}</span>
           {contact.email && (
             <a href={`mailto:${contact.email}`} className="chip break-all hover:text-accent-text">
               {contact.email}

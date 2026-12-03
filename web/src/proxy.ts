@@ -17,7 +17,9 @@ const PROTECTED = ["/dashboard", "/find", "/results", "/add-creator"];
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
-  if (request.method !== "GET" && request.method !== "HEAD") {
+  // Meta's servers post signed callbacks (data deletion, deauthorize); their signature is checked in the route.
+  const metaCallback = path === "/api/creator/instagram/data-deletion" || path === "/api/creator/instagram/deauthorize";
+  if (request.method !== "GET" && request.method !== "HEAD" && !metaCallback) {
     const origin = request.headers.get("origin");
     if (!origin || origin !== request.nextUrl.origin) {
       return NextResponse.json({ error: "Request blocked: it did not come from this site." }, { status: 403 });
