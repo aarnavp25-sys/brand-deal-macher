@@ -161,3 +161,52 @@ Open:
 - After any deck edit: republish the artifact and copy the file to `web/public/pitch.html` (remove the `claude:viewport-fit-sides` meta), commit, push, deploy.
 - This journal entry, INDEX and docs/website.md are not committed yet; instagram-scraper README edit not committed.
 - MP4 export of the deck offered, not asked.
+
+---
+
+## S-033 · 2026-12-02 → 2026-12-04 · Change-an-answer live; pitch script with slide cues; logbook and resume work; competitor + outreach + Instagram-login research; Meta app set up; creator login with Instagram built and tested locally (not deployed)
+
+Asked:
+- "ppt nikal"; "haa tk mujhe bata pitch kya bolni hai"; "chrome kaise request bhejta hai boring sql aur apna program kaise bhejta tha".
+- "ek dekh sab barabar chal raha hai na"; "kya tere pass mera pura memory hai 16 nov se ... phele context dekhta tha woh usme 900+ lines dikhata aur ab bohot kam hai".
+- "abhii user kuch bhii sleect karta hai usse select karne ke baad change karne ka option nhii milta hai woh add karde"; "th h push karke commit karde"; "tk h isse sitepe live karde".
+- Logbook: "jo logbook hai usme second last page pe add kar" (supervisor feedback photo); "har ek page jaha genai likha uske aage - AI Engineer"; "jo page 75 hai uske baad direct woh photo ... extra pages hata do".
+- Resume (personal, outside the repo): many rounds.
+- Research: "white labelling kya hota"; "jitne bhi platform hai humare jaise ... konse konse feature hai"; "har cheez apne kaise add kar sakte hai"; "outreach automation kaise kar sakte hai ... har possibility dekh"; "creator login kaise daale"; "login with instagram wala acche se bata".
+- "mere pass facebook account nhii"; then step-by-step help through Meta's dashboard; "professional account hona compulsory hai ya nahi ... koi doosra tareeka"; "bio code bahut ganda hai ... koi creator kyun hi jayega uske bio pe"; "haan theek hai, sirf instagram se, code shuru kar".
+
+Done:
+- Pitch: `~/Documents/ojt/kindred-design/kindred-presentation.md` rewritten in slide order with [Slide N] cues (~640 words; backup `kindred-presentation.v2-backup.md`). "The AI does not decide the score" replaced by the precise line (AI verdict with reel proof, code checks it, formula makes the number); "brands will search for free and pay to unlock" in future tense because contacts are free on the live site today.
+- Viva explanation given in chat: Chrome's TLS ClientHello (BoringSSL, GREASE, ciphers, ALPN) + HTTP/2 fingerprint vs Python urllib (OpenSSL, HTTP/1.1, data stripped) vs the scraper's curl_cffi `impersonate="chrome"` + LSD/CSRF/doc_id GraphQL + WARP lanes (`instagram-scraper/igs/net.py`).
+- Health check 2026-12-02: site/pitch/login 200; total AI spend $0.38 of the $1 cap; worker running but **Docker Desktop was not running** (WARP lanes down). Memory check: 32 sessions in 001–003; no journal file ever shrank in git; the only 2 deleted lines are the S-031 handle scrub.
+- **Change an answer (commit b76d67e, deployed kindred-irzv5quqz, Ready):** each user chat message stores `before` (brief snapshot); `POST /api/searches/:id/rewind {at}` (`rewind()` in `web/src/lib/searches.ts`) cuts the chat back and restores it; "Change" under every answer in `Chat.tsx` (typed answers come back prefilled); `EditAnswers.tsx` "Change your answers" on the results page; `MAX_EDITS` 12. 21 own checks + 172 e2e passed. Durable → docs/website.md "Change an answer". Context S-032 committed as 800c3f7.
+- Logbook (`~/Downloads/OJT Logbook - filled.pdf`, PyMuPDF from an old scratchpad venv): the supervisor's Month-4 feedback photo was perspective-corrected with macOS CoreImage (`CIPerspectiveCorrection` via a Swift script; anchors matched to the blank template page) and inserted before the back cover; " - AI Engineer" added after "GenAI" in the Designation field on all 76 day pages; pages 83–89 removed (see Established) → 84 pages, 9.3 MB. Backups beside it for every step.
+- Resume: built as HTML → PDF with headless Chrome; final PDF and its `.html` source in Downloads. Personal content; not described here.
+- Research given in chat with sources: white labelling; ~20 competitors (Wobb, Starbuzz, Qoruz, Kofluence, Good Creator Co, OPA, Brandbae ₹149 unlock, Instagram Creator Marketplace, Modash, HypeAuditor, Upfluence, Aspire, GRIN, Collabstr, Shopify Collabs, AI-agent startups) with a feature table; outreach channels (Creator Marketplace Messaging API, email from bio, DM assist, WhatsApp needs opt-in, SMS/calls ruled out, creator opt-in network) with a 3-phase plan; Instagram login details.
+- **Meta setup (by the user, guided by screenshots, 2026-12-03/04):** Facebook account → Meta developer account (role "Developer") → app "kindred" with use case "Manage messaging & content on Instagram" → business portfolio "Kindred Creator Platform" (Verify later) → Facebook Login for Business configuration "Kindred creator login" (General, system-user token, Instagram accounts required, `instagram_basic` + `instagram_manage_insights`) → redirect URL saved → one Instagram Tester added and accepted → Login URL tested end to end (reached Kindred's then-missing callback, 404 as expected). The flow is in docs/website.md "Creator login with Instagram"; the IDs are only in `web/.env.local` and Vercel.
+- **Creator login built (uncommitted at the end):** migration `web/db/migrations/009_creator_login.sql` (applied to the "database" project: `creator_accounts`, `creator_insights`, `creator_deletions`, RLS on/no policies; `creator_submissions.submitted_by` nullable + `source`); `web/src/lib/creator/{secure,meta,accounts,api,types}.ts`; routes `api/creator/instagram/{start,callback,data-deletion,deauthorize}`, `api/creator/{settings,refresh,logout,delete}`; pages `/creators`, `/creator`, `/creator/deletion`, `/privacy`, `/terms`, `/data-deletion`; brand side in `results/[id]/page.tsx` + `CreatorStats.tsx` (verified, creator's contact, Instagram audience with consent, paused/deleted hidden); `proxy.ts` exempts the two Meta POST callbacks from the same-origin check; CSP allows `*.cdninstagram.com`/`*.fbcdn.net`; landing "Creator login, soon" → `/creators`, header "For creators", footer Privacy/Terms; admin pages show "creator (Instagram login)" for null `submitted_by`. Tests: `web/db/creator_test.py` 41/41, e2e 172/172 (dev server :3100 with throwaway `META_*`/`CREATOR_*` values). Visual check of `/creators` and `/creator` in Playwright. Durable → docs/website.md "Creator login with Instagram".
+- `web/db/meta_secrets.py` written; the user ran it in their own terminal: all six settings in `.env.local` and Vercel production; Meta accepted the app id + secret (client_credentials call, value never printed).
+- Memory updated: `creator-side-two-paths` (Instagram login only, Meta setup, bio code refused).
+
+Did not work:
+- Business portfolio creation: "Business Name Not Allowed", then "Facebook Account Too New To Create A Business. Try again in an hour"; after waiting, "Kindred Creator Platform" was accepted.
+- Meta dashboard: "API setup with Instagram login is not available for newer apps" → only Unified login. The default configuration template (system-user token + ads/messages/publish permissions, no insights) was cancelled. The custom configuration's permission list was empty ("No matching results") until `instagram_basic` and `instagram_manage_insights` were added under Use cases → Permissions and features.
+- Python `http.cookiejar` did not send `__Host-` cookies to http://localhost; the test sends the session as a Cookie header instead. Three first-run test failures were test bugs: React renders `@<!-- -->handle`, so "@handle" text checks were wrong (one "paused is hidden" check could pass falsely); a deletion check assumed one row.
+- Viewing `/creator` for a fake test account put the fake handle into the real `creator_submissions` queue (`listing()` queues unknown creators); the Mac worker gave up after 3 tries within a second (lanes down, no AI, no cost) and the rows were deleted. Test accounts must use handles that are cleaned up (creator_test.py does).
+- Playwright screenshots can only be written under `~/Documents/ojt/.playwright-mcp/`, not the scratchpad.
+
+Established:
+- The printed logbook template has only 75 day pages (PDF pages 8–82); page 83 is the "SECTION 2 – Supervisor's Feedback" cover. The 76th day (2026-12-02) had been written over that cover since S-029; the user chose to drop it with pages 83–89 rather than add a Day 76 page.
+- Meta's personal-account API (Instagram Basic Display) ended 2024-12-04; all current Instagram APIs need professional accounts. New apps get only "Instagram API with Unified login" (Facebook Login for Business configuration, business portfolio required). With Instagram login the creator's portfolio and account came pre-selected (Meta handles creators without a portfolio). Meta's screens say "Meta Business Suite / Boost post", not Kindred. Code exchange uses the Meta app id/secret at graph.facebook.com v27.0; accounts come from `/me/assigned_instagram_accounts`.
+- SUBXVoice (the user's other project) understands Hindi + English only (Gnani `hi-IN`; `indic-auto` once mis-detected Telugu).
+- WhatsApp Business API needs prior opt-in; Instagram Messaging API cannot cold-DM; India commercial SMS needs DLT + consent.
+
+User decided:
+- Creator login: **Instagram login only**; personal-account creators are told to switch to a Creator account; bio code refused ("bio code bahut ganda hai"); audience shown to brands only when the creator turns it on (default off); creator session separate from Google.
+- Change an answer: build, push and deploy (done).
+- Logbook: photo before the back cover; "GenAI - AI Engineer"; remove pages 83–89.
+
+Open:
+- Before deploy: user still has to (a) set in Meta App settings → Basic the Privacy URL `/privacy`, Terms URL `/terms`, Data deletion callback `/api/creator/instagram/data-deletion` (and the Deauthorize callback if the dashboard shows it), (b) start Docker Desktop (was at Docker's sign-in screen; told to press Skip). Then, on the user's word: scan, commit, push, deploy, check WARP lanes, and the user tests a live Instagram login with their tester account.
+- Uncommitted: all creator-login files, docs/website.md, this journal + INDEX; instagram-scraper README (since S-032).
+- Later: App Review + Business Verification (needs registered-business documents) to open login to all creators; weekly insights cron (only "Update from Instagram" exists); outreach phases; Meta login screens show "Meta Business Suite".
