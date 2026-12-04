@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CopyLink } from "@/components/creator/CopyLink";
 import { CreatorShell } from "@/components/creator/CreatorShell";
 import { sessionAccountId } from "@/lib/creator/secure";
 
 export const metadata: Metadata = { title: "For creators" };
 
 const ERRORS: Record<string, string> = {
-  cancelled: "No problem. Sign in with Instagram whenever you're ready.",
+  cancelled:
+    "No problem. If Facebook asked you for a business portfolio, follow \"Facebook opened instead of Instagram?\" below.",
   expired: "That sign-in took too long or was opened twice. Please try again.",
   no_account:
-    "We couldn't find an Instagram Creator account in that sign-in. Kindred needs a Creator (professional) account, see the steps below.",
+    "We couldn't find an Instagram Creator account in that sign-in. Kindred needs a Creator (professional) account, and you need to sign in on the Instagram side, see the steps below.",
   meta: "Instagram didn't let the sign-in finish. Please try again in a minute.",
   setup: "Creator sign-in isn't switched on yet. Please check back soon.",
 };
@@ -25,6 +27,8 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
   const signedIn = Boolean(await sessionAccountId());
+  // Opened by itself when the creator comes back from Meta without finishing (most often the Facebook-side screen).
+  const facebookHelp = sp.error === "cancelled" || sp.error === "no_account";
 
   return (
     <CreatorShell>
@@ -55,7 +59,36 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
           Instagram&rsquo;s official Meta login opens. It says &ldquo;Meta Business Suite&rdquo;, that&rsquo;s normal. Kindred
           only reads your profile and audience insights. We never post, message or change anything.
         </p>
+        {!signedIn && (
+          <p className="mt-3 text-sm leading-relaxed opacity-80">
+            Facebook asks for a business portfolio? Tap your profile at the top right → <b>Add another account</b> →{" "}
+            <b>Continue with Instagram</b>.
+          </p>
+        )}
       </div>
+
+      {!signedIn && (
+        <details id="facebook-help" open={facebookHelp} className="card mt-6 max-w-xl p-5">
+          <summary className="cursor-pointer font-semibold">Facebook opened instead of Instagram?</summary>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            If you&rsquo;re logged in to Facebook in this browser, Meta opens the Facebook side and asks for an
+            &ldquo;Instagram Pro account in your business portfolio&rdquo;. You don&rsquo;t need one. Switch to the
+            Instagram side:
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-muted">
+            <li>Tap <b>Continue with Instagram</b> above.</li>
+            <li>On Meta&rsquo;s screen, tap your profile picture at the <b>top right</b> → <b>Add another account</b>. This only logs you out of Facebook in this browser.</li>
+            <li>Choose <b>Continue with Instagram</b> and log in. Meta brings you back to Kindred.</li>
+          </ol>
+          <p className="mt-4 text-sm leading-relaxed text-muted">
+            Or open this page in a private window (Facebook isn&rsquo;t logged in there). On a phone, if it gets stuck
+            inside the Instagram app, open it in Chrome or Safari.
+          </p>
+          <div className="mt-3">
+            <CopyLink />
+          </div>
+        </details>
+      )}
 
       <div className="mt-12 grid gap-4 md:grid-cols-3">
         {BENEFITS.map(([t, d]) => (

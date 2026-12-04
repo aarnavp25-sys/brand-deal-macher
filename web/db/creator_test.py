@@ -45,6 +45,13 @@ def signed_request(user_id, secret=None):
     return f"{sig}.{payload}"
 
 
+def re_open(html):
+    """True when the details#facebook-help element is rendered open."""
+    i = html.find('id="facebook-help"')
+    tag = html[html.rfind("<details", 0, i):html.find(">", i)] if i >= 0 else ""
+    return " open" in tag
+
+
 def db(path, method="GET", body=None):
     return E.rest(path, E.SECRET, method=method, body=body)
 
@@ -80,6 +87,10 @@ def main():
         s, h, t = anon.req("GET", "/creators", origin=None)
         check("/creators has the Instagram button", "Continue with Instagram" in t and "/api/creator/instagram/start" in t)
         check("CSP allows Instagram photos", "cdninstagram.com" in (h.get("Content-Security-Policy") or ""))
+        check("/creators: Facebook-side hint + closed help box", "Add another account" in t and 'id="facebook-help"' in t
+              and not re_open(t))
+        s, h, t = anon.req("GET", "/creators?error=cancelled", origin=None)
+        check("/creators?error=cancelled opens the Facebook help box", s == 200 and re_open(t) and "business portfolio" in t)
         s, h, t = anon.req("GET", "/", origin=None)
         check("home links to /creators", 'href=\\"/creators\\"' in t or 'href="/creators"' in t)
 

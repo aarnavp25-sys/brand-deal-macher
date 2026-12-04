@@ -224,7 +224,12 @@ Save → back to Kindred. About 5 clicks. Live round trip passed on 2026-12-04 (
 **If the browser is already logged in to Facebook**, Meta skips the choice and opens the Facebook side: it lists that
 Facebook account's portfolios and asks for an Instagram Pro account in one ("Instagram Pro account required"), which
 fails for a creator. Logged out of Facebook (or in a private window) the "Continue with Instagram" choice appears. No
-dialog parameter to force the Instagram side was found in Meta's docs (2026-12-04).
+dialog parameter to force the Instagram side was found in Meta's docs, and `business.facebook.com/business/loginpage`
+also hides the Instagram choice while Facebook is logged in (both checked 2026-12-04). **Way out, tested 2026-12-04:** on
+Meta's screen, profile at the top right ▾ → "Add another account" (logs out of Facebook only) → the choice page with
+Continue with Instagram, keeping the `next=` back to Kindred. `/creators` shows this as a hint line under the button and
+a "Facebook opened instead of Instagram?" box (opened by itself after `error=cancelled|no_account`; private window and
+phone-browser tips; Copy link).
 
 **Flow (`web/src/lib/creator/`, `web/src/app/api/creator/`):**
 1. `GET /api/creator/instagram/start`: random `state` in an HttpOnly `__Host-kindred_ig_state` cookie (Lax, 10 min),
@@ -261,7 +266,7 @@ typed hidden; writes `META_*`, `CREATOR_SESSION_SECRET`, `CREATOR_TOKEN_KEY`, op
 `.env.local` and Vercel production). Legal pages `/privacy`, `/terms`, `/data-deletion`. CSP allows Instagram's CDN
 images (`*.cdninstagram.com`, `*.fbcdn.net`).
 
-**Tests:** `web/db/creator_test.py` (44 checks without Meta: login URL and state cookie, wrong state, cancel, session
+**Tests:** `web/db/creator_test.py` (46 checks without Meta: login URL and state cookie, wrong state, cancel, session
 forging, settings validation, cross-site 403, brand-side badge/contact/audience/pause, signed callbacks with good and
 bad signatures, callbacks by Instagram account id and with a non-digit id, own delete). Run on a dev server started with throwaway `META_*`/`CREATOR_*` values; see the file.
 The real Meta round trip is checked by hand with an Instagram Tester.
