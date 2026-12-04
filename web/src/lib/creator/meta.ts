@@ -7,7 +7,9 @@ import { createHmac } from "node:crypto";
               &response_type=code&override_default_response_type=true&state=..
     exchange  GET graph.facebook.com/v27.0/oauth/access_token (Meta app id + secret, from the server only). With a
               system-user configuration the token belongs to the creator's business portfolio and does not expire.
-    /me?fields=id,client_business_id                     the system user (app-scoped id) and the creator's portfolio
+    /me?fields=id,client_business_id                     the creator's portfolio. With the system-user token /me gives
+                                                         NO id (seen on the live login 2026-12-04), so the user id comes
+    /debug_token?input_token=..  (app token)              from debug_token (data.user_id = the system user)
     /me/assigned_instagram_accounts?fields=id,username   the Instagram professional account(s) the creator shared
     /<ig id>?fields=...                                   profile (host graph.facebook.com for Unified login)
     /<ig id>/insights?metric=follower_demographics&period=lifetime&timeframe=last_30_days&breakdown=age&metric_type=total_value
@@ -68,8 +70,17 @@ export async function exchangeCode(code: string, origin: string): Promise<string
   return j.access_token;
 }
 
-export async function whoAmI(token: string): Promise<{ id: string; client_business_id?: string }> {
+export async function whoAmI(token: string): Promise<{ id?: string; client_business_id?: string }> {
   return get("me", { fields: "id,client_business_id" }, token);
+}
+
+/** The user id the token belongs to (Meta's debug_token, asked with the app token from the server only). */
+export async function tokenUserId(token: string): Promise<string | undefined> {
+  const j = await get<{ data?: { user_id?: string } }>("debug_token", {
+    input_token: token,
+    access_token: `${process.env.META_APP_ID ?? ""}|${process.env.META_APP_SECRET ?? ""}`,
+  });
+  return j.data?.user_id;
 }
 
 export async function sharedInstagramAccounts(token: string): Promise<{ id: string; username: string }[]> {

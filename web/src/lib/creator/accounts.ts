@@ -251,19 +251,28 @@ export async function deleteByCreator(id: string): Promise<string> {
 }
 
 /** Meta's data deletion callback (the person removed Kindred in their Meta settings and asked for deletion). */
-export async function deleteByMeta(appUserId: string): Promise<string> {
-  const { data } = await admin().from("creator_accounts").select("id,username").eq("app_user_id", appUserId);
+export async function deleteByMeta(userId: string): Promise<string> {
   const c = code();
+  const match = metaMatch(userId);
+  const { data } = match ? await admin().from("creator_accounts").select("id,username").or(match) : { data: null };
   await admin()
     .from("creator_deletions")
     .insert({ code: c, username: data?.[0]?.username ?? null, source: "meta", done_at: now() });
-  if (data?.length) await admin().from("creator_accounts").delete().eq("app_user_id", appUserId);
+  if (data?.length) await admin().from("creator_accounts").delete().in("id", data.map((r) => r.id));
   return c;
 }
 
+/** Which account a Meta callback's user_id names. Meta does not document which id a Unified-login callback carries,
+ *  so it is matched against the token's user id and the Instagram account id. Digits only (it goes into a filter). */
+function metaMatch(userId: string): string | null {
+  return /^\d{1,30}$/.test(userId) ? `app_user_id.eq.${userId},ig_id.eq.${userId}` : null;
+}
+
 /** Meta's deauthorize callback: the token no longer works, so it is dropped; settings stay until deletion. */
-export async function disconnectByMeta(appUserId: string): Promise<void> {
-  await admin().from("creator_accounts").update({ token_enc: null, status: "disconnected", updated_at: now() }).eq("app_user_id", appUserId);
+export async function disconnectByMeta(userId: string): Promise<void> {
+  const match = metaMatch(userId);
+  if (!match) return;
+  await admin().from("creator_accounts").update({ token_enc: null, status: "disconnected", updated_at: now() }).or(match);
 }
 
 export async function deletionStatus(c: string): Promise<{ done: boolean; at: string | null } | null> {

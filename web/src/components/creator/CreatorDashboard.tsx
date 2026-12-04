@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Form = {
@@ -35,6 +35,10 @@ export function CreatorDashboard({
   connected: boolean;
 }) {
   const router = useRouter();
+  // Facebook's login redirect leaves "#_=_" on the address; remove it.
+  useEffect(() => {
+    if (window.location.hash === "#_=_") history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
   const [f, setF] = useState<Form>(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);

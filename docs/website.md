@@ -213,19 +213,27 @@ expire), asset Instagram accounts (required), permissions `instagram_basic` + `i
 first under Use cases → Permissions and features). Redirect URL `https://kindred-eta-black.vercel.app/api/creator/instagram/callback`.
 Until App Review + Business Verification (registered-business documents) only people with a role (Instagram
 Testers) can sign in. Still to set in the dashboard: Privacy policy URL `/privacy`, Terms URL `/terms`, Data deletion
-request URL `/api/creator/instagram/data-deletion`, Deauthorize callback URL `/api/creator/instagram/deauthorize`.
+request URL `/api/creator/instagram/data-deletion`, Deauthorize callback URL `/api/creator/instagram/deauthorize`
+(the owner was asked to set these on 2026-12-04; not confirmed in this file).
 
 **What the creator sees (tested 2026-12-04):** "Continue with Instagram" → Meta's "Log in to Business Tools" →
 Continue with Instagram → "Log in as …" (the page says "Meta Business Suite / Boost post", hence the note under
 the button) → business portfolio and Instagram account come pre-selected → permissions (profile/posts, insights) →
-Save → back to Kindred. About 5 clicks.
+Save → back to Kindred. About 5 clicks. Live round trip passed on 2026-12-04 (tester account, 349 followers: verified,
+"not listed" because under 5K, token stored encrypted, non-expiring system-user token).
+**If the browser is already logged in to Facebook**, Meta skips the choice and opens the Facebook side: it lists that
+Facebook account's portfolios and asks for an Instagram Pro account in one ("Instagram Pro account required"), which
+fails for a creator. Logged out of Facebook (or in a private window) the "Continue with Instagram" choice appears. No
+dialog parameter to force the Instagram side was found in Meta's docs (2026-12-04).
 
 **Flow (`web/src/lib/creator/`, `web/src/app/api/creator/`):**
 1. `GET /api/creator/instagram/start`: random `state` in an HttpOnly `__Host-kindred_ig_state` cookie (Lax, 10 min),
    redirect to `facebook.com/dialog/oauth` with `client_id`, `config_id`, `redirect_uri`, `response_type=code`,
    `override_default_response_type=true`, `state`.
 2. `GET /api/creator/instagram/callback`: state must match; `oauth/access_token` (Graph v27.0, Meta app id + secret,
-   server only) → token; `/me?fields=id,client_business_id`; `/me/assigned_instagram_accounts`; profile
+   server only) → token; `/me?fields=id,client_business_id` (with the system-user token `/me` returns **no `id`**, seen
+   live 2026-12-04, so the user id comes from `debug_token` with the app token → `app_user_id`);
+   `/me/assigned_instagram_accounts`; profile
    (`/<ig id>?fields=id,username,name,profile_picture_url,followers_count,media_count`, host graph.facebook.com);
    `follower_demographics` (age, gender, city, country; last 30 days; only from 100 followers). Every call sends
    `appsecret_proof`. Token stored **AES-256-GCM encrypted** (`CREATOR_TOKEN_KEY`). Session: HMAC-signed
@@ -244,6 +252,8 @@ Save → back to Kindred. About 5 clicks.
 6. Meta callbacks `data-deletion` and `deauthorize` (POST from Meta's servers, exempt from the same-origin check in
    `proxy.ts`): `signed_request` verified (HMAC-SHA256 of the encoded payload with the app secret); deletion removes the
    account and answers `{url, confirmation_code}` (status page `/creator/deletion?code=`); deauthorize drops the token.
+   Meta does not document which id a Unified-login callback's `user_id` is, so both match `app_user_id` **or** `ig_id`;
+   a `user_id` that is not digits is ignored (it goes into a database filter).
 
 **Tables (migration 009):** `creator_accounts`, `creator_insights`, `creator_deletions` (RLS on, no policies,
 service role only). **Settings:** `python3 web/db/meta_secrets.py` run by the owner in their own terminal (App Secret
@@ -251,9 +261,9 @@ typed hidden; writes `META_*`, `CREATOR_SESSION_SECRET`, `CREATOR_TOKEN_KEY`, op
 `.env.local` and Vercel production). Legal pages `/privacy`, `/terms`, `/data-deletion`. CSP allows Instagram's CDN
 images (`*.cdninstagram.com`, `*.fbcdn.net`).
 
-**Tests:** `web/db/creator_test.py` (41 checks without Meta: login URL and state cookie, wrong state, cancel, session
+**Tests:** `web/db/creator_test.py` (44 checks without Meta: login URL and state cookie, wrong state, cancel, session
 forging, settings validation, cross-site 403, brand-side badge/contact/audience/pause, signed callbacks with good and
-bad signatures, own delete). Run on a dev server started with throwaway `META_*`/`CREATOR_*` values; see the file.
+bad signatures, callbacks by Instagram account id and with a non-digit id, own delete). Run on a dev server started with throwaway `META_*`/`CREATOR_*` values; see the file.
 The real Meta round trip is checked by hand with an Instagram Tester.
 
 ## Known matching limits (stress test of 20 brands, 2026-11-27)

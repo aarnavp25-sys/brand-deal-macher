@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { MetaError, exchangeCode, instagramProfile, sharedInstagramAccounts, whoAmI } from "@/lib/creator/meta";
+import { MetaError, exchangeCode, instagramProfile, sharedInstagramAccounts, tokenUserId, whoAmI } from "@/lib/creator/meta";
 import { saveLogin, syncFromInstagram } from "@/lib/creator/accounts";
 import { CREATOR_COOKIE, STATE_COOKIE, creatorConfigured, makeCreatorSession, sameState } from "@/lib/creator/secure";
 
@@ -31,7 +31,9 @@ export async function GET(req: NextRequest) {
     const accounts = await sharedInstagramAccounts(token);
     if (!accounts.length) return back("no_account");
     const profile = await instagramProfile(accounts[0].id, token);
-    const id = await saveLogin({ profile, token, businessId: me.client_business_id, appUserId: me.id });
+    // Meta's deletion/deauthorize callbacks name the person by user id; /me gives none for a system-user token.
+    const appUserId = me.id ?? (await tokenUserId(token).catch(() => undefined));
+    const id = await saveLogin({ profile, token, businessId: me.client_business_id, appUserId });
     try {
       await syncFromInstagram(id, token);
     } catch (e) {

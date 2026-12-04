@@ -104,7 +104,7 @@ def main():
         check("settings without a session -> 401", s == 401, s)
 
         print("== Dashboard and settings (forged session with the test secret)")
-        acc = new_account(FAKE, "test-ig-1", "test-app-user-1")
+        acc = new_account(FAKE, "test-ig-1", "990000000000001")
         c = E.Client()
         ck = {"Cookie": f"__Host-kindred_creator={session(acc)}"}
         s, h, t = c.req("GET", "/creator", origin=None, headers=ck)
@@ -146,7 +146,7 @@ def main():
         real_user = names[0]
         s, h, t = brand.req("GET", f"/results/{search_id}", origin=None)
         check("creator shown before any account exists", real_user in t)
-        acc2 = new_account(real_user, "test-ig-2", "test-app-user-2")
+        acc2 = new_account(real_user, "test-ig-2", "990000000000002")
         db(f"/rest/v1/creator_accounts?id=eq.{acc2}", "PATCH", {"contact_email": "real@example.com", "show_audience": True})
         db("/rest/v1/creator_insights", "POST", {"account_id": acc2, "followers": 20000,
                                                   "audience": {"gender": [["F", 70], ["M", 30]], "age": [["18-24", 60], ["25-34", 40]], "city": [["Pune", 5]]}})
@@ -166,14 +166,14 @@ def main():
 
         print("== Meta callbacks (signed_request)")
         anon2 = E.Client()
-        s, h, t = anon2.req("POST", "/api/creator/instagram/deauthorize", raw=urllib.parse.urlencode({"signed_request": signed_request("test-app-user-1", "wrong")}).encode(),
+        s, h, t = anon2.req("POST", "/api/creator/instagram/deauthorize", raw=urllib.parse.urlencode({"signed_request": signed_request("990000000000001", "wrong")}).encode(),
                             origin=None, headers={"Content-Type": "application/x-www-form-urlencoded"})
         check("deauthorize with a bad signature -> 400 (not 403)", s == 400, s)
-        s, h, t = anon2.req("POST", "/api/creator/instagram/deauthorize", raw=urllib.parse.urlencode({"signed_request": signed_request("test-app-user-1")}).encode(),
+        s, h, t = anon2.req("POST", "/api/creator/instagram/deauthorize", raw=urllib.parse.urlencode({"signed_request": signed_request("990000000000001")}).encode(),
                             origin=None, headers={"Content-Type": "application/x-www-form-urlencoded"})
         s2, rows = db(f"/rest/v1/creator_accounts?select=status,token_enc&id=eq.{acc}")
         check("deauthorize -> disconnected, token dropped", s == 200 and rows[0]["status"] == "disconnected" and rows[0]["token_enc"] is None, (s, rows))
-        s, h, t = anon2.req("POST", "/api/creator/instagram/data-deletion", raw=urllib.parse.urlencode({"signed_request": signed_request("test-app-user-1")}).encode(),
+        s, h, t = anon2.req("POST", "/api/creator/instagram/data-deletion", raw=urllib.parse.urlencode({"signed_request": signed_request("990000000000001")}).encode(),
                             origin=None, headers={"Content-Type": "application/x-www-form-urlencoded"})
         j = json.loads(t) if s == 200 else {}
         check("data deletion -> {url, confirmation_code}", s == 200 and j.get("confirmation_code") and "/creator/deletion?code=" in j.get("url", ""), (s, t[:120]))
@@ -183,8 +183,23 @@ def main():
             s, h, t = anon2.req("GET", f"/creator/deletion?code={j['confirmation_code']}", origin=None)
             check("deletion status page says done", s == 200 and "done" in t, s)
 
+        # Meta does not say which id a Unified-login callback carries: the Instagram account id must work too, and a
+        # user_id that is not digits must never reach the database filter.
+        acc4 = new_account(FAKE, "990000000000077", "990000000000078")
+        form = lambda uid: urllib.parse.urlencode({"signed_request": signed_request(uid)}).encode()
+        hdr = {"Content-Type": "application/x-www-form-urlencoded"}
+        s, h, t = anon2.req("POST", "/api/creator/instagram/deauthorize", raw=form("1,ig_id.neq.0"), origin=None, headers=hdr)
+        s2, rows = db(f"/rest/v1/creator_accounts?select=status&id=eq.{acc4}")
+        check("deauthorize with a non-digit user_id changes nothing", rows and rows[0]["status"] == "active", (s, rows))
+        s, h, t = anon2.req("POST", "/api/creator/instagram/deauthorize", raw=form("990000000000077"), origin=None, headers=hdr)
+        s2, rows = db(f"/rest/v1/creator_accounts?select=status,token_enc&id=eq.{acc4}")
+        check("deauthorize by Instagram account id -> disconnected", s == 200 and rows and rows[0]["status"] == "disconnected", (s, rows))
+        s, h, t = anon2.req("POST", "/api/creator/instagram/data-deletion", raw=form("990000000000077"), origin=None, headers=hdr)
+        s2, rows = db(f"/rest/v1/creator_accounts?select=id&id=eq.{acc4}")
+        check("data deletion by Instagram account id removed the account", s == 200 and rows == [], (s, rows))
+
         print("== Creator's own Delete my data")
-        acc3 = new_account(FAKE, "test-ig-3", "test-app-user-3")
+        acc3 = new_account(FAKE, "test-ig-3", "990000000000003")
         c3 = E.Client()
         s, j = c3.json("POST", "/api/creator/delete", headers={"Cookie": f"__Host-kindred_creator={session(acc3)}"})
         check("delete -> 200 with a code", s == 200 and j.get("code"), (s, j))
