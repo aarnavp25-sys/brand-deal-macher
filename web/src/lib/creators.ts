@@ -162,13 +162,15 @@ export async function listSubmissions(userId: string): Promise<Submission[]> {
 export async function heldUsernames(): Promise<Set<string>> {
   const { data, error } = await admin()
     .from("creator_submissions")
-    .select("username,status")
+    .select("username,status,reason")
     .in("status", ["review", "rejected", "listed", "already_listed"])
     .limit(20000);
   if (error) throw new Error(`submissions: ${error.message}`);
   const held = new Set<string>();
   const ok = new Set<string>();
-  for (const r of (data ?? []) as { username: string; status: SubmissionStatus }[]) {
+  for (const r of (data ?? []) as { username: string; status: SubmissionStatus; reason: string | null }[]) {
+    // The worker gave up for a technical reason (lanes down, blocked): that says nothing about the creator.
+    if (r.status === "rejected" && r.reason?.startsWith("We couldn't check this account right now")) continue;
     if (r.status === "listed" || r.status === "already_listed") ok.add(r.username);
     else held.add(r.username);
   }

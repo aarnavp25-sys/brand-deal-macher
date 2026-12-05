@@ -190,7 +190,7 @@ def group_call(user, bio, group, k, cap):
                     {"type": "video_url", "video_url": {"url": "data:video/mp4;base64," +
                                                         base64.b64encode(open(path, "rb").read()).decode()}}]
     content.append({"type": "text", "text": f"Now write one note for each of {', '.join(ids)}."})
-    body = G.body(C.GROUP_PROMPT, content, C.GROUP_SCHEMA, "reel_notes", "flex")
+    body = G.body(C.GROUP_PROMPT, content, C.GROUP_SCHEMA, "reel_notes", P.TIER)
     body["messages"][0] = P.system_msg(C.GROUP_PROMPT)
     body["max_tokens"] = 600 * len(group) + 2000
     body["usage"] = {"include": True}
@@ -212,7 +212,7 @@ def single_call(user, bio, item, k, cap):
     content = [{"type": "text", "text": details(user, rid, r, bio, sent, True)},
                {"type": "video_url", "video_url": {"url": "data:video/mp4;base64," +
                                                    base64.b64encode(open(path, "rb").read()).decode()}}]
-    body = G.body(G.REEL_PROMPT, content, G.REEL_SCHEMA, "reel_note", "flex")
+    body = G.body(G.REEL_PROMPT, content, G.REEL_SCHEMA, "reel_note", P.TIER)
     body["messages"][0] = P.system_msg(G.REEL_PROMPT)
     body["usage"] = {"include": True}
     resp, secs, err, cost = P.call(body, k, cap)
@@ -368,9 +368,12 @@ def main():
     g.add_argument("--flatten", action="store_true", help="fill the flat columns from the stored json")
     ap.add_argument("--max-usd", type=float)
     ap.add_argument("--workers", type=int, default=CREATOR_WORKERS)
+    ap.add_argument("--tier", choices=["flex", "standard"], default="flex",
+                    help="flex = half price, slower (bulk runs); standard = faster (Check any creator)")
     ap.add_argument("--redo", action="store_true", help="also redo creators already finished with this prompt")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args()
+    P.TIER = a.tier
     store = Store()
     if a.migrate:
         store.sql(SQL)

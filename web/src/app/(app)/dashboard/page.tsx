@@ -4,6 +4,7 @@ import { currentBrand } from "@/lib/auth";
 import { listSearches } from "@/lib/searches";
 import { dateShort } from "@/lib/format";
 import { DeleteSearch } from "@/components/DeleteSearch";
+import { CheckBox } from "@/components/check/CheckBox";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -46,6 +47,16 @@ export default async function Dashboard() {
         <Link href="/find" className="btn btn-accent h-12 shrink-0 px-7 text-base">
           Find creators
         </Link>
+      </section>
+
+      <section className="card mt-4 p-6 md:p-7">
+        <h2 className="display text-xl font-bold md:text-2xl">Check any creator</h2>
+        <p className="mt-1 max-w-[60ch] leading-relaxed text-muted">
+          Type an Instagram handle: audience health, every number, what they post and their past collabs.
+        </p>
+        <div className="mt-4">
+          <CheckBox />
+        </div>
       </section>
 
       <section className="card mt-4 flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between md:p-7">

@@ -16,7 +16,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/dashboard" className="hidden rounded-full px-3 py-2 hover:bg-white/10 sm:inline-flex">
               Dashboard
             </Link>
-            <Link href="/add-creator" className="hidden rounded-full px-3 py-2 hover:bg-white/10 sm:inline-flex">
+            <Link href="/check" className="hidden rounded-full px-3 py-2 hover:bg-white/10 sm:inline-flex">
+              Check a creator
+            </Link>
+            <Link href="/add-creator" className="hidden rounded-full px-3 py-2 hover:bg-white/10 md:inline-flex">
               Add a creator
             </Link>
             <Link href="/find" className="btn btn-accent h-9 px-4 text-sm">

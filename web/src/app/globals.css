@@ -249,3 +249,16 @@ body {
 .range2 input[type="range"]:focus-visible { outline: none; }
 .range2 input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 3px; }
 .range2 input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* "Check any creator": the "…" after the step that is running (static dots when motion is reduced). */
+.check-dots::after { content: "…"; }
+@keyframes check-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+@media (prefers-reduced-motion: no-preference) {
+  .check-dots::after { content: ""; animation: check-dots 1.2s steps(4, end) infinite; }
+}
+
+/* Comparison bar on the creator report: where the creator sits among creators of the same size. */
+.cmp-bar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-2); }
+.cmp-bar > span { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 999px; transform: translate(-50%, -50%);
+  background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
+.cmp-bar > i { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: var(--muted); opacity: 0.45; }

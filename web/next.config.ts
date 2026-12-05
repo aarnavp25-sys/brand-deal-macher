@@ -26,6 +26,8 @@ const pitchCsp = csp
   .replace("font-src 'self'", "font-src 'self' https://fonts.gstatic.com");
 
 const nextConfig: NextConfig = {
+  // A second local server (tests on :3100) needs its own build folder, or two dev servers rebuild each other in a loop.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   poweredByHeader: false,
   turbopack: {
     rules: {

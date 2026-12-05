@@ -182,10 +182,17 @@ rejected, `unclear` = `review` (checked by hand). The other AI rules are the sam
    handle already being checked for someone else rides along with that check, so it is never scraped twice.
 2. `worker/creator_worker.py` (Mac; the scraper's lanes live there) claims queued handles with
    `claim_creator_submissions(n)` (SKIP LOCKED), then:
-   - runs `scrape.py run --users … --min-followers 5000`. Accounts under 5K (`under_min`) or at 100K+ are never stored.
+   - stage 1 (since 2026-12-06): `scrape.py run --users … --min-followers 5000 --no-media` (profile + reels, no video
+     download; ~2 min a creator, because one creator's ~14 requests run on one lane with an 8 s gap). Accounts under
+     5K (`under_min`) or at 100K+ are never stored.
    - applies the cheap rules: not found, private, restricted, follower range, 45-day activity.
-   - runs `scrape.py metrics` and the video AI (`gemini_run.py --users … --redo`, cap $0.05 per creator, daily cap $1
-     by default).
+   - `scrape.py metrics --users …` (only these rows; ~12 s), then status `profiling` = numbers ready.
+   - stage 2: `scrape.py media --users …` downloads only the reels read in stage 1 (cached raw, no second scrape) plus
+     the profile picture, then the video AI (`gemini_run.py --users … --redo --tier standard --workers n`, ~30 s with
+     the standard tier instead of 2–3 min on flex; cap $0.05 per creator, daily cap as given).
+   - If the scraper returns nothing for any handle (no working lane, e.g. Docker Desktop off), the handles go back to
+     the queue without using a try and the worker retries every 60 s. Test handles (`kindred_e2e_*`, `kindredtest*`)
+     are turned down without scraping. The worker polls every 3 s (`watch --every 3`) and takes 10 handles a batch.
    - applies the AI rules, uploads the profile photo, and writes the status, a reason in plain words, the facts and
      the AI cost.
    Only scrape results written after the batch started count: an old row must not decide anything. Blocked or
@@ -198,6 +205,47 @@ rejected, `unclear` = `review` (checked by hand). The other AI rules are the sam
 
 **Privacy.** Users see only their own added handles (RLS + API filter). The public key can't read the table. Worker
 logs hold real handles and stay in the gitignored `worker/state/`.
+
+## Check any creator (since 2026-12-06)
+
+User, 2026-12-06: "agar koi bhii aaye aur creator ka user name daale toh usse uske engagment aur saari cheeze dikh jaaye
+past collab aur sab aur sath mai usko fake followers aur woh sab bhii dikhe". A signed-in brand types any handle (or
+profile link) on `/check` (header link "Check a creator", dashboard card) and gets a report on `/check/<handle>`.
+
+**Flow (`lib/check.ts`, `api/check`, `components/check/*`):** `POST /api/check {handle, refresh?}` → `startCheck()`.
+A creator Kindred has (`creator_metrics` row) is `ready` at once and queues nothing. A new handle is queued as a normal
+`creator_submissions` row with `source = 'lookup'` (migration 010), so the same Mac worker does it in two stages; the
+page polls `GET /api/check/<handle>` (`checkState()`: `ready` / `working` + stage / `unavailable` + reason / `new`)
+every 3 s and refreshes the server-rendered report when a stage changes: numbers in ~2.5 min, AI part ~1 min later
+(measured 2026-12-06: whole pipeline ~4 min with a cold lane check, ~3–3.5 min normally). "Refresh numbers" queues a
+known creator again. Never-stored accounts (not found, private, restricted, under 5K, over 100K, not a creator) and
+creators who deleted their data on Kindred are `unavailable` with the reason. Scraping never runs inside the request.
+
+**Report (`creatorReport()`):** profile (photo, bio, followers/following/posts, Kindred-verified and blue tick, "Data as
+of"); numbers from the last 12 reels (typical views, reach, engagement = likes+comments per view, comments per 1,000
+views, reels a week, last reel, best reel, likes hidden); a comparison with creators of the same size on Kindred
+(groups 5K–25K, 25K–50K, 50K–100K; 5–10K alone has only 12 creators); what they post (video AI: summary, category,
+niche, languages, formats, topics, estimated audience); past collabs (brands seen in reels from the AI's
+`collab_brands`, joint posts from `collab_share`, reels whose AI note has `sponsored_signs`; texts with 6+ digits are
+never shown, so phone numbers seen in videos stay out); Instagram audience only when the creator allowed it; top 3
+reels by views. Captions are never read.
+
+**Audience health instead of "% fake followers".** Kindred never opens follower lists (that needs logged-in scraping,
+refused in S-021), so no fake percentage is ever shown. Signals, each with its reason, against the same-size group:
+reach below the 15th percentile = watch (below 35th = note); engagement below the 15th = watch, above the 97th = note
+(possible engagement groups); comments below the 10th with engagement at/above median = watch ("likes but almost no
+comments"); best reel > 50× typical = note; likes hidden on most reels = note; no reel in 45 days = note; Kindred
+verified = good. Label: no watch = Healthy, one = Mixed, two or more = Watch out; under 4 reels = Not enough data.
+Planned, not built: commenter check (sample commenters' public profiles; needs a test that the scraper reads
+commenters logged out) and follower-spike history (needs weekly snapshots).
+
+**Brand search safety:** `heldUsernames()` ignores rows the worker turned down for a technical reason ("We couldn't
+check this account right now"), so a failed check never hides a listed creator.
+
+**Tests:** `web/db/check_test.py` (16 checks: signed-out 401/redirect, invalid handle, known creator ready without a
+queue row, report sections, no guessed fake %, new handle queued once as `lookup`, failed check, deleted creator).
+A second local server must use its own build folder (`NEXT_DIST_DIR=.next-test`, `next.config.ts`), or two dev
+servers on one `.next` rebuild each other in an endless reload loop (seen 2026-12-06 with the old :3000 server).
 
 ## Creator login with Instagram (since 2026-12-04)
 

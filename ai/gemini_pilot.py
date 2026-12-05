@@ -36,6 +36,10 @@ class CapReached(Exception):
     pass
 
 
+
+# OpenRouter service tier for the creator step: "flex" (half price, slower) or "standard" (gemini_run.py --tier).
+TIER = "flex"
+
 def system_msg(text):
     # cache_control asks the provider to cache the long, identical instructions (checked via cached_tokens)
     return {"role": "system", "content": [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]}
@@ -105,7 +109,7 @@ def creator_job(user, profile, recs, counts, k, cap, out, tag=""):
                     "Reel notes (R1 = newest), written by the reel analyst:\n" + json.dumps(notes, ensure_ascii=False)
                     + "\n\nCounts computed by our code from those notes:\n" + json.dumps(counts, ensure_ascii=False)
                     + "\n\nNow fill the profile."})
-    body = G.body(G.CREATOR_PROMPT, content, G.CREATOR_SCHEMA, "creator_profile", "flex")
+    body = G.body(G.CREATOR_PROMPT, content, G.CREATOR_SCHEMA, "creator_profile", TIER)
     body["usage"] = {"include": True}
     resp, secs, err, cost = call(body, k, cap)
     creator, perr = (parse(resp) if not err else (None, err))

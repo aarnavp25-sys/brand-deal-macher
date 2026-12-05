@@ -1,18 +1,22 @@
 """Worker for "Add a creator" (website /add-creator, table public.creator_submissions). Runs on the Mac, because the
 scraper's lanes (WARP Docker + hostel) live there.
 
-For each queued handle:
-  1. scrape it with the normal scraper, with a 5K follower floor (accounts under 5K or at 100K+ are never stored)
-  2. check the cheap rules first: found, public, 5K-100K, a reel in the last 45 days
-  3. recompute metrics, then run the video AI (Gemini, ~$0.013 a creator) with a spend cap
+Rows come from "Add a creator" (source brand), creator sign-in (creator_login) and "Check any creator" (lookup).
+For each queued handle, in two stages so the numbers show up early (user, 2026-12-06: speed up "Check any creator"):
+  1. stage 1, numbers: scrape profile + reels WITHOUT downloading videos, 5K follower floor (accounts under 5K or at
+     100K+ are never stored)
+  2. check the cheap rules: found, public, 5K-100K, a reel in the last 45 days
+     recompute metrics for these handles only, status 'profiling' = numbers ready (the /check page shows them)
+  3. stage 2: download the reels, then run the video AI (Gemini, standard tier for speed, several creators at once)
+     with a spend cap
   4. apply the listing rules: real creator account, India-based (in_india = yes), not weak, brand-safe
      in_india = unclear goes to 'review' (Kindred Board); review/rejected creators stay out of brand searches
   5. upload the profile photo for the website, write status + reason + AI cost
 
 Usage (from the repo root):
   python3 worker/creator_worker.py status                 queue and today's AI spend
-  python3 worker/creator_worker.py once  [--batch 5]      process what is queued now, then stop
-  python3 worker/creator_worker.py watch [--every 60]     keep checking the queue
+  python3 worker/creator_worker.py once  [--batch 10]     process what is queued now, then stop
+  python3 worker/creator_worker.py watch [--every 3]      keep checking the queue (3 s: a /check lookup starts at once)
   options: --max-usd-day 1.0 (daily AI cap, default 1)   --no-ai (test: stop before the paid AI step)
            --lanes warp1,warp2 (scraper lanes; default all, which also switches the Mac WARP app to proxy mode)
 Logs go to worker/state/ (gitignored: real handles must not reach the public repo). Python 3 stdlib only.
@@ -211,11 +215,41 @@ def back_to_queue_or_fail(users, why):
             log(f"@{u}: back in the queue ({why})")
 
 
+def scrape(users, lanes):
+    """Stage 1: profile + reels, no video download (one creator's ~14 requests take ~2 min on one lane)."""
+    cmd = [PY, "scrape.py", "run", "--users", ",".join(users), "--min-followers", str(MIN_FOLLOWERS), "--no-media", "--yes"]
+    return run(cmd + (["--lanes", lanes] if lanes else []), SCRAPER, 3600)
+
+
+def media(users, lanes):
+    """Stage 2: only downloads the reels read in stage 1 (+ profile picture and covers); no second scrape."""
+    cmd = [PY, "scrape.py", "media", "--users", ",".join(users), "--yes"]
+    return run(cmd + (["--lanes", lanes] if lanes else []), SCRAPER, 1800)
+
+
+def lanes_down(users):
+    """Nothing came back for any handle (no working lane, Docker off): put them back without using up a try."""
+    rows = rest("GET", f"creator_submissions?select=id,attempts&username={in_list(users)}&status=eq.scraping") or []
+    for r in rows:
+        rest("PATCH", f"creator_submissions?id=eq.{r['id']}",
+             {"status": "queued", "attempts": max(0, (r["attempts"] or 1) - 1),
+              "updated_at": dt.datetime.now(dt.timezone.utc).isoformat()}, prefer="return=minimal")
+
+
+TEST_PREFIXES = ("kindred_e2e_", "kindredtest")   # handles the website's tests queue; never sent to Instagram
+
+
 def process(users, max_usd_day, no_ai, lanes=None):
+    """Returns "lanes_down" when the scraper got nothing for any handle, so the caller waits before trying again."""
+    tests = [u for u in users if u.startswith(TEST_PREFIXES)]
+    if tests:
+        set_status(tests, "rejected", "Test handle, not checked.", final=True)
+        users = [u for u in users if u not in tests]
+        if not users:
+            return None
     log(f"batch: {', '.join('@' + u for u in users)}")
     t0 = dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=5)
-    cmd = [PY, "scrape.py", "run", "--users", ",".join(users), "--min-followers", str(MIN_FOLLOWERS), "--yes"]
-    code = run(cmd + (["--lanes", lanes] if lanes else []), SCRAPER, 3600)
+    code = scrape(users, lanes)   # stage 1: numbers only, no video download
     if code != 0:
         back_to_queue_or_fail(users, f"scraper exit {code}")
         return
@@ -223,6 +257,9 @@ def process(users, max_usd_day, no_ai, lanes=None):
     sts = {r["username"]: r for r in rest("GET", f"scrape_status?select=username,status,reason,finished_at"
                                                  f"&username={in_list(users)}") or []
            if r.get("finished_at") and dt.datetime.fromisoformat(r["finished_at"]) >= t0}
+    if not sts:
+        lanes_down(users)
+        return "lanes_down"
     profs = {r["username"]: r for r in rest("GET", f"scrape_profiles?select=username,followers,activity&username={in_list(users)}") or []}
 
     for_ai = []
@@ -238,7 +275,8 @@ def process(users, max_usd_day, no_ai, lanes=None):
     if not for_ai:
         return
 
-    run([PY, "scrape.py", "metrics"], SCRAPER, 900)
+    run([PY, "scrape.py", "metrics", "--users", ",".join(for_ai)], SCRAPER, 900)
+    set_status(for_ai, "profiling", from_status=("scraping",))   # numbers ready: /check shows them from here on
     if no_ai:
         set_status(for_ai, "queued")
         log(f"--no-ai: passed the scrape rules, AI not run, back in the queue: {', '.join(for_ai)}")
@@ -252,9 +290,13 @@ def process(users, max_usd_day, no_ai, lanes=None):
     wait = for_ai[len(take):]
     if wait:
         set_status(wait, "queued")
-    set_status(take, "profiling", from_status=("scraping",))
     cap = round(min(room, AI_PER_CREATOR * len(take)), 4)
-    run([PY, "-u", "ai/gemini_run.py", "--users", ",".join(take), "--redo", "--max-usd", str(cap), "--yes"], BDM, 3600)
+    code = media(take, lanes)     # stage 2: the reels themselves, for the video AI
+    if code != 0:
+        back_to_queue_or_fail(take, f"scraper (media) exit {code}")
+        return
+    run([PY, "-u", "ai/gemini_run.py", "--users", ",".join(take), "--redo", "--max-usd", str(cap),
+         "--workers", str(min(len(take), 6)), "--tier", "standard", "--yes"], BDM, 3600)
 
     ov = {r["username"]: r for r in rest("GET", "creator_overview?select=username,ai_status,ai_cost,account_type,"
                                                 "in_india,quality,flags,category&username=" + in_list(take)) or []}
@@ -275,14 +317,22 @@ def claim(n):
     return rest("POST", "rpc/claim_creator_submissions", {"n": n}) or []
 
 
+_was_empty = False   # "queue empty" is logged once per quiet spell, not every 3 s
+
+
 def once(a):
+    global _was_empty
     requeue_stale()
     while True:
         users = claim(a.batch)
         if not users:
-            log("queue empty")
+            if not _was_empty:
+                log("queue empty")
+            _was_empty = True
             return
-        process(users, a.max_usd_day, a.no_ai, a.lanes)
+        _was_empty = False
+        if process(users, a.max_usd_day, a.no_ai, a.lanes) == "lanes_down":
+            return "lanes_down"
         if a.no_ai:
             return   # test mode: one batch only, so re-queued handles are not picked up again
 
@@ -301,8 +351,8 @@ def status(_a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["status", "once", "watch"])
-    ap.add_argument("--batch", type=int, default=5)
-    ap.add_argument("--every", type=int, default=60)
+    ap.add_argument("--batch", type=int, default=10)
+    ap.add_argument("--every", type=int, default=3)
     ap.add_argument("--max-usd-day", type=float, default=1.0)
     ap.add_argument("--no-ai", action="store_true")
     ap.add_argument("--lanes", help="scraper lanes to use, e.g. warp1,warp2 (default: all in lanes.json)")
@@ -314,12 +364,20 @@ def main():
     if a.cmd == "once":
         return once(a)
     log(f"watching the queue every {a.every}s (daily AI cap ${a.max_usd_day})")
+    down = False
     while True:
+        wait = a.every
         try:
-            once(a)
+            if once(a) == "lanes_down":
+                if not down:
+                    log("no working scraper lane (is Docker Desktop running?); handles stay queued, retrying every 60s")
+                down, wait = True, max(a.every, 60)
+            elif down:
+                log("lanes are back")
+                down = False
         except (urllib.error.URLError, OSError) as e:
             log(f"network problem: {e}; trying again next round")
-        time.sleep(a.every)
+        time.sleep(wait)
 
 
 if __name__ == "__main__":

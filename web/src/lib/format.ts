@@ -13,5 +13,6 @@ export function percent(x: number | null | undefined): string {
 }
 
 export function dateShort(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  // India time: the server runs in UTC, so late-evening dates would otherwise show a day early.
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 }
