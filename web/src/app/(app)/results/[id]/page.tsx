@@ -30,6 +30,7 @@ async function withCreatorAccounts(r: ResultsData): Promise<ResultsData> {
       ...c,
       verified: true,
       ig_audience: x.audience,
+      ...(x.barter ? { open_to_barter: true } : {}),
       ...(x.contact ? { contact: { email: x.contact.email, whatsapp: x.contact.whatsapp }, contact_from_creator: true } : {}),
     };
   };

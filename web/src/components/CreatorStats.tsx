@@ -23,6 +23,11 @@ export function CreatorStats({ c }: { c: Creator }) {
       {c.verified && (
         <p className="mt-4 text-sm font-semibold text-ok" title="This creator signed in to Kindred with their own Instagram account">
           ✓ Verified with Instagram
+          {c.open_to_barter && (
+            <span className="ml-2 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text" title="The creator said they take free products in exchange for content">
+              Open to barter
+            </span>
+          )}
         </p>
       )}
       <dl className="mt-5 grid grid-cols-3 gap-x-3 gap-y-4 border-t border-line pt-4 sm:grid-cols-5">

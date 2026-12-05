@@ -300,7 +300,7 @@ phone-browser tips; Copy link).
 4. A creator not in the database is queued through **Add a creator** (`creator_submissions.submitted_by` null,
    `source = 'creator_login'`), same listing rules. Needs the Mac worker and Docker WARP lanes running.
 5. Brand results (`results/[id]/page.tsx`, applied at render so old searches get it too): "✓ Verified with
-   Instagram", the creator's own contact ("Contact (from the creator)") instead of the bio contact, "Audience (from
+   Instagram", "Open to barter" when the creator ticked it (since 2026-12-06, see below), the creator's own contact ("Contact (from the creator)") instead of the bio contact, "Audience (from
    Instagram)" only with consent; paused creators and creators who deleted their data are left out. Ranking unchanged.
 6. Meta callbacks `data-deletion` and `deauthorize` (POST from Meta's servers, exempt from the same-origin check in
    `proxy.ts`): `signed_request` verified (HMAC-SHA256 of the encoded payload with the app secret); deletion removes the
@@ -308,13 +308,19 @@ phone-browser tips; Copy link).
    Meta does not document which id a Unified-login callback's `user_id` is, so both match `app_user_id` **or** `ig_id`;
    a `user_id` that is not digits is ignored (it goes into a database filter).
 
+**Open to barter (since 2026-12-06, migration 011):** user: "created dashboard mein open to bahar hai, add kar do". A
+dashboard checkbox ("I'm open to barter collabs: free products in exchange for content"), column
+`creator_accounts.open_to_barter`, **off by default**. Brands see an "Open to barter" badge on result cards and on the
+`/check` report only when it is on (and the creator isn't paused). No price or budget is stored (budget features stay
+refused); display only, ranking unchanged. Listed on /privacy.
+
 **Tables (migration 009):** `creator_accounts`, `creator_insights`, `creator_deletions` (RLS on, no policies,
 service role only). **Settings:** `python3 web/db/meta_secrets.py` run by the owner in their own terminal (App Secret
 typed hidden; writes `META_*`, `CREATOR_SESSION_SECRET`, `CREATOR_TOKEN_KEY`, optional `PUBLIC_CONTACT_EMAIL` to
 `.env.local` and Vercel production). Legal pages `/privacy`, `/terms`, `/data-deletion`. CSP allows Instagram's CDN
 images (`*.cdninstagram.com`, `*.fbcdn.net`).
 
-**Tests:** `web/db/creator_test.py` (46 checks without Meta: login URL and state cookie, wrong state, cancel, session
+**Tests:** `web/db/creator_test.py` (50 checks without Meta: login URL and state cookie, wrong state, cancel, session
 forging, settings validation, cross-site 403, brand-side badge/contact/audience/pause, signed callbacks with good and
 bad signatures, callbacks by Instagram account id and with a non-digit id, own delete). Run on a dev server started with throwaway `META_*`/`CREATOR_*` values; see the file.
 The real Meta round trip is checked by hand with an Instagram Tester.

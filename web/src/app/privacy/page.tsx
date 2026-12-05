@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           name, profile photo, follower and post counts, and audience insights (age, gender, cities, countries). We
           store the access token encrypted and use it only to read these.
         </li>
-        <li>What you choose on your dashboard: contact email, WhatsApp number, offer and audience consents, preferences.</li>
+        <li>What you choose on your dashboard: contact email, WhatsApp number, offer and audience consents, whether you are open to barter collabs, preferences.</li>
       </ul>
       <h2>What brands see</h2>
       <p>

@@ -48,6 +48,8 @@ export type Creator = {
   verified?: boolean;
   /** the creator's own contact from their Kindred dashboard (replaces the bio contact when set) */
   contact_from_creator?: boolean;
+  /** set on the results page: the signed-in creator takes barter (gifted product) collabs */
+  open_to_barter?: boolean;
   /** Instagram audience, only when the creator allowed brands to see it */
   ig_audience?: Audience;
 };

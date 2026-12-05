@@ -21,6 +21,7 @@ export type CreatorAccount = {
   status: "active" | "disconnected";
   show_audience: boolean;
   offers_opt_in: boolean;
+  open_to_barter: boolean;
   contact_email: string | null;
   contact_whatsapp: string | null;
   prefs: { content?: string[]; languages?: string[] };
@@ -30,7 +31,7 @@ export type CreatorAccount = {
 };
 
 const COLS =
-  "id,ig_id,username,name,profile_picture_url,followers,media_count,status,show_audience,offers_opt_in,contact_email,contact_whatsapp,prefs,paused,last_sync_at,connected_at";
+  "id,ig_id,username,name,profile_picture_url,followers,media_count,status,show_audience,offers_opt_in,open_to_barter,contact_email,contact_whatsapp,prefs,paused,last_sync_at,connected_at";
 
 const now = () => new Date().toISOString();
 
@@ -197,6 +198,7 @@ export type Settings = {
   contact_email?: string;
   contact_whatsapp?: string;
   offers_opt_in?: boolean;
+  open_to_barter?: boolean;
   show_audience?: boolean;
   paused?: boolean;
   content?: string[];
@@ -217,6 +219,7 @@ export async function saveSettings(id: string, s: Settings): Promise<void> {
     patch.contact_whatsapp = digits ? `+91${digits}` : null;
   }
   if (typeof s.show_audience === "boolean") patch.show_audience = s.show_audience;
+  if (typeof s.open_to_barter === "boolean") patch.open_to_barter = s.open_to_barter;
   if (typeof s.paused === "boolean") patch.paused = s.paused;
   if (typeof s.offers_opt_in === "boolean") {
     patch.offers_opt_in = s.offers_opt_in;
@@ -285,6 +288,7 @@ export async function deletionStatus(c: string): Promise<{ done: boolean; at: st
 
 export type CreatorExtra = {
   verified: true;
+  barter?: boolean;
   audience?: Audience;
   contact?: { email?: string; whatsapp?: string };
 };
@@ -297,7 +301,7 @@ export async function brandView(usernames: string[]): Promise<{ extras: Record<s
   if (!usernames.length) return { extras, hidden };
   const db = admin();
   const [{ data: accs }, { data: dels }] = await Promise.all([
-    db.from("creator_accounts").select("id,username,show_audience,contact_email,contact_whatsapp,paused,status").in("username", usernames),
+    db.from("creator_accounts").select("id,username,show_audience,open_to_barter,contact_email,contact_whatsapp,paused,status").in("username", usernames),
     db.from("creator_deletions").select("username").eq("source", "creator").in("username", usernames),
   ]);
   for (const d of dels ?? []) if (d.username) hidden.add(d.username as string);
@@ -307,7 +311,7 @@ export async function brandView(usernames: string[]): Promise<{ extras: Record<s
       hidden.add(u);
       continue;
     }
-    const x: CreatorExtra = { verified: true };
+    const x: CreatorExtra = { verified: true, ...(a.open_to_barter ? { barter: true } : {}) };
     if (a.contact_email || a.contact_whatsapp) {
       x.contact = {
         email: (a.contact_email as string) || undefined,

@@ -21,6 +21,9 @@ export function Report({ r, aiPending }: { r: R; aiPending: boolean }) {
               <h1 className="display text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-3xl md:text-4xl">@{r.username}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 {r.kindredVerified && <span className="font-semibold text-ok">✓ Verified with Instagram</span>}
+                {r.openToBarter && (
+                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-text">Open to barter</span>
+                )}
                 {r.instagramVerified && <span className="text-muted">Blue tick on Instagram</span>}
                 <a
                   href={`https://www.instagram.com/${r.username}/`}

@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       contact_email: str(b.contact_email),
       contact_whatsapp: str(b.contact_whatsapp),
       offers_opt_in: bool(b.offers_opt_in),
+      open_to_barter: bool(b.open_to_barter),
       show_audience: bool(b.show_audience),
       paused: bool(b.paused),
       content: list(b.content),

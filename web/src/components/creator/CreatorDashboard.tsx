@@ -6,6 +6,7 @@ type Form = {
   contact_email: string;
   contact_whatsapp: string;
   offers_opt_in: boolean;
+  open_to_barter: boolean;
   show_audience: boolean;
   paused: boolean;
   content: string[];
@@ -91,6 +92,12 @@ export function CreatorDashboard({
         <label className="mt-4 flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={f.offers_opt_in} onChange={(e) => setF({ ...f, offers_opt_in: e.target.checked })} />
           <span>Send me brand offers by email. You can turn this off any time.</span>
+        </label>
+        <label className="mt-3 flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={f.open_to_barter} onChange={(e) => setF({ ...f, open_to_barter: e.target.checked })} />
+          <span>
+            I&rsquo;m open to barter collabs: free products in exchange for content. Brands see &ldquo;Open to barter&rdquo; on your profile.
+          </span>
         </label>
         <label className="mt-3 flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={f.show_audience} onChange={(e) => setF({ ...f, show_audience: e.target.checked })} />

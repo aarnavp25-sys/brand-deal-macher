@@ -150,6 +150,7 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
           contact_email: acc.contact_email ?? "",
           contact_whatsapp: (acc.contact_whatsapp ?? "").replace(/^\+91/, ""),
           offers_opt_in: acc.offers_opt_in,
+          open_to_barter: acc.open_to_barter,
           show_audience: acc.show_audience,
           paused: acc.paused,
           content: acc.prefs.content ?? [],

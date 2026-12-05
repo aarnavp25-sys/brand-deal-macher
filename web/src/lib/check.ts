@@ -129,6 +129,7 @@ export type Report = {
   posts: Num;
   instagramVerified: boolean;
   kindredVerified: boolean;
+  openToBarter: boolean;
   scrapedAt: string | null;
   numbers: {
     medianViews: Num;
@@ -279,7 +280,7 @@ export async function creatorReport(username: string): Promise<Report | null> {
     db.from("scrape_reels").select("shortcode,reel_rank,taken_at,views,likes,comments").eq("username", username).not("reel_rank", "is", null).limit(60),
     db.from("reel_ai").select("shortcode,note").eq("username", username).limit(60),
     db.storage.from("creator-photos").createSignedUrl(`${username}.jpg`, 3600),
-    db.from("creator_accounts").select("id,show_audience,paused,profile_picture_url").eq("username", username).maybeSingle(),
+    db.from("creator_accounts").select("id,show_audience,open_to_barter,paused,profile_picture_url").eq("username", username).maybeSingle(),
   ]);
   if (p.error) throw new Error(p.error.message);
   if (!p.data || !m.data) return null;
@@ -328,7 +329,7 @@ export async function creatorReport(username: string): Promise<Report | null> {
   const reelsCount = numbers.reelsCount ?? ranked.length;
   const collabShare = num("collab_share");
 
-  const account = (acc.data as { id: string; show_audience: boolean; paused: boolean } | null) ?? null;
+  const account = (acc.data as { id: string; show_audience: boolean; open_to_barter: boolean; paused: boolean } | null) ?? null;
   const kindredVerified = Boolean(account && !account.paused);
   let audience: Audience | null = null;
   if (account?.show_audience && !account.paused) {
@@ -345,6 +346,7 @@ export async function creatorReport(username: string): Promise<Report | null> {
     posts: (prof.total_posts as number) ?? null,
     instagramVerified: Boolean(prof.is_verified),
     kindredVerified,
+    openToBarter: Boolean(kindredVerified && account?.open_to_barter),
     scrapedAt: (prof.scraped_at as string) ?? null,
     numbers,
     compare,
