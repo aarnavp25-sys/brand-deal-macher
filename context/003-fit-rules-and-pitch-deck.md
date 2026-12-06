@@ -210,3 +210,57 @@ Open:
 - Before deploy: user still has to (a) set in Meta App settings → Basic the Privacy URL `/privacy`, Terms URL `/terms`, Data deletion callback `/api/creator/instagram/data-deletion` (and the Deauthorize callback if the dashboard shows it), (b) start Docker Desktop (was at Docker's sign-in screen; told to press Skip). Then, on the user's word: scan, commit, push, deploy, check WARP lanes, and the user tests a live Instagram login with their tester account.
 - Uncommitted: all creator-login files, docs/website.md, this journal + INDEX; instagram-scraper README (since S-032).
 - Later: App Review + Business Verification (needs registered-business documents) to open login to all creators; weekly insights cron (only "Update from Instagram" exists); outreach phases; Meta login screens show "Meta Business Suite".
+
+---
+
+## S-034 · 2026-12-04 → 2026-12-07 · Creator login live + fixes (Meta user id, Facebook-side help); testers; competitor/feature/Meta-API/outreach research; "Check any creator" with a two-stage faster worker; Open to barter; messages to sir
+
+Asked:
+- "push aur deploy kar"; "sunn mai jab login with creator karta hu toh aisa aaraha hai" (Facebook-side portfolio screen); "incognito mai try kiya"; "agar kisi ka Facebook login rahega, to unke liye kya ho sakta hai"; "bana de".
+- "mere dost ke account se try kara" ("The app is not active"); "dost ko tester kaise add karu"; "accept wala ... aa hi nahi raha"; "site nhi khul raha hai" / "dost ke computer mein nahi khul raha".
+- Research: "Apne jaise jitne bhi hain, unmein kaun-kaun se features hain ... reverse engineer kar"; "public platform apna data dete hain ... apan kaise apne mein daal sakte hain"; "step by step kaise kar sakte hai".
+- Milestone videos: "milestone 1 video, milestone 2 aur milestone 3 ... teeno ki link ... script 2 minute".
+- Feature: "agar koi bhii aaye aur creator ka user name daale toh usse uske engagment aur saari cheeze dikh jaaye past collab ... fake followers"; "HypeAuditor ... follow list kaise khol ke dekhte hain"; "multiple creators ke requests aaye ... speed up kaise"; "achha bana abhi ... frame bana ke dikha"; "commit kar de, push kar de aur deploy bhi".
+- "created dashboard mein open to bahar hai, add kar do" (= open to barter); "Push kar de aur deploy bhi kar de".
+- Messages to the OJT mentor ("sir"): problem + features + "automation massage" + "already tested with multiple brands and org"; then WhatsApp format; then a paragraph about effort, problems faced and market need ("features mat bata").
+- Outreach: "automation msg chala jaye saare creators ... budget ... bater ... mail ... whatsapp ... dm"; whose account sends; "ek saath ya ek-ek"; "compitertors ... automation kaise de rahe hai"; "whatsapp ko apan kaise automate ... official unoffical third party git pe free"; "email wala bana ... Instagram wala kaise hoga ... WhatsApp ko bhi ek time ke liye side pe rakh de".
+
+Done:
+- **Creator login shipped:** public-repo scan (Meta app/config ids removed from `web/db/meta_secrets.py`, now read from `.env.local` or asked; resume filename and resume detail removed from the journal/INDEX) → commits 739f620 + fe2bf33 → deploy kindred-hbhnkln6o. Live checks: pages 200, start → facebook.com dialog with the right ids, unsigned Meta callbacks 400, bad state → `error=expired`.
+- First live login with the user's tester account (incognito → Continue with Instagram → own portfolio pre-selected) reached `/creator`: verified, 349 followers, not listed (<5K); token stored AES-GCM, non-expiring system-user token.
+- **Fix b426877:** with the system-user token `/me` returns no `id`, so `app_user_id` was null and Meta's deletion/deauthorize callbacks could not find the account. Now `tokenUserId()` (debug_token with the app token) fills it; callbacks match `app_user_id` or `ig_id`, digits only; dashboard removes Facebook's `#_=_`. The tester row was back-filled. creator_test 44/44, e2e 172/172.
+- **Facebook-side help 23b784c** (deployed kindred-3v89q7itr with b426877): hint under the button + "Facebook opened instead of Instagram?" box on `/creators` (opens itself after `error=cancelled|no_account`; Add another account steps, private-window and phone tips, Copy link). Durable → docs/website.md "Creator login".
+- Friend's laptop: "The app is not active" = app in Development mode and the friend not a tester; then the friend was added under **Instagram Testers** (correct role) and stayed Pending; acceptance is on the web at instagram.com/accounts/manage_access → Tester Invites. Friend's account had earlier been turned down by Add a creator (no reel in 45 days).
+- "Site not opening" on the friend's computer: live site checked 200 from the Mac; Supabase's India block (2026-02-24) was lifted 2026-03-03; advice: hotspot test, DNS 8.8.8.8/1.1.1.1, incognito; cause never reported back.
+- Research given in chat (durable parts → **docs/outreach-and-meta-apis.md**): ~30 competitors and their features, how they get data, a feature roadmap; Meta Business Discovery, Creator Marketplace Discovery API (GA 2025-10-01, App Review), Creator Marketplace Messaging API; outreach automation by competitors (brand's own Gmail/Outlook; Aspire's official IG DMs; Influencer Hero's unofficial bulk DM); WhatsApp Cloud API opt-in and India price; unofficial GitHub/bot tools and their ban risk.
+- Milestone video scripts (3 × ~2 min, links to GitHub docs, live site, /creators, /pitch) given in chat; the earlier milestone-link plan the user remembered was found nowhere (journal or Claude Code transcripts; maybe a claude.ai chat).
+- **Check any creator (e617005, deploy kindred-9de19jm0u):** `/check` + `/check/<handle>` (`lib/check.ts`, `api/check`, `components/check/*`, migration 010 source `lookup`), header link + dashboard card; report with Audience health signals (no "% fake"), numbers, same-size comparison, video-AI content, past collabs, top reels. Worker made two-stage: `run --no-media` → `metrics --users` → status `profiling` (numbers shown) → `media --users` → AI `--tier standard --workers n`; polls every 3 s, batch 10, logs "queue empty" once, lanes-down handling, test handles skipped. Scraper repo 1c7ff25 (`metrics --users`, `media --users`, README). `heldUsernames()` ignores "We couldn't check" rows. `dateShort()` in IST. `next.config.ts` `NEXT_DIST_DIR`, `.next-test` ignored by git and ESLint. Tests: check_test 16, e2e 172, creator 46. Durable → docs/website.md "Check any creator".
+- Measured once (2026-12-06, one creator, Refresh numbers): pickup 2 s; lane check 59 s (Docker just started); stage-1 scrape 2 min 10 s; metrics 12 s; stage-2 (old full re-run) 31 s; AI 27 s standard tier ($0.0185); total ~4 min 20 s. `media --users` alone: <1 s with Docker lanes, 92 s without `--lanes` (Mac WARP app switch).
+- **Open to barter (133254f, deploy kindred-dhgsrrcuw):** migration 011 `creator_accounts.open_to_barter` (default false), dashboard checkbox, "Open to barter" badge on result cards and `/check` when on and not paused, privacy page line; creator_test 50/50. Durable → docs/website.md.
+- Three messages for the mentor written in chat (formal, WhatsApp, paragraph); flagged that automated outreach is not built and that "tested with multiple brands ... loved it" could not be verified from records.
+- Docker Desktop was found off (all WARP lanes down) on 2026-12-06 and started with `open -a Docker`; the worker was restarted with the new code: `python3 worker/creator_worker.py watch --every 3 --max-usd-day 0.5 --lanes warp1,…,warp10` (nohup, log worker/state/watch.out).
+
+Did not work:
+- With Facebook logged in, Meta's dialog skips the Instagram choice and asks for "an Instagram Pro account in your business portfolio" (Next disabled). `business.facebook.com/business/loginpage` also hides Continue with Instagram while Facebook is logged in. Way out: profile ▾ → Add another account (logs out of Facebook) → choice page with `next=` kept.
+- The first worker run under 3 s polling with lanes down burned all 3 tries in ~1 s and wrote a "couldn't check" rejected row for a listed creator, which `heldUsernames()` would have used to hide it from brand search; the test row was deleted and both bugs fixed (above).
+- Endless reload loop on a second local dev server (:3100): two `next dev` servers (the old :3000 one from 2026-12-01) shared `web/.next`; fixed with `NEXT_DIST_DIR=.next-test`. Next then rewrote `web/tsconfig.json` (reverted with git checkout each time).
+- The first two-stage design re-ran the full scrape in stage 2; replaced by `media --users` (no second set of requests).
+- A refresh of a known creator did not update the page because `numbersReady` was already true; the client now refreshes on any stage change.
+- Test failures that were test bugs: RSC payload repeats page text (a "fake" count of 2), `’` rendered instead of `&rsquo;`.
+- Promotions on the report showed a phone number seen in a video; texts with 6+ digits are now dropped. Mobile overflow from a long handle fixed (`minmax(0,1fr)`, `[overflow-wrap:anywhere]`).
+
+Established:
+- Meta's normal Instagram Messaging API cannot start conversations; the Creator Marketplace Messaging API can (brand's account, Partnership folder) after App Review. WhatsApp business-initiated messages need opt-in.
+- The scraper's per-creator speed limit is the 8 s gap per lane with one creator's ~14 requests on one lane.
+- Supabase was blocked in India 2026-02-24 → 2026-03-03 (lifted).
+
+User decided:
+- Creator login, Facebook-side help, Check any creator, Open to barter: build, push, deploy (all done).
+- Open to barter shown to brands (badge only); budget may appear in outreach messages (the user asked for "budget ... ya bater" in the message), never as a matching filter.
+- Outreach: build email first (from the brand's Gmail); explain Instagram; **WhatsApp parked** ("WhatsApp ko bhi ek time ke liye side pe rakh de").
+
+Open:
+- Build email outreach (plan in docs/outreach-and-meta-apis.md, phase 1). The owner first does the Google Cloud setup (Gmail API, `gmail.send`, Web OAuth client, secrets script). AI personal line: not answered (template until a yes).
+- This journal entry, INDEX and docs/outreach-and-meta-apis.md are not committed yet.
+- Friend's tester invite still pending; the old :3000 dev server still runs (can be stopped); Docker must stay on for new checks.
+- Later: App Review + Business Verification (creator login for all, Marketplace Discovery + Messaging), Business Discovery test (needs Kindred's own Instagram professional account), shortlist/tracker, audience health on result cards, growth snapshots, commenter check.
