@@ -247,6 +247,71 @@ queue row, report sections, no guessed fake %, new handle queued once as `lookup
 A second local server must use its own build folder (`NEXT_DIST_DIR=.next-test`, `next.config.ts`), or two dev
 servers on one `.next` rebuild each other in an endless reload loop (seen 2026-12-06 with the old :3000 server).
 
+## Contact creators: email outreach (built 2026-12-07)
+
+User, 2026-12-07: "email wala banao" (phase 1 of docs/outreach-and-meta-apis.md; WhatsApp parked). From a results
+page ("Contact these creators" bar, Espresso) the brand opens `/results/<id>/contact`:
+
+1. **Send from your Gmail.** "Connect Gmail" → `GET /api/outreach/google/start` (state cookie `__Host-kindred_gmail_state`
+   = state + the page to come back to; Google OAuth with `openid email gmail.send`, `access_type=offline`,
+   `prompt=consent`, `login_hint` = the brand's Google email) → `GET /api/outreach/google/callback` (state checked,
+   code exchanged on the server, the email read from Google's id_token, `gmail.send` must really be in the granted
+   scopes, Google lets people untick it → `?gmail=no_send`) → refresh token stored AES-256-GCM in `brand_gmail`
+   (`GMAIL_TOKEN_KEY`). "Disconnect" revokes at Google and deletes the row. Kindred never reads the inbox: reading
+   replies needs a Google "restricted" scope with a paid security audit.
+2. **Your offer** (`lib/outreach/compose.ts`, zod `OfferSchema`): brand name, sender name, product (prefilled from the
+   search), website (optional), Paid / Barter / Paid or barter, budget text (optional, only inside the message; never a
+   filter or stored price for matching), what you want (deliverables), timeline (optional), subject (automatic,
+   editable). The next offer is prefilled from the brand's last one (`lastOffer()`).
+3. **Pick creators and check each email.** `targets()` lists the creators of that results page (paused / deleted ones
+   left out) with the address Kindred may use: the creator's own dashboard email, else the email in their bio
+   (`contactFrom`). No email: "No email in their bio". A creator who signed in with Instagram and did NOT tick "Send me
+   brand offers by email": "Prefers not to get offers by email". An opted-out address: "Opted out". Each email is the
+   template (no AI; the owner did not say yes to a paid AI line): first name only when the creator signed in with
+   Instagram (scraped profiles have no name; else "Hi there,"), a link to one of their own past reels that fits the
+   product (from the results' evidence reels; the AI's reel notes are never quoted, they are notes, not sentences), the
+   offer lines (Content / Compensation / Timeline), "simply reply to this email", "Best regards". Written in proper,
+   professional English (user, 2026-12-07: "email ... proper English mein hona chahiye"). The brand can edit any email. Every creator also has
+   "Copy DM + open Instagram" (short text copied, profile opened; the brand sends it by hand; tracked as "Copied").
+
+**Sending (`lib/outreach/index.ts` `sendDue()`):** `POST /api/outreach/search/<id>` queues one row per creator in
+`outreach_messages` (unique user_id + username: one message per brand per creator, ever; recipients come from the
+server, never the browser; the campaign row is written only after every email passed the checks). The page then calls
+`POST …/send` (≤ 6 emails per call, ~1.2 s apart, 40 s budget) until the queue is empty. Each send claims its row
+(`queued → sending`), re-checks opt-out / creator consent / pause / deletion, sends a plain-text UTF-8 email through
+the Gmail API (From "<sender> from <brand>" <brand's Gmail>, our own Message-ID, `List-Unsubscribe` +
+`List-Unsubscribe-Post: One-Click`), and stores Gmail's id + thread id. Errors: bad address → failed ("Try again"
+button); Gmail limit → stays queued; token revoked → Gmail disconnected, stays queued. A row stuck in `sending` for
+15 minutes becomes failed with "check your Sent folder" (never re-sent automatically). **Limit: 50 new emails per brand
+per 24 hours**; the rest wait.
+
+**Follow-up and cron:** one follow-up 3 days after the first email, in the same Gmail thread (`threadId`, `In-Reply-To`
+our Message-ID; whether Gmail keeps our Message-ID is unverified until a real send), subject "Re: …", unless the brand
+tapped "They replied" or "No follow-up". `GET /api/outreach/cron` (Vercel Cron, `web/vercel.json`, daily 04:30 UTC =
+10:00 IST; Hobby plans allow one run a day) sends due follow-ups and any queued emails whose tab was closed; only with
+`Authorization: Bearer CRON_SECRET`, else 404.
+
+**Opt-out:** every email ends with "Sent via Kindred, a platform that helps brands find Instagram creators. If you would
+prefer not to receive brand offers by email, you can unsubscribe here: <link>" (added by the
+server, not editable). `/optout?t=<token>` asks once; `POST /api/outreach/optout?t=` (also mail apps' one-click
+unsubscribe without an Origin, so `proxy.ts` lets this path through; the HMAC token, `OUTREACH_SECRET`, is the check)
+adds the address to `outreach_optout` (all brands), cancels its queued emails and follow-ups.
+
+**Settings:** `python3 web/db/gmail_secrets.py` (run by the owner): `GOOGLE_GMAIL_CLIENT_ID`, `GOOGLE_GMAIL_CLIENT_SECRET`,
+`GMAIL_TOKEN_KEY`, `OUTREACH_SECRET`, `CRON_SECRET`, `SITE_URL`. Without them the page says sending is not switched on
+and still offers Instagram copies. Google side (owner): enable the Gmail API in the Google Cloud project of the sign-in,
+add the `gmail.send` scope on the consent screen ("Data access"), create a Web OAuth client "Kindred Gmail" with
+redirect `https://kindred-eta-black.vercel.app/api/outreach/google/callback` (+ `http://localhost:3000/...` for local).
+`gmail.send` is a "sensitive" scope: until Google verifies the app, brands see "Google hasn't verified this app"
+(Advanced → Go to Kindred) and at most 100 Google accounts can connect; a consent screen left in "Testing" also expires
+refresh tokens after 7 days. Privacy page states the Gmail use and Google's Limited Use rule.
+
+**Tests:** `web/db/outreach_test.py` (61 checks) against a server with `OUTREACH_FAKE_GMAIL=1` (Gmail never called;
+ignored in production builds; a fake-mode server only touches addresses on kindred-test.example.com, because it shares
+the real database). Fake creators `kindredtest.out*`; covers connect + state, CSRF, other brand 404s, who can be
+emailed, template, edits, one-per-creator, opt-out (page, one-click, bad/tampered token), bounce, retry, Instagram
+copy, cron secret, follow-up once, "They replied", 50-a-day limit, disconnect.
+
 ## Creator login with Instagram (since 2026-12-04)
 
 Creators sign in **only with Instagram** (user, 2026-12-04: "sirf instagram se"; the bio-code method was refused:

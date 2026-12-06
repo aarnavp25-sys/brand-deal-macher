@@ -18,8 +18,10 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   // Meta's servers post signed callbacks (data deletion, deauthorize); their signature is checked in the route.
-  const metaCallback = path === "/api/creator/instagram/data-deletion" || path === "/api/creator/instagram/deauthorize";
-  if (request.method !== "GET" && request.method !== "HEAD" && !metaCallback) {
+  // Mail apps post one-click unsubscribes (RFC 8058) without an Origin; the opt-out token is checked in the route.
+  const signedPost =
+    path === "/api/creator/instagram/data-deletion" || path === "/api/creator/instagram/deauthorize" || path === "/api/outreach/optout";
+  if (request.method !== "GET" && request.method !== "HEAD" && !signedPost) {
     const origin = request.headers.get("origin");
     if (!origin || origin !== request.nextUrl.origin) {
       return NextResponse.json({ error: "Request blocked: it did not come from this site." }, { status: 403 });

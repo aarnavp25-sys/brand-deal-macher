@@ -5,10 +5,10 @@ import { UserError } from "@/lib/errors";
 
 const MAX_BODY = 8_000; // bytes; the longest answer is 1,500 characters
 
-/** Reads a small JSON body. Anything else is a 400. */
-export async function jsonBody(req: Request): Promise<Record<string, unknown>> {
+/** Reads a small JSON body. Anything else is a 400. `max` is larger only for outreach (edited emails). */
+export async function jsonBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown>> {
   const text = await req.text();
-  if (text.length > MAX_BODY) throw new UserError("Request too large.", 413);
+  if (text.length > max) throw new UserError("Request too large.", 413);
   if (!text) return {};
   try {
     const v = JSON.parse(text);

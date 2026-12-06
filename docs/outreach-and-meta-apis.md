@@ -27,7 +27,7 @@ auth tokens. The user had already refused Instagram DM bots on 2026-12-03.
 writes first (a "Reply on WhatsApp" button in emails/DMs opens a 24-hour free-form window); a Kindred form.
 
 ### Agreed phases (user, 2026-12-07: "email wala bana ... WhatsApp ko bhi ek time ke liye side pe rakh de")
-1. **Email from the brand's Gmail** (build next): Google Cloud project of the existing Google sign-in → enable Gmail
+1. **Email from the brand's Gmail** (BUILT 2026-12-07, live once the owner's Google Cloud setup is done; how it works: docs/website.md "Contact creators"): Google Cloud project of the existing Google sign-in → enable Gmail
    API, add `gmail.send` scope, new Web OAuth client with redirect `/api/outreach/google/callback`; secrets via a script
    the owner runs. Unverified Google apps work for up to 100 users (warning screen); verification later may need an own
    domain. Reading replies needs `gmail.readonly`/metadata = Google "restricted" scope with a paid security audit, so

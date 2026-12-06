@@ -11,6 +11,20 @@ export default function PrivacyPage() {
       <ul>
         <li>Google sign-in: your name, email and profile photo, to keep your searches private to you.</li>
         <li>What you type in a search, and the results, saved to your account until you delete them.</li>
+        <li>
+          If you connect Gmail to contact creators: your Gmail address and a Google access token, stored encrypted. Kindred
+          uses it only to send the emails you write and approve, from your own account, plus one follow-up you can stop.
+          Kindred can only send; it cannot read your inbox. The offers you write and each email&rsquo;s status are saved
+          to your account. Disconnect any time on the contact page or in your Google Account → Security → Third-party
+          access.
+        </li>
+        <li>
+          Kindred&rsquo;s use of information received from Google APIs adheres to the{" "}
+          <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements.
+        </li>
       </ul>
       <h2>Creators</h2>
       <ul>
@@ -21,6 +35,12 @@ export default function PrivacyPage() {
           store the access token encrypted and use it only to read these.
         </li>
         <li>What you choose on your dashboard: contact email, WhatsApp number, offer and audience consents, whether you are open to barter collabs, preferences.</li>
+        <li>
+          Brand emails: a brand can email a collab offer to the email in your Instagram bio (or the one on your dashboard)
+          from the brand&rsquo;s own Gmail. Every email has a link to stop all brand emails sent through Kindred; we keep
+          that address on a do-not-email list. Creators who sign in get brand emails only if they turn on &ldquo;Send me
+          brand offers by email&rdquo;.
+        </li>
       </ul>
       <h2>What brands see</h2>
       <p>

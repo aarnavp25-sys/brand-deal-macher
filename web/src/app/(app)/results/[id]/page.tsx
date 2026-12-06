@@ -123,6 +123,17 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
           {lastAnswer >= 0 ? "start a new search" : "Start a new search"}
         </Link>
       </p>
+      {(resultCount(results) ?? 0) > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] bg-espresso p-5 text-espresso-ink md:p-6">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Like these creators?</p>
+            <p className="text-sm opacity-80">Write your offer once and email them all from your own Gmail, or copy a DM for Instagram.</p>
+          </div>
+          <Link href={`/results/${search.id}/contact`} className="btn btn-accent inline-flex h-11 items-center px-6">
+            Contact these creators
+          </Link>
+        </div>
+      )}
       {results.version === 5 ? (
         <RankedResults results={results} photos={photos} product={search.title || "product"} />
       ) : results.version === 4 ? (
