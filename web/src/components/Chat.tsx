@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CREATOR_GENDERS, type Draft, KINDRED_DECIDES, LANGUAGES, type Step, followersLabel, kFormat, nextStep } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, FOLLOWERS_STEP, type Facet, countMatches } from "@/lib/filters";
 import type { ChatView } from "@/lib/chat-view";
+import { PhotoTunnel, type TunnelPhoto } from "@/components/PhotoTunnel";
 
 /*
   The "Find creators" chat. It should feel like texting, not filling a form (user, 2026-11-26):
@@ -27,6 +28,10 @@ export function Chat({ initial, facets }: Props) {
   // After "Change" on a typed answer, the box opens with the old text so the brand can edit it, not retype it.
   const [prefill, setPrefill] = useState<{ step: string; text: string } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  // The photo tunnel plays while the last answer runs the search (user, 2026-12-07), then opens the results.
+  const [tunnel, setTunnel] = useState(false);
+  const [photos, setPhotos] = useState<TunnelPhoto[]>([]);
+  const photosAsked = useRef(false);
 
   const revealing = shown < view.messages.length;
   const step = view.status === "chatting" && !revealing ? nextStep(view.brief) : null;
@@ -45,12 +50,37 @@ export function Chat({ initial, facets }: Props) {
     return () => clearTimeout(t);
   }, [revealing, shown, view.messages]);
 
+  // The last question is on screen: fetch the tunnel's photos now and warm the browser cache, so the tunnel opens full.
   useEffect(() => {
+    if (step?.id !== "creator" || photosAsked.current) return;
+    photosAsked.current = true;
+    fetch(`/api/searches/${view.id}/tunnel`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { photos?: TunnelPhoto[] } | null) => {
+        const list = j?.photos ?? [];
+        setPhotos(list);
+        list.slice(0, 24).forEach((p) => {
+          const img = new Image();
+          img.decoding = "async";
+          img.src = p.raw + "&w=240&q=40&auto=format"; // small preview: the tunnel's own sizes load right after
+        });
+      })
+      .catch(() => {});
+  }, [step?.id, view.id]);
+
+  const openResults = useCallback(() => router.push(`/results/${view.id}`), [router, view.id]);
+
+  useEffect(() => {
+    if (view.status === "done") router.prefetch(`/results/${view.id}`);
+  }, [view.status, view.id, router]);
+
+  useEffect(() => {
+    if (tunnel) return; // the tunnel opens the results itself, after its warp
     if (view.status === "done" && !revealing) {
       const t = setTimeout(() => router.push(`/results/${view.id}`), reduceMotion() ? 0 : 700);
       return () => clearTimeout(t);
     }
-  }, [view.status, view.id, revealing, router]);
+  }, [view.status, view.id, revealing, router, tunnel]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "end" });
@@ -61,6 +91,8 @@ export function Chat({ initial, facets }: Props) {
     setBusy(true);
     setNote(null);
     setPending(label);
+    const last = step.id === "creator";
+    if (last) setTunnel(true);
     try {
       const r = await fetch(`/api/searches/${view.id}/answer`, {
         method: "POST",
@@ -71,10 +103,12 @@ export function Chat({ initial, facets }: Props) {
       if (r.status === 401) return router.replace(`/login?next=/find/${view.id}`);
       if (!r.ok) throw new Error(j.error ?? "Hmm, that didn't go through. Try again?");
       const before = view.messages.length;
+      if (last && (j as ChatView).status !== "done") setTunnel(false);
       setView(j as ChatView);
       setShown(before + 1); // the brand's own message shows at once; Kindred's lines follow one by one
       setPrefill(null);
     } catch (e) {
+      setTunnel(false);
       setNote((e as Error).message);
     } finally {
       setPending(null);
@@ -110,6 +144,7 @@ export function Chat({ initial, facets }: Props) {
 
   return (
     <div className="mx-auto max-w-2xl">
+      {tunnel && <PhotoTunnel photos={photos} product={view.brief.product ?? ""} done={view.status === "done"} onFinished={openResults} />}
       <ol className="grid gap-1.5" aria-live="polite">
         {visible.map((m, i) => {
           const firstOfGroup = i === 0 || visible[i - 1].role !== m.role;

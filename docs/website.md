@@ -247,6 +247,32 @@ queue row, report sections, no guessed fake %, new handle queued once as `lookup
 A second local server must use its own build folder (`NEXT_DIST_DIR=.next-test`, `next.config.ts`), or two dev
 servers on one `.next` rebuild each other in an endless reload loop (seen 2026-12-06 with the old :3000 server).
 
+## Search-loading photo tunnel (built 2026-12-07)
+
+User, 2026-12-07: a "3D Infinite Photo Tunnel" while the search runs ("jab ai search kar raha ho tab hona chaiye"),
+photos from Unsplash (the user's choice; Pinterest ruled out: its terms forbid scraping and pins are other people's
+work). `components/PhotoTunnel.tsx` + `components/photo-tunnel.css`:
+
+- **When:** the brand answers the last question (`creator` step) → `Chat.tsx` shows the tunnel (portal into `<body>`, so
+  a transformed parent cannot trap `position: fixed`) while `POST /api/searches/:id/answer` runs. When the search is
+  done and the tunnel has played at least 4.2 s, every ring speeds up (playbackRate 1 → 10 over 0.9 s, quadratic), Oats
+  light floods in and the results page opens. An error closes it and shows the usual chat note.
+- **How:** pure CSS 3D, no library. 16 rings × 14 panels (phones 12 × 10) on the wall of a cylinder
+  (`rotateZ(j·360/n) translateY(R) rotateX(90deg)`); each ring travels from z −7200 to +288 and loops (`tunnel-travel`,
+  negative delays space them evenly), a child turns it (`tunnel-spin`, 64 s ± 14 % per ring, each started half a panel
+  further round = the spiral). The far end is hidden by a dark core + Persimmon glow, the near end leaves the screen
+  before looping. One rAF loop eases the pointer tilt (≤ ~9°, plus a small turn) and the wheel depth nudge; the camera
+  glides in from −900 at the start. Reduced motion: the tunnel stands still and only fades. Measured: ~60 fps in
+  Chromium at 1440×900 and 390×844 (2026-12-07).
+- **Gotcha:** this project's Turbopack rule sends every `.css` file through the Tailwind loader, so **CSS modules get no
+  class names** (`styles.x` is undefined); component CSS is plain global CSS with a prefix (`tunnel-*`).
+- **Photos:** `lib/tunnel.ts` → `GET /api/searches/:id/tunnel` (fetched as soon as the last question shows, first 24
+  warmed in the browser cache): Unsplash search for the product words, then the category's words, ≤ 60 photos, cached
+  24 h per query in `tunnel_photo_cache` (migration 013; the demo key allows 50 requests an hour). Images are hotlinked
+  from images.unsplash.com (CSP `img-src` allows it), sized by URL (w/h/crop/q/auto=format), and credited at the bottom
+  ("Photos on Unsplash by …", links with utm_source=kindred). Key: `UNSPLASH_ACCESS_KEY` via
+  `python3 web/db/unsplash_secret.py` (owner runs it). No key = Kindred-coloured tiles in the same tunnel.
+
 ## Contact creators: email outreach (built 2026-12-07)
 
 User, 2026-12-07: "email wala banao" (phase 1 of docs/outreach-and-meta-apis.md; WhatsApp parked). From a results
