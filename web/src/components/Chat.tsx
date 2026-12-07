@@ -1,10 +1,9 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CREATOR_GENDERS, type Draft, KINDRED_DECIDES, LANGUAGES, type Step, followersLabel, kFormat, nextStep } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, FOLLOWERS_STEP, type Facet, countMatches } from "@/lib/filters";
 import type { ChatView } from "@/lib/chat-view";
-import { PhotoTunnel, type TunnelPhoto } from "@/components/PhotoTunnel";
 
 /*
   The "Find creators" chat. It should feel like texting, not filling a form (user, 2026-11-26):
@@ -28,10 +27,9 @@ export function Chat({ initial, facets }: Props) {
   // After "Change" on a typed answer, the box opens with the old text so the brand can edit it, not retype it.
   const [prefill, setPrefill] = useState<{ step: string; text: string } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
-  // The photo tunnel plays while the last answer runs the search (user, 2026-12-07), then opens the results.
-  const [tunnel, setTunnel] = useState(false);
-  const [photos, setPhotos] = useState<TunnelPhoto[]>([]);
-  const photosAsked = useRef(false);
+  // The last answer runs the search: a "finding your creators" card shows meanwhile (user, 2026-12-07). The photo
+  // tunnel / wormhole (components/PhotoTunnel.tsx) is parked for later and not shown.
+  const [finding, setFinding] = useState(false);
 
   const revealing = shown < view.messages.length;
   const step = view.status === "chatting" && !revealing ? nextStep(view.brief) : null;
@@ -50,37 +48,12 @@ export function Chat({ initial, facets }: Props) {
     return () => clearTimeout(t);
   }, [revealing, shown, view.messages]);
 
-  // The last question is on screen: fetch the tunnel's photos now and warm the browser cache, so the tunnel opens full.
   useEffect(() => {
-    if (step?.id !== "creator" || photosAsked.current) return;
-    photosAsked.current = true;
-    fetch(`/api/searches/${view.id}/tunnel`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { photos?: TunnelPhoto[] } | null) => {
-        const list = j?.photos ?? [];
-        setPhotos(list);
-        list.slice(0, 24).forEach((p) => {
-          const img = new Image();
-          img.decoding = "async";
-          img.src = p.raw + "&w=240&q=40&auto=format"; // small preview: the tunnel's own sizes load right after
-        });
-      })
-      .catch(() => {});
-  }, [step?.id, view.id]);
-
-  const openResults = useCallback(() => router.push(`/results/${view.id}`), [router, view.id]);
-
-  useEffect(() => {
-    if (view.status === "done") router.prefetch(`/results/${view.id}`);
-  }, [view.status, view.id, router]);
-
-  useEffect(() => {
-    if (tunnel) return; // the tunnel opens the results itself, after its warp
     if (view.status === "done" && !revealing) {
       const t = setTimeout(() => router.push(`/results/${view.id}`), reduceMotion() ? 0 : 700);
       return () => clearTimeout(t);
     }
-  }, [view.status, view.id, revealing, router, tunnel]);
+  }, [view.status, view.id, revealing, router]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "end" });
@@ -92,7 +65,7 @@ export function Chat({ initial, facets }: Props) {
     setNote(null);
     setPending(label);
     const last = step.id === "creator";
-    if (last) setTunnel(true);
+    if (last) setFinding(true);
     try {
       const r = await fetch(`/api/searches/${view.id}/answer`, {
         method: "POST",
@@ -103,12 +76,13 @@ export function Chat({ initial, facets }: Props) {
       if (r.status === 401) return router.replace(`/login?next=/find/${view.id}`);
       if (!r.ok) throw new Error(j.error ?? "Hmm, that didn't go through. Try again?");
       const before = view.messages.length;
-      if (last && (j as ChatView).status !== "done") setTunnel(false);
       setView(j as ChatView);
       setShown(before + 1); // the brand's own message shows at once; Kindred's lines follow one by one
       setPrefill(null);
+      // the card stays until the results open; any other outcome closes it
+      if (last && (j as ChatView).status !== "done") setFinding(false);
     } catch (e) {
-      setTunnel(false);
+      setFinding(false);
       setNote((e as Error).message);
     } finally {
       setPending(null);
@@ -144,7 +118,6 @@ export function Chat({ initial, facets }: Props) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      {tunnel && <PhotoTunnel photos={photos} product={view.brief.product ?? ""} done={view.status === "done"} onFinished={openResults} />}
       <ol className="grid gap-1.5" aria-live="polite">
         {visible.map((m, i) => {
           const firstOfGroup = i === 0 || visible[i - 1].role !== m.role;
@@ -156,7 +129,9 @@ export function Chat({ initial, facets }: Props) {
         })}
         {pending && <Me text={pending} gap />}
         {note && <Kindred text={note} gap />}
-        {typing && !note && (
+        {finding && !note ? (
+          <FindingCreators done={view.status === "done"} />
+        ) : typing && !note && (
           <li className="mt-3 flex items-center gap-2.5" aria-label="Kindred is typing">
             <span className="typing flex gap-1 rounded-2xl rounded-bl-md bg-surface px-4 py-4" style={{ border: "1px solid var(--line)" }}>
               <span className="size-1.5 rounded-full bg-muted" />
@@ -183,6 +158,44 @@ export function Chat({ initial, facets }: Props) {
       )}
       <div ref={bottom} className="h-4" />
     </div>
+  );
+}
+
+/** What Kindred really does while the last answer runs (lib/searches.ts answer → rank.ts); shown one after another. */
+const FINDING_STEPS = [
+  "Reading what you sell",
+  "Checking every creator’s latest reels",
+  "Matching their audience to your buyers",
+  "Ranking them by Kindred Score",
+];
+
+/** The search is running: an Espresso card with a sweeping Persimmon bar and the step Kindred is on (user,
+ *  2026-12-07: "basic sa animation ... 'finding best creator' dikh jaaye"). When the results are in it says so and
+ *  the bar fills, then the chat opens the results page. */
+function FindingCreators({ done }: { done: boolean }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (done) return;
+    const t = setInterval(() => setI((n) => Math.min(n + 1, FINDING_STEPS.length - 1)), 1700);
+    return () => clearInterval(t);
+  }, [done]);
+  const line = done ? "Found them. Opening your creators…" : FINDING_STEPS[i];
+  return (
+    <li className="rise mt-4" role="status" aria-live="polite">
+      <div className="max-w-md rounded-2xl rounded-bl-md bg-espresso px-5 py-4 text-espresso-ink">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+          <span className={`size-1.5 rounded-full bg-accent ${done ? "" : "finding-pulse"}`} aria-hidden />
+          Kindred
+        </p>
+        <p className="display mt-2 text-xl font-bold leading-snug">Finding your best creators</p>
+        <p key={line} className="finding-line mt-1 text-sm opacity-80">
+          {line}
+        </p>
+        <div className={`finding-bar mt-4 ${done ? "is-done" : ""}`} aria-hidden>
+          <i />
+        </div>
+      </div>
+    </li>
   );
 }
 

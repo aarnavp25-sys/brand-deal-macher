@@ -247,31 +247,48 @@ queue row, report sections, no guessed fake %, new handle queued once as `lookup
 A second local server must use its own build folder (`NEXT_DIST_DIR=.next-test`, `next.config.ts`), or two dev
 servers on one `.next` rebuild each other in an endless reload loop (seen 2026-12-06 with the old :3000 server).
 
-## Search-loading photo tunnel (built 2026-12-07)
+## While the search runs: "Finding your best creators" card (2026-12-07)
 
-User, 2026-12-07: a "3D Infinite Photo Tunnel" while the search runs ("jab ai search kar raha ho tab hona chaiye"),
-photos from Unsplash (the user's choice; Pinterest ruled out: its terms forbid scraping and pins are other people's
-work). `components/PhotoTunnel.tsx` + `components/photo-tunnel.css`:
+The last answer (`creator` step) runs the search. Meanwhile `Chat.tsx` `FindingCreators` shows an Espresso card in the
+chat: "Kindred · Finding your best creators", a sweeping Persimmon bar, and the step Kindred is on, changing every
+1.7 s and stopping at the last (Reading what you sell → Checking every creator's latest reels → Matching their
+audience to your buyers → Ranking them by Kindred Score). When the results are in: "Found them. Opening your
+creators…", the bar fills, then the normal reveal + results page. An error closes it. Reduced motion: no sweep.
+User, 2026-12-07: "wo hata de ... normal search aur koi basic sa animation ... 'finding best creator' dikh jaaye ...
+wo baad mein karenge" (the wormhole below is parked, not shown).
 
-- **When:** the brand answers the last question (`creator` step) → `Chat.tsx` shows the tunnel (portal into `<body>`, so
-  a transformed parent cannot trap `position: fixed`) while `POST /api/searches/:id/answer` runs. When the search is
-  done and the tunnel has played at least 4.2 s, every ring speeds up (playbackRate 1 → 10 over 0.9 s, quadratic), Oats
-  light floods in and the results page opens. An error closes it and shows the usual chat note.
-- **How:** pure CSS 3D, no library. 16 rings × 14 panels (phones 12 × 10) on the wall of a cylinder
-  (`rotateZ(j·360/n) translateY(R) rotateX(90deg)`); each ring travels from z −7200 to +288 and loops (`tunnel-travel`,
-  negative delays space them evenly), a child turns it (`tunnel-spin`, 64 s ± 14 % per ring, each started half a panel
-  further round = the spiral). The far end is hidden by a dark core + Persimmon glow, the near end leaves the screen
-  before looping. One rAF loop eases the pointer tilt (≤ ~9°, plus a small turn) and the wheel depth nudge; the camera
-  glides in from −900 at the start. Reduced motion: the tunnel stands still and only fades. Measured: ~60 fps in
-  Chromium at 1440×900 and 390×844 (2026-12-07).
+## Search-loading wormhole (PARKED 2026-12-07: built, not shown; "baad mein karenge", much work left)
+
+User, 2026-12-07: first a "3D Infinite Photo Tunnel" while the search runs, then, after the first version stuttered,
+"bohot hi slow hai attak raha hai ... warm hole animation de, lag ho raha hai woh sab hata"; then parked. Nothing
+imports `PhotoTunnel` now; to bring it back, render it from `Chat.tsx` while the last answer runs (git history of
+2026-12-07 has the wiring: prefetch `GET /api/searches/:id/tunnel` when the `creator` step shows, `onFinished` →
+router.push). Photos from Unsplash (the user's choice; Pinterest ruled out: its terms forbid scraping and pins are other
+people's work). `components/PhotoTunnel.tsx` + `components/photo-tunnel.css`:
+
+- **When (as built):** the brand answers the last question (`creator` step) → `Chat.tsx` shows it (portal into `<body>`, so a
+  transformed parent cannot trap `position: fixed`) while `POST /api/searches/:id/answer` runs. When the search is done
+  and it has played at least 4.2 s it warps (speed ×10, swirl and light streaks stretch, the throat grows) for 0.95 s,
+  Oats light floods in and the results page opens. An error closes it and shows the usual chat note.
+- **How: one `<canvas>`, one requestAnimationFrame loop, no library.** 20 rings × 11 photos (phones 16 × 9) at depths
+  z 0.32–7 move towards the camera and loop; screen radius = focal / z, tile height = the gap to the next ring, so the
+  tiles line a tunnel wall; each ring is turned by time + depth (the swirl). Photos dissolve near the throat so the
+  centre stays a clean Persimmon/Oats glow; 46 light streaks (additive blend) give speed. Pointer moves the vanishing
+  point a little and adds spin; the wheel gives a short speed boost. Reduced motion: one still frame.
+- **Why canvas (the first version was CSS 3D):** 224 photo panels, each its own 3D-transformed layer, made the browser
+  composite hundreds of layers every frame; on the user's Retina Mac it stuttered (2026-12-07). Now: photos decoded
+  once at 280 px, tiles off screen or lost in the glow skipped, the background and vignette are static CSS (no
+  full-screen painting per frame), canvas resolution capped (devicePixelRatio 1 on screens over 0.9 MP, else ≤ 1.25).
+  Measured: ~0.5 ms of script per frame (max 0.9 ms) at 1440×900 @2x. Note: Playwright's own window runs rAF at ~32/s
+  even when idle, so fps measured there says nothing; measure the frame's own work instead.
 - **Gotcha:** this project's Turbopack rule sends every `.css` file through the Tailwind loader, so **CSS modules get no
   class names** (`styles.x` is undefined); component CSS is plain global CSS with a prefix (`tunnel-*`).
-- **Photos:** `lib/tunnel.ts` → `GET /api/searches/:id/tunnel` (fetched as soon as the last question shows, first 24
-  warmed in the browser cache): Unsplash search for the product words, then the category's words, ≤ 60 photos, cached
-  24 h per query in `tunnel_photo_cache` (migration 013; the demo key allows 50 requests an hour). Images are hotlinked
-  from images.unsplash.com (CSP `img-src` allows it), sized by URL (w/h/crop/q/auto=format), and credited at the bottom
-  ("Photos on Unsplash by …", links with utm_source=kindred). Key: `UNSPLASH_ACCESS_KEY` via
-  `python3 web/db/unsplash_secret.py` (owner runs it). No key = Kindred-coloured tiles in the same tunnel.
+- **Photos:** `lib/tunnel.ts` → `GET /api/searches/:id/tunnel` (fetched as soon as the last question shows): Unsplash
+  search for the product words, then the category's words, ≤ 60 photos, cached 24 h per query in `tunnel_photo_cache`
+  (migration 013; the demo key allows 50 requests an hour). Images are hotlinked from images.unsplash.com (CSP
+  `img-src` allows it) and credited at the bottom ("Photos on Unsplash by …", links with utm_source=kindred). Key:
+  `UNSPLASH_ACCESS_KEY` via `python3 web/db/unsplash_secret.py` (owner runs it; set on 2026-12-07). No key = Kindred
+  tiles.
 
 ## Contact creators: email outreach (built 2026-12-07)
 

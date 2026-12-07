@@ -1,9 +1,7 @@
 /*
-  Search-loading photo tunnel (components/PhotoTunnel.tsx; plain global CSS: this project's Turbopack rule sends every .css file through the Tailwind loader, so CSS modules get no class names). Pure CSS 3D: every ring is one element that travels from
-  the far end of the tunnel to the camera and loops (`travel`), with a child that turns it (`spin`, each ring a little
-  faster or slower, each one started a little further round, which draws the spiral). Photo panels sit on the tunnel
-  wall. Only transform and opacity animate; the far end is hidden by the dark core, the near end leaves the screen
-  before it loops, so the loop never shows.
+  Search-loading wormhole (components/PhotoTunnel.tsx): the motion is drawn on one <canvas>; this file only places the
+  canvas, the words, the photo credit and the end flash. Plain global CSS with a tunnel- prefix: this project's
+  Turbopack rule sends every .css file through the Tailwind loader, so CSS modules get no class names.
 */
 
 .tunnel-root {
@@ -11,13 +9,13 @@
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  background: #1a110c; /* deep Espresso: the inside of the tunnel */
+  /* the deep: dark Espresso, warmer towards the throat (static, so the canvas never repaints it) */
+  background: radial-gradient(circle at 50% 50%, #2a1810 0%, #1a110c 34%, #0e0806 100%);
   color: var(--espresso-ink);
   opacity: 0;
-  animation: tunnel-enter 600ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: tunnel-enter 500ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
   overscroll-behavior: none;
   touch-action: none;
-  cursor: default;
 }
 
 @keyframes tunnel-enter {
@@ -26,158 +24,34 @@
   }
 }
 
-.tunnel-stage {
+.tunnel-canvas {
   position: absolute;
   inset: 0;
-  perspective: var(--p);
-  perspective-origin: 50% 50%;
-}
-
-.tunnel-world {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.tunnel-ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-style: preserve-3d;
-  will-change: transform;
-  animation: tunnel-travel var(--t) linear infinite;
-  animation-delay: var(--delay);
-}
-
-.tunnel-spin {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-style: preserve-3d;
-  animation: tunnel-spin var(--s) linear infinite;
-  animation-delay: var(--delay);
-}
-
-@keyframes tunnel-travel {
-  from {
-    transform: translateZ(var(--zfar));
-  }
-  to {
-    transform: translateZ(var(--znear));
-  }
-}
-
-@keyframes tunnel-spin {
-  from {
-    transform: rotate(var(--a0));
-  }
-  to {
-    transform: rotate(calc(var(--a0) + var(--turn)));
-  }
-}
-
-.tunnel-panel {
-  position: absolute;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--c);
-  backface-visibility: visible;
-}
-
-.tunnel-panel img {
-  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 500ms cubic-bezier(0.23, 1, 0.32, 1);
-  user-select: none;
-  -webkit-user-drag: none;
+  display: block;
 }
 
-.tunnel-panel img[data-loaded] {
-  opacity: 1;
-}
-
-/* Light comes from the camera: the far edge of every panel falls into shadow, the near edge catches a little light. */
-.tunnel-panel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to bottom, rgb(18 11 8 / 0.62), rgb(18 11 8 / 0) 58%),
-    linear-gradient(to top, rgb(255 240 225 / 0.08), rgb(255 240 225 / 0) 22%);
-  pointer-events: none;
-}
-
-/* Tiles without a photo (no Unsplash key, or still loading): Kindred colours with a soft grain of light. */
-.tunnel-tile {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(120% 80% at 30% 85%, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 60%),
-    var(--c);
-}
-
-/* The vanishing point: a dark core that swallows the far rings, a Persimmon glow, the edge vignette. */
-.tunnel-core {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 50%,
-    #120b08 0,
-    #120b08 var(--core),
-    rgb(18 11 8 / 0.82) calc(var(--core) * 1.7),
-    rgb(18 11 8 / 0.35) calc(var(--core) * 3),
-    rgb(18 11 8 / 0) calc(var(--core) * 5)
-  );
-}
-
-.tunnel-glow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--core) * 3.2);
-  height: calc(var(--core) * 3.2);
-  margin: calc(var(--core) * -1.6) 0 0 calc(var(--core) * -1.6);
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle, rgb(228 100 58 / 0.34) 0, rgb(228 100 58 / 0.12) 34%, rgb(228 100 58 / 0) 68%);
-  animation: tunnel-breathe 4.8s ease-in-out infinite alternate;
-}
-
-@keyframes tunnel-breathe {
-  from {
-    opacity: 0.6;
-    transform: scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
-
+/* edge vignette + a darker band at the bottom for the words */
 .tunnel-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 50%, rgb(18 11 8 / 0) 52%, rgb(18 11 8 / 0.72) 100%);
+  background:
+    linear-gradient(to top, rgb(14 8 6 / 0.88) 0%, rgb(14 8 6 / 0.55) 18%, rgb(14 8 6 / 0) 38%),
+    radial-gradient(ellipse at 50% 50%, rgb(14 8 6 / 0) 48%, rgb(14 8 6 / 0.7) 100%);
 }
 
+/* the words sit low, so the throat in the middle stays clean */
 .tunnel-copy {
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: min(86vw, 30rem);
-  transform: translate(-50%, -50%);
+  bottom: max(3.5rem, 9vh);
+  width: min(88vw, 34rem);
+  transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
-  text-shadow: 0 2px 18px rgb(18 11 8 / 0.9);
+  text-shadow: 0 2px 22px rgb(18 11 8 / 0.95), 0 0 2px rgb(18 11 8 / 0.8);
 }
 
 .tunnel-kicker {
@@ -198,7 +72,7 @@
 .tunnel-sub {
   margin-top: 0.7rem;
   font-size: 0.9rem;
-  color: rgb(236 227 210 / 0.72);
+  color: rgb(236 227 210 / 0.78);
 }
 
 .tunnel-credit {
@@ -225,7 +99,7 @@
   }
 }
 
-/* The end: Oats light floods in from the vanishing point, then the results page (also Oats) takes over. */
+/* The end: Oats light floods in, then the results page (also Oats) takes over. */
 .tunnel-flash {
   position: absolute;
   inset: 0;
@@ -235,7 +109,7 @@
 }
 
 .tunnel-root[data-finishing] .tunnel-flash {
-  animation: tunnel-flash 520ms cubic-bezier(0.23, 1, 0.32, 1) 380ms forwards;
+  animation: tunnel-flash 520ms cubic-bezier(0.23, 1, 0.32, 1) 420ms forwards;
 }
 
 .tunnel-root[data-finishing] .tunnel-copy {
@@ -249,13 +123,7 @@
   }
 }
 
-/* Reduced motion: the same tunnel, standing still; only fades. */
 @media (prefers-reduced-motion: reduce) {
-  .tunnel-ring,
-  .tunnel-spin,
-  .tunnel-glow {
-    animation: none;
-  }
   .tunnel-root[data-finishing] .tunnel-flash {
     animation-delay: 0ms;
   }
