@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { BackLink } from "@/components/BackLink";
 
 /** Page frame for the creator side and the legal pages: quiet Oats header with a hairline (redesign 2026-12-09),
- *  Oats page, quiet footer. */
-export function CreatorShell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+ *  Oats page, quiet footer. "← Back" on top of every page except the signed-in creator's own dashboard (back=false). */
+export function CreatorShell({ children, right, back = true }: { children: React.ReactNode; right?: React.ReactNode; back?: boolean }) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <header className="border-b border-line">
@@ -18,7 +19,10 @@ export function CreatorShell({ children, right }: { children: React.ReactNode; r
           </nav>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 md:px-8 md:py-16">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 md:px-8 md:py-16">
+        {back && <BackLink className="mb-6 md:mb-8" />}
+        {children}
+      </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-x-5 gap-y-2 px-5 py-6 text-sm text-muted md:px-8">
           <span>Kindred · Made for India’s rising brands and growing creators</span>

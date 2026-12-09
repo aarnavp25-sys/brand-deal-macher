@@ -38,7 +38,7 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
   const cities = shares(a.city, 5);
 
   return (
-    <CreatorShell right={<span className="px-3 py-2 opacity-80">@{acc.username}</span>}>
+    <CreatorShell back={false} right={<span className="px-3 py-2 opacity-80">@{acc.username}</span>}>
       {sp.welcome && (
         <p role="status" className="mb-6 rounded-xl bg-surface p-3.5 text-sm">
           You&rsquo;re signed in with Instagram. Welcome to Kindred!

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
+import { BackLink } from "@/components/BackLink";
 import { GoogleButton } from "@/components/GoogleButton";
 import { safeNext } from "@/lib/auth";
 import { Highlight } from "@/components/motion/Highlight";
@@ -19,7 +20,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="grid min-h-[100dvh] md:grid-cols-[1fr_1.1fr]">
       <div className="flex flex-col px-6 py-6 md:px-12">
-        <Logo />
+        <div className="flex items-center justify-between gap-4">
+          <Logo />
+          <BackLink />
+        </div>
         <div className="my-auto w-full max-w-sm py-16">
           <h1 className="display text-[52px] md:text-[72px]">
             Sign in to find <Highlight>creators</Highlight>

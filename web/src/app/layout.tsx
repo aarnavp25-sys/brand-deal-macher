@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono, Stardos_Stencil, Instrument_Serif, Reenie_Beanie } from "next/font/google";
 import "./globals.css";
+import { NavTracker } from "@/components/BackLink";
 
 // Kindred type system (2026-12-01, from the landing page): Archivo body, Stardos Stencil display,
 // JetBrains Mono labels and numbers, Instrument Serif accents, Reenie Beanie handwritten notes.
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${archivo.variable} ${mono.variable} ${stencil.variable} ${serif.variable} ${hand.variable} antialiased`}
     >
-      <body className="min-h-[100dvh] bg-bg text-ink">{children}</body>
+      <body className="min-h-[100dvh] bg-bg text-ink">
+        <NavTracker />
+        {children}
+      </body>
     </html>
   );
 }
