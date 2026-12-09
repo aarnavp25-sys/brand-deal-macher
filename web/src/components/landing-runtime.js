@@ -1,25 +1,29 @@
-// Runtime of the landing page (home). Ported 2026-12-01 from the approved concept
-// (kindred-design/landing-immersive.html). initLanding() wires every effect inside `root` and returns a cleanup that
+// Runtime of the landing page (home). Intro ported 2026-12-01 from the approved concept
+// (kindred-design/landing-immersive.html); everything after [Enter] redesigned 2026-12-09 (calmer: no cursor trail,
+// scroll counter, story strip or manifesto). initLanding() wires every effect inside `root` and returns a cleanup that
 // removes listeners, stops animation loops, kills ScrollTriggers and destroys Lenis, so client navigation away from
 // the home page leaves nothing running.
 
-export function initLanding(root, { gsap, ScrollTrigger, Lenis }) {
+export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s) => root.querySelector(s);
   const $$ = (s) => root.querySelectorAll(s);
   let dead = false;
   const offs = [];
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); offs.push(() => target.removeEventListener(type, fn, opts)); };
-  const loop = (fn) => { const step = (t) => { if (dead) return; fn(t); requestAnimationFrame(step); }; requestAnimationFrame(step); };
 
   gsap.registerPlugin(ScrollTrigger);
   const ctx = gsap.context(() => {}, root);
 
   /* ---------- split headings into words (keeps <br> line breaks) ---------- */
   $$(".split").forEach((el) => {
+    // each word in its own mask; words inside <em> keep their <em> (the Persimmon "Start growing")
+    const words = (text, wrap) => text.trim().split(/\s+/).filter(Boolean).map((w) => '<span class="w"><span>' + (wrap ? "<em>" + w + "</em>" : w) + "</span></span>");
     el.innerHTML = el.innerHTML.split(/<br\s*\/?>/i).map((line) => {
       const tmp = document.createElement("div"); tmp.innerHTML = line;
-      return tmp.textContent.trim().split(/\s+/).filter(Boolean).map((w) => '<span class="w"><span>' + w + "</span></span>").join(" ");
+      const out = [];
+      tmp.childNodes.forEach((n) => out.push(...words(n.textContent || "", n.nodeType === 1 && n.nodeName === "EM")));
+      return out.join(" ");
     }).join("<br>");
   });
 
@@ -90,20 +94,20 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis }) {
   }
   decode(showEnter);
 
-  function heroIn() {
-    if (reduce) return;
-    ctx.add(() => {
-      gsap.from("#heroH .w > span", { yPercent: 110, duration: 1.1, ease: "expo.out", stagger: 0.05 });
-      gsap.from(".hero .low, .hero .mono", { opacity: 0, y: 20, duration: 1, delay: 0.4 });
-      gsap.from(".pcard", { opacity: 0, y: 40, duration: 1.1, delay: 0.5, ease: "expo.out" });
-      gsap.from(".hcap span, .plabels span", { opacity: 0, y: 8, duration: 0.7, delay: 1.1, stagger: 0.12, ease: "power2.out" });
-      root.querySelectorAll(".hside .draw").forEach((p, i) => {
-        if (!p.getTotalLength) return;
-        const L = p.getTotalLength();
-        gsap.fromTo(p, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 0.9, delay: 1.2 + i * 0.15, ease: "power2.inOut" });
-      });
-    });
-  }
+  // The hero timeline is built at load, while the intro still covers the page, so its start state (hidden, huge,
+  // blurred) is already in place under the curtain. It plays as the curtain starts lifting; before this fix it ran
+  // only after the curtain was gone, so the finished headline flashed first (user, 2026-12-09).
+  let heroTl = null;
+  if (!reduce) ctx.add(() => {
+    heroTl = gsap.timeline({ paused: true })
+      // 2026-12-09, user picked "10 · Cinematic" for the headline: it starts huge, blurred and wide-spaced, then settles
+      .from("#heroH", { scale: 1.9, letterSpacing: "0.35em", filter: "blur(18px)", opacity: 0, duration: 2.2, ease: "expo.out", transformOrigin: "0% 50%" }, 0)
+      .from(".silk", { opacity: 0, duration: 2.4, ease: "power2.out" }, 0)
+      .from(".hero .eyebrow", { opacity: 0, y: 14, duration: 0.8 }, 0.3)
+      .from(".hero .lead, .hero .proof", { opacity: 0, y: 24, duration: 0.9, ease: "power3.out", stagger: 0.1 }, 1.2)
+      .from(".hero .ctas .btn", { opacity: 0, y: 24, scale: 0.94, duration: 0.7, ease: "back.out(1.8)", stagger: 0.08 }, 1.35);
+  });
+  function heroIn() { if (heroTl && !heroTl.isActive() && heroTl.progress() === 0) heroTl.play(); }
   function enter() {
     if (!ready || gone) return; gone = true;
     enterBtn.classList.add("pressed");
@@ -111,6 +115,7 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis }) {
     if (!reduce) ctx.add(() => {
       gsap.to(".intro .center, .intro .row", { opacity: 0, duration: 0.35 });
       gsap.to(intro, { clipPath: "inset(0 0 100% 0)", duration: 1.1, ease: "expo.inOut", delay: 0.15, onComplete: done });
+      gsap.delayedCall(0.3, heroIn);
     });
     else done();
   }
@@ -119,152 +124,134 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis }) {
   on(window, "keydown", (e) => { if (e.key === "Enter") enter(); });
 
   /* ---------- scroll effects ---------- */
-  let mm = null;
   if (!reduce) ctx.add(() => {
     root.querySelectorAll(".split:not(#heroH)").forEach((h) => {
-      gsap.from(h.querySelectorAll(".w > span"), { yPercent: 110, duration: 1, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: h, start: "top 85%" } });
+      gsap.from(h.querySelectorAll(".w > span"), { yPercent: 110, duration: 1, ease: "expo.out", stagger: 0.04, scrollTrigger: { trigger: h, start: "top 85%" } });
     });
-    gsap.to(".hside", { y: () => -innerHeight * 0.15, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-    root.querySelectorAll("[data-to]").forEach((b, i) => {
-      const to = +b.dataset.to, pre = b.dataset.pre || "", suf = b.dataset.suf || "", o = { v: 0 };
-      const show = () => { b.textContent = pre + Math.round(o.v).toLocaleString("en-IN") + suf; };
-      show();
-      gsap.fromTo(o, { v: 0 }, { v: to, duration: 1.8, delay: i * 0.12, ease: "power3.out", onUpdate: show,
-        scrollTrigger: { trigger: root.querySelector(".nums .grid"), start: "top 80%", toggleActions: "restart none restart none" } });
+    gsap.from(".frame", { y: 40, duration: 1.2, ease: "expo.out", scrollTrigger: { trigger: root.querySelector(".stage"), start: "top 85%" } });
+    // the problem: cards rise, each old way is struck out, then Kindred's answer appears; the 55 counts up
+    const pains = root.querySelector(".pains");
+    gsap.from(".pain", { y: 50, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.12, scrollTrigger: { trigger: pains, start: "top 80%" } });
+    gsap.fromTo(".pold i", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power2.inOut", delay: 0.6, stagger: 0.25, scrollTrigger: { trigger: pains, start: "top 80%" } });
+    gsap.from(".pfix", { opacity: 0, y: 14, duration: 0.6, ease: "power2.out", delay: 1, stagger: 0.25, scrollTrigger: { trigger: pains, start: "top 80%" } });
+    const pct = root.querySelector("[data-pct]");
+    if (pct) {
+      const o = { v: 0 };
+      pct.textContent = "0";
+      gsap.from(".pstat", { y: 40, opacity: 0, duration: 0.9, ease: "expo.out", scrollTrigger: { trigger: pct, start: "top 85%" } });
+      gsap.to(o, { v: +pct.dataset.pct, duration: 1.6, ease: "expo.out", onUpdate: () => { pct.textContent = Math.round(o.v); },
+        scrollTrigger: { trigger: pct, start: "top 85%", once: true } });
+    }
+    gsap.from(".rules li", { x: 50, opacity: 0, stagger: 0.1, duration: 0.9, ease: "expo.out", scrollTrigger: { trigger: root.querySelector(".rules"), start: "top 80%" } });
+    gsap.fromTo("#finalH", { scale: 0.82 }, { scale: 1, ease: "none", scrollTrigger: { trigger: root.querySelector(".final"), start: "top 90%", end: "top 35%", scrub: true } });
+    gsap.from(".numbers .grid > div", { y: 22, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.12, scrollTrigger: { trigger: root.querySelector(".numbers .grid"), start: "top 85%" } });
+  });
+
+  /* ---------- highlighter (26) and word roll (21), picked 2026-12-09: "21 aur 26 use kar har jagah" ----------
+     Headings that carry them do not use the word split (it would flatten their spans); they rise as one block. */
+  if (!reduce) ctx.add(() => {
+    root.querySelectorAll("h2.reveal").forEach((h) => gsap.from(h, { y: 50, opacity: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: h, start: "top 85%" } }));
+    root.querySelectorAll(".mark-hl").forEach((el) => gsap.fromTo(el, { "--s": 0 }, { "--s": 1, duration: 0.8, delay: 0.5, ease: "power3.inOut", scrollTrigger: { trigger: el, start: "top 80%" } }));
+  });
+  else root.querySelectorAll(".mark-hl").forEach((el) => el.style.setProperty("--s", "1"));
+  root.querySelectorAll(".word-roll").forEach((box) => {
+    const track = box.querySelector(".word-roll-track"), items = [...track.children], n = items.length - 1;
+    let w = items.map((el) => el.offsetWidth) /* offsetWidth ignores transforms (the final heading is scaled) */;
+    box.style.width = w[0] + "px";
+    if (reduce) return;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (dead) return; w = items.map((el) => el.offsetWidth) /* offsetWidth ignores transforms (the final heading is scaled) */; box.style.width = w[0] + "px"; });
+    ctx.add(() => {
+      const tl = gsap.timeline({ repeat: -1, paused: true });
+      for (let i = 1; i <= n; i++) {
+        tl.to(track, { yPercent: (-100 / (n + 1)) * i, duration: 0.7, ease: "expo.inOut" }, "+=1.6")
+          .to(box, { width: () => w[i % n], duration: 0.7, ease: "expo.inOut" }, "<");
+      }
+      tl.set(track, { yPercent: 0 });
+      ScrollTrigger.create({ trigger: box, start: "top bottom", end: "bottom top", onToggle: (st) => (st.isActive ? tl.play() : tl.pause()) });
     });
+  });
+
+  /* ---------- the numbers count up from 0 (user, 2026-12-09: "number animation ke saath aaye") ---------- */
+  const fmt = (n) => Math.round(n).toLocaleString("en-IN");
+  root.querySelectorAll(".numbers [data-to]").forEach((el, i) => {
+    const to = +el.dataset.to, dot = el.dataset.dot ? "<i>.</i>" : "";
+    const finish = () => {
+      el.innerHTML = fmt(to) + dot;
+      const d = el.querySelector("i");
+      if (d && !reduce) gsap.fromTo(d, { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(2.4)" });
+    };
+    if (reduce) return finish();
+    const o = { v: 0 };
+    el.textContent = "0";
+    ctx.add(() =>
+      gsap.to(o, { v: to, duration: 1.7, delay: 0.15 + i * 0.12, ease: "expo.out", onUpdate: () => { el.textContent = fmt(o.v); }, onComplete: finish,
+        scrollTrigger: { trigger: root.querySelector(".numbers .grid"), start: "top 80%", once: true } }),
+    );
+  });
+
+  /* ---------- how it works: the section pins and three cards slide right to left (wide screens) ---------- */
+  let mm = null;
+  if (!reduce) ctx.add(() => {
     mm = gsap.matchMedia();
-    mm.add("(min-width: 821px)", () => {
+    mm.add("(min-width: 900px)", () => {
       const track = root.querySelector("#htrack");
-      const dist = () => track.scrollWidth - innerWidth;
-      gsap.to(track, { x: () => -dist(), ease: "none",
+      const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+      const slide = gsap.to(track, { x: () => -dist(), ease: "none",
         scrollTrigger: { trigger: root.querySelector("#how"), start: "top top", end: () => "+=" + dist(), pin: true, scrub: 1, invalidateOnRefresh: true } });
+      gsap.to(".hbar i", { scaleX: 1, ease: "none",
+        scrollTrigger: { trigger: root.querySelector("#how"), start: "top top", end: () => "+=" + dist(), scrub: true, invalidateOnRefresh: true } });
+      // each card's mini UI arrives as the card slides in
+      root.querySelectorAll(".hcard").forEach((card, i) => {
+        gsap.from(card.querySelectorAll(".hui > *, .hui .chips span"), { opacity: 0, y: 22, duration: 0.6, ease: "power3.out", stagger: 0.12,
+          scrollTrigger: i === 0 ? { trigger: card, start: "top 70%" } : { trigger: card, containerAnimation: slide, start: "left 72%" } });
+        gsap.from(card, { scale: 0.94, opacity: 0.4, ease: "none",
+          scrollTrigger: i === 0 ? { trigger: card, start: "top bottom", end: "top 60%", scrub: true } : { trigger: card, containerAnimation: slide, start: "left 100%", end: "left 55%", scrub: true } });
+      });
     });
-    gsap.to(".pain .x i", { scaleX: 1, duration: 0.55, ease: "power2.inOut", stagger: 0.3, scrollTrigger: { trigger: root.querySelector(".pain"), start: "top 75%" } });
-    gsap.from(".mtags span", { y: 24, opacity: 0, duration: 0.7, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: root.querySelector(".mtags"), start: "top 88%" } });
-    gsap.fromTo("#finalH", { scale: 0.78 }, { scale: 1, ease: "none", scrollTrigger: { trigger: root.querySelector(".final"), start: "top 90%", end: "top 30%", scrub: true } });
-    gsap.from(".rule", { x: 60, opacity: 0, stagger: 0.1, duration: 0.9, ease: "expo.out", scrollTrigger: { trigger: root.querySelector(".rules"), start: "top 80%" } });
+    mm.add("(max-width: 899px)", () => {
+      root.querySelectorAll(".hcard").forEach((card) => gsap.from(card, { opacity: 0, y: 40, duration: 0.8, ease: "expo.out", scrollTrigger: { trigger: card, start: "top 85%" } }));
+    });
   });
 
   /* ---------- nav hides while scrolling down, comes back on scroll up ---------- */
   const navEl = $(".nav"); let ny = scrollY;
   on(window, "scroll", () => { const y = scrollY; navEl.classList.toggle("hide", y > ny && y > 200); ny = y; }, { passive: true });
 
-  /* ---------- creator-types manifesto: word gaps open and close with scroll ---------- */
-  const mtext = $("#mtext");
-  const PARAS = [
-    { lines: ["Beauty & Skincare", "Food · Fitness · Fashion", "Travel · Sports · Tech", "Parenting · Home Decor", "Music · Dance · Lifestyle"] },
-    { lines: ["Every niche.", "One search."], hot: true },
-  ];
-  let mLines = [], mMode = "", mOn = false, sm = scrollY, mDirty = true;
-  const rechunk = (words, max) => { const out = []; let cur = ""; words.forEach((w) => { if (cur && (cur + " " + w).length > max) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; }); if (cur) out.push(cur); return out; };
-  const packed = (L) => { const a = L.words[0], b = L.words[L.words.length - 1]; return b.offsetLeft + b.offsetWidth - a.offsetLeft; };
-  function measureManifesto() {
-    mLines.forEach((L) => L.words.forEach((w) => { w.style.transform = ""; }));
-    mtext.style.fontSize = "100px";
-    const W = mtext.clientWidth; let maxP = 1;
-    mLines.forEach((L) => { maxP = Math.max(maxP, packed(L)); });
-    const fs = Math.max(30, Math.min(210, (100 * W * (mMode === "d" ? 0.84 : 0.9)) / maxP));
-    mtext.style.fontSize = fs + "px";
-    mLines.forEach((L) => { L.free = Math.max(0, W - packed(L)); });
-    mDirty = true;
+  /* ---------- hero background: the WebGL "silk" (components/motion/silk.ts; user picked demo 01 on 2026-12-09) ----------
+     Runs only while the hero is on screen; a still frame with reduced motion; plain Espresso without WebGL. */
+  const silkCv = $(".silk");
+  const silk = silkCv ? createSilk(silkCv, { reduce }) : null;
+  if (silk) {
+    silk.start();
+    ScrollTrigger.create({ trigger: root.querySelector(".hero"), start: "top bottom", end: "bottom top", onToggle: (st) => (st.isActive ? silk.start() : silk.stop()) });
   }
-  function buildManifesto() {
-    const mode = innerWidth < 700 ? "m" : "d";
-    if (mode === mMode) return; mMode = mode;
-    mtext.innerHTML = ""; mLines = [];
-    PARAS.forEach((p) => {
-      const pe = document.createElement("div"); pe.className = "mpara" + (p.hot ? " hot" : ""); pe.setAttribute("aria-hidden", "true");
-      const lines = mode === "d" ? p.lines : rechunk(p.lines.join(" ").split(" "), 13);
-      lines.forEach((txt, li) => {
-        const le = document.createElement("div"); le.className = "ml";
-        const words = txt.split(" ").map((w) => { const s = document.createElement("span"); s.className = "mw"; s.textContent = w; le.appendChild(s); return s; });
-        pe.appendChild(le);
-        const ph = [], fr = [];
-        for (let k = 0; k <= words.length; k++) { ph.push(Math.random() * 6.283); fr.push(0.0016 + Math.random() * 0.0028); }
-        mLines.push({ el: le, words, ph, fr, last: li === lines.length - 1, free: 0 });
-      });
-      mtext.appendChild(pe);
-    });
-    measureManifesto();
-  }
-  function layoutManifesto(s) {
-    mLines.forEach((L) => {
-      const n = L.words.length, ws = []; let sum = 0;
-      for (let k = 0; k <= n; k++) {
-        const v = 0.5 + 0.5 * Math.sin(s * L.fr[k] + L.ph[k]); let w = 0.04 + v * v * v;
-        if (k === 0) w *= 1.2;
-        if (k === n) w = L.last ? 0.6 + w * 1.5 : w * 0.25;
-        ws.push(w); sum += w;
-      }
-      let x = 0;
-      for (let j = 0; j < n; j++) { x += (L.free * ws[j]) / sum; L.words[j].style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)"; }
-    });
-  }
-  buildManifesto();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!dead) measureManifesto(); });
-  let mrt;
-  on(window, "resize", () => { clearTimeout(mrt); mrt = setTimeout(() => { if (!dead) { buildManifesto(); measureManifesto(); } }, 120); });
-  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => { mOn = es[0].isIntersecting; }, { rootMargin: "200px 0px" }) : null;
-  if (io) io.observe(mtext); else mOn = true;
 
-  /* ---------- scroll counter [ 000 ] + manifesto gaps ---------- */
-  const navc = $("#navc"); let np = 0, nShown = -1;
-  loop(() => {
-    const target = (100 * scrollY) / Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    np += (target - np) * (reduce ? 1 : 0.14);
-    const v = Math.round(Math.min(100, Math.max(0, np)));
-    if (v !== nShown) { nShown = v; navc.textContent = String(v).padStart(3, "0"); }
-    const d = scrollY - sm;
-    if (reduce) { if (mDirty) { layoutManifesto(0); mDirty = false; } }
-    else if (mOn && (Math.abs(d) > 0.05 || mDirty)) { sm += d * 0.09; layoutManifesto(sm); mDirty = false; }
-    else if (!mOn) sm = scrollY;
+  /* ---------- soft glows in the stage and numbers bands, and the stage opening as it scrolls in ---------- */
+  const loops = [];
+  if (!reduce) ctx.add(() => {
+    const rnd = gsap.utils.random;
+    root.querySelectorAll(".sglow").forEach((g, i) => {
+      const tl = gsap.timeline({ repeat: -1, yoyo: true, defaults: { ease: "sine.inOut" } });
+      tl.to(g, { x: rnd(-120, 120), y: rnd(-120, 120), scale: rnd(0.9, 1.15), duration: 11 + i * 3 })
+        .to(g, { x: rnd(-120, 120), y: rnd(-120, 120), scale: rnd(0.92, 1.12), duration: 12 + i * 3 });
+      loops.push(tl);
+      ScrollTrigger.create({ trigger: g.parentElement, start: "top bottom", end: "bottom top", onToggle: (st) => (st.isActive ? tl.play() : tl.pause()) });
+    });
+
+    const stage = root.querySelector(".stage");
+    gsap.fromTo(stage, { clipPath: "inset(0px 24px round 36px)" }, { clipPath: "inset(0px 0px round 0px)", ease: "none",
+      scrollTrigger: { trigger: stage, start: "top 85%", end: "top 15%", scrub: true } });
+    gsap.from(".fchat > *", { opacity: 0, y: 16, duration: 0.6, ease: "power2.out", stagger: 0.18,
+      scrollTrigger: { trigger: stage, start: "top 60%" } });
+    gsap.from(".flist .frow", { opacity: 0, x: 30, duration: 0.7, ease: "expo.out", stagger: 0.14, delay: 0.5,
+      scrollTrigger: { trigger: stage, start: "top 60%" } });
   });
-
-  /* ---------- story strip follows scroll speed and direction ---------- */
-  const mt = $("#mtrack"); mt.innerHTML += mt.innerHTML;
-  let mx = 0, dir = -1, vel = 0, lastY = scrollY;
-  loop(() => {
-    const y = scrollY, dy = y - lastY; lastY = y;
-    if (dy) dir = dy > 0 ? -1 : 1;
-    vel += (Math.min(Math.abs(dy), 60) - vel) * 0.1;
-    if (!reduce) { mx += dir * (0.6 + vel * 0.25); const half = mt.scrollWidth / 2; if (mx < -half) mx += half; if (mx > 0) mx -= half; mt.style.transform = "translateX(" + mx + "px)"; }
-  });
-
-  /* ---------- cursor trail in Persimmon (fine pointers only) ---------- */
-  const cv = $("#trail");
-  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  if (!fine || reduce) cv.style.display = "none";
-  else {
-    const c2d = cv.getContext("2d");
-    const dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0;
-    const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; c2d.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    size(); on(window, "resize", size);
-    const N = 26, pts = [], mouse = { x: W / 2, y: H / 2 }; let idle = 0;
-    for (let i = 0; i < N; i++) pts.push({ x: mouse.x, y: mouse.y });
-    on(window, "pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; idle = 0; }, { passive: true });
-    const col = getComputedStyle(root).getPropertyValue("--c3").trim() || "#E4643A";
-    loop(() => {
-      idle++;
-      pts[0].x += (mouse.x - pts[0].x) * 0.45; pts[0].y += (mouse.y - pts[0].y) * 0.45;
-      for (let i = 1; i < N; i++) { pts[i].x += (pts[i - 1].x - pts[i].x) * 0.42; pts[i].y += (pts[i - 1].y - pts[i].y) * 0.42; }
-      c2d.clearRect(0, 0, W, H);
-      c2d.lineCap = "round"; c2d.lineJoin = "round"; c2d.strokeStyle = col;
-      for (let j = 1; j < N; j++) {
-        const t = 1 - j / N;
-        c2d.globalAlpha = t * (idle > 90 ? Math.max(0, 1 - (idle - 90) / 40) : 1);
-        c2d.lineWidth = 1 + t * 9;
-        c2d.beginPath(); c2d.moveTo(pts[j - 1].x, pts[j - 1].y); c2d.lineTo(pts[j].x, pts[j].y); c2d.stroke();
-      }
-      c2d.globalAlpha = 1; c2d.fillStyle = col;
-      c2d.beginPath(); c2d.arc(pts[0].x, pts[0].y, 5, 0, Math.PI * 2); c2d.fill();
-    });
-  }
 
   return function cleanup() {
     dead = true;
+    if (silk) silk.destroy();
+    loops.forEach((tl) => tl.kill());
     offs.forEach((off) => off());
-    clearTimeout(mrt);
-    if (io) io.disconnect();
     if (mm) mm.revert();
     ctx.revert();
     gsap.ticker.remove(lenisTick);

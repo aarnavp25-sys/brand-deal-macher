@@ -1,8 +1,10 @@
 """Apply web/db/migrations/*.sql to the "database" Supabase project through the Management API.
 
-Usage (from the repo root):  python3 web/db/migrate.py [--check]
+Usage (from the repo root):  python3 web/db/migrate.py [--check] [--from NNN]
 Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_ACCESS_TOKEN from the environment or web/.env.local.
-Every migration is idempotent, so running all of them again is safe. --check only prints the state.
+--check only prints the state. --from 015 applies only files numbered 015 and up.
+NOTE (2026-12-09): running ALL files again is no longer safe: 002 sets llm_calls kinds to chat/product/review only,
+and the table now has "voice"/"agent" rows, so 002 fails (rolled back, nothing changes). Apply new files with --from.
 Python 3 stdlib only.
 """
 import json, os, pathlib, sys, urllib.error, urllib.request
@@ -50,7 +52,10 @@ def main():
     ref = e["NEXT_PUBLIC_SUPABASE_URL"].split("//")[1].split(".")[0]
     token = e["SUPABASE_ACCESS_TOKEN"]
     if "--check" not in sys.argv:
+        start = sys.argv[sys.argv.index("--from") + 1].zfill(3) if "--from" in sys.argv else "000"
         for f in sorted((HERE / "migrations").glob("*.sql")):
+            if f.name[:3] < start:
+                continue
             query(ref, token, f.read_text())
             print("applied", f.name)
     for row in query(ref, token, CHECK):

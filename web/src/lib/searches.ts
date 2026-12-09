@@ -1,7 +1,7 @@
 import "server-only";
 import { admin } from "@/lib/supabase/admin";
 import { UserError } from "@/lib/errors";
-import { BriefSchema, type Draft, KINDRED_DECIDES, MAX_EXPLAINS, type StepId, TypedName, guessCategory, nextStep, parseAnswer } from "@/lib/brief";
+import { BriefSchema, type Draft, KINDRED_DECIDES, MAX_EXPLAINS, type StepId, TypedName, buyersFromWords, guessCategory, nextStep, parseAnswer } from "@/lib/brief";
 import { type Line, describe, lines, parseTyped } from "@/lib/conversation";
 import { countMatches } from "@/lib/filters";
 import { type ResultsV3, facets } from "@/lib/matching";
@@ -36,6 +36,8 @@ export type Msg = {
   suggests?: string[];
   at: string;
   before?: StoredBrief;
+  /** agent replies (lib/agent): creator handles to show as cards (only handles the tools returned), and an in-site link */
+  agent?: { cards: string[]; link?: string };
 };
 export type Status = "chatting" | "ready" | "searching" | "done" | "failed";
 
@@ -47,6 +49,7 @@ export type Search = {
   brief: StoredBrief | null;
   results: Results | null;
   error: string | null;
+  unlocked_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -56,7 +59,7 @@ const MAX_MESSAGES = 60;
 /** How many times one chat can go back to change an answer (each change can run the AI again). */
 const MAX_EDITS = 12;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLS = "id,title,status,messages,brief,results,error,created_at,updated_at";
+const COLS = "id,title,status,messages,brief,results,error,unlocked_at,created_at,updated_at";
 
 export { UserError };
 
@@ -70,7 +73,7 @@ function toMsgs(ls: Line[]): Msg[] {
 export async function listSearches(userId: string) {
   const { data, error } = await admin()
     .from("brand_searches")
-    .select("id,title,status,brief,results,created_at")
+    .select("id,title,status,brief,results,unlocked_at,created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -85,6 +88,7 @@ export async function listSearches(userId: string) {
       status: r.status as Status,
       categories: cats,
       count: resultCount(res),
+      unlocked: Boolean(r.unlocked_at),
       created_at: r.created_at as string,
     };
   });
@@ -132,6 +136,35 @@ export async function createSearch(userId: string, name = ""): Promise<string> {
 }
 
 /**
+ * Finds the creators for a complete brief: the AI review + Kindred Score when LLM_REVIEW=true and AI is on, else the
+ * code-only ranking (lib/rank.ts). Shared by the button chat (answer) and the agent's find_creators tool (lib/agent),
+ * so both always rank the same way. `draft` must have every brief field except `product` (filled from what the AI
+ * understood when the brand promotes the brand in general).
+ */
+export async function findResults(draft: StoredBrief, ids: { userId: string; searchId: string }): Promise<{ brief: ReturnType<typeof BriefSchema.parse>; info: ProductInfo; results: Results }> {
+  // No product question (one-thing brand, or "my brand in general"): the brand's offering is what creators promote.
+  if (!draft.product) draft.product = (draft.product_info?.product_type || draft.brand?.name || "our brand").slice(0, 160);
+  const brief = BriefSchema.parse(draft);
+  const info = draft.product_info?.product_type ? draft.product_info : await understandProduct(brief.about, brief.product, ids);
+  let results: Results;
+  // Demo (user, 2026-11-26): top 20 by the candidate score, no LLM. The AI review runs only when LLM_REVIEW=true.
+  const aiReview = process.env.LLM_REVIEW === "true" && llmEnabled();
+  try {
+    if (!aiReview) throw new LLMUnavailable("off");
+    results = await reviewCreators(brief, info, ids);
+  } catch (e) {
+    if (!(e instanceof LLMUnavailable)) console.error(e);
+    try {
+      results = await rankCreators(brief);
+    } catch (e2) {
+      console.error(e2);
+      throw new UserError("Couldn't load creators right now. Try that again in a minute.", 503);
+    }
+  }
+  return { brief, info, results };
+}
+
+/**
  * Saves the answer to the current question and adds the next question. After the last question the creators are
  * found and stored right away (status "done").
  */
@@ -174,6 +207,10 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
     draft.product_info = u.product;
   }
   if (step.id === "product") draft.product_info = await understandProduct(draft.about ?? "", draft.product ?? "", ids);
+  // the brand's own answer always wins over what Kindred read from its words
+  if (step.id === "customer_gender") draft.buyers_from_words = false;
+  if (step.id === "creator") draft.creator_from_words = false;
+  buyersFromWords(draft);
   // "Let Kindred decide": the categories the AI tied to the brand (its main one + up to 2 close ones); without AI, the
   // keyword guess; nothing found = all categories.
   if (step.id === "categories" && (draft.categories as string[] | undefined)?.includes(KINDRED_DECIDES)) {
@@ -192,25 +229,7 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
     messages.push(...toMsgs(lines(step.id, draft, { ...ctx, count })));
     update = { brief: draft, messages, status: "chatting" };
   } else {
-    // No product question (one-thing brand, or "my brand in general"): the brand's offering is what creators promote.
-    if (!draft.product) draft.product = (draft.product_info?.product_type || draft.brand?.name || "our brand").slice(0, 160);
-    const brief = BriefSchema.parse(draft);
-    const info = draft.product_info?.product_type ? draft.product_info : await understandProduct(brief.about, brief.product, ids);
-    let results: Results;
-    // Demo (user, 2026-11-26): top 20 by the candidate score, no LLM. The AI review runs only when LLM_REVIEW=true.
-    const aiReview = process.env.LLM_REVIEW === "true" && llmEnabled();
-    try {
-      if (!aiReview) throw new LLMUnavailable("off");
-      results = await reviewCreators(brief, info, { userId, searchId: id });
-    } catch (e) {
-      if (!(e instanceof LLMUnavailable)) console.error(e);
-      try {
-        results = await rankCreators(brief);
-      } catch (e2) {
-        console.error(e2);
-        throw new UserError("Couldn't load creators right now. Try that again in a minute.", 503);
-      }
-    }
+    const { brief, info, results } = await findResults(draft, ids);
     messages.push(...toMsgs(lines(step.id, draft, { ...ctx, count: resultCount(results) ?? 0 })));
     update = { brief: { ...brief, product_info: info, brand: draft.brand, focus: draft.focus, edits: draft.edits }, messages, status: "done", results, error: null };
   }

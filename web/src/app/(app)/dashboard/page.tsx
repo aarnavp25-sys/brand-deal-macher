@@ -5,11 +5,16 @@ import { listSearches } from "@/lib/searches";
 import { dateShort } from "@/lib/format";
 import { DeleteSearch } from "@/components/DeleteSearch";
 import { CheckBox } from "@/components/check/CheckBox";
+import { DashboardAsk } from "@/components/DashboardAsk";
+import { Cinematic } from "@/components/motion/Cinematic";
+import { SilkBackground } from "@/components/motion/SilkBackground";
+import { Highlight } from "@/components/motion/Highlight";
+import { WordRoll } from "@/components/motion/WordRoll";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 const STATUS: Record<string, string> = {
-  chatting: "Chat not finished",
+  chatting: "Unfinished",
   ready: "Ready to search",
   searching: "Searching",
   done: "Done",
@@ -30,95 +35,95 @@ export default async function Dashboard() {
   const open = searches.length - done.length;
 
   return (
-    <div>
-      <p className="mono text-sm font-semibold uppercase tracking-[0.08em] text-accent-text">Dashboard</p>
-      <h1 className="display mt-2 text-4xl font-extrabold md:text-5xl">{first ? `Hi ${first}!` : "Welcome to Kindred"}</h1>
-      <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-muted">
-        Find Instagram creators who can actually sell your product.
+    <div className="dash-dark pb-10">
+      {/* the landing hero's silk, behind the whole page */}
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden>
+        <SilkBackground />
+      </div>
+      {/* greeting in the handwriting font (.hand = Reenie Beanie), 2026-12-09 */}
+      <Cinematic className="hand text-[88px] leading-[0.9] md:text-[150px]">{first ? `Hi ${first}.` : "Welcome."}</Cinematic>
+      <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
+        Find Instagram creators for your <WordRoll words={["clothing brand", "skincare brand", "home bakery", "jewellery brand", "fitness brand"]} />.
       </p>
 
-      <section className="card mt-8 flex flex-col gap-5 border-espresso bg-espresso p-7 text-espresso-ink md:flex-row md:items-center md:justify-between md:p-9">
-        <div>
-          <h2 className="display text-2xl font-bold md:text-3xl">Start a new search</h2>
-          <p className="mt-2 max-w-[52ch] leading-relaxed opacity-80">
-            Five quick questions about your brand and product. Kindred checks creators&rsquo; real reels and shows who fits, with the reason.
-          </p>
-        </div>
-        <Link href="/find" className="btn btn-accent h-12 shrink-0 px-7 text-base">
-          Find creators
-        </Link>
-      </section>
-
-      <section className="card mt-4 p-6 md:p-7">
-        <h2 className="display text-xl font-bold md:text-2xl">Check any creator</h2>
-        <p className="mt-1 max-w-[60ch] leading-relaxed text-muted">
-          Type an Instagram handle: audience health, every number, what they post and their past collabs.
-        </p>
-        <div className="mt-4">
-          <CheckBox />
+      {/* One big action (redesign 2026-12-09): the box starts the chat with the brand's first words. */}
+      <section className="relative mt-10 overflow-hidden rounded-[32px] border border-white/10 bg-[rgb(20_13_10/0.35)] p-7 text-espresso-ink backdrop-blur-sm md:p-11">
+        <div className="relative grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
+          <div>
+            <p className="eyebrow text-espresso-ink/70">New search</p>
+            <Cinematic as="h2" delay={0.5} className="display mt-4 text-[44px] md:text-[64px]">
+              Tell us what you <Highlight delay={1.6}>make</Highlight>.
+            </Cinematic>
+            <p className="mt-3 text-lg text-espresso-ink/75">We&rsquo;ll find the creators who already film it.</p>
+            <DashboardAsk />
+          </div>
+          {creators > 0 && (
+            <p className="grid gap-1 text-sm opacity-80 md:text-right">
+              <span className="num-apple text-[40px] font-bold leading-none opacity-100">{creators}</span>
+              creators found so far
+            </p>
+          )}
         </div>
       </section>
 
-      <section className="card mt-4 flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between md:p-7">
-        <div>
-          <h2 className="display text-xl font-bold md:text-2xl">Know a creator who should be here?</h2>
-          <p className="mt-1 max-w-[56ch] leading-relaxed text-muted">
-            Add their Instagram handle. We check their reels and list them if they fit.
-          </p>
-        </div>
-        <Link href="/add-creator" className="btn btn-ghost h-11 shrink-0 px-6">
-          Add a creator
-        </Link>
-      </section>
+      <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_340px]">
+        <section>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="title text-[22px]">Your searches</h2>
+            {searches.length > 0 && (
+              <p className="text-sm text-muted">
+                <span className="num-apple font-semibold text-ink">{searches.length}</span> {searches.length === 1 ? "search" : "searches"}
+                {open > 0 && <> · {open} not finished</>}
+              </p>
+            )}
+          </div>
+          {searches.length === 0 ? (
+            <p className="mt-6 border-y border-line py-8 text-muted">Your first search will show up here, so you can open its creators again any time.</p>
+          ) : (
+            <ul className="mt-3">
+              {searches.map((s, i) => {
+                const href = s.status === "done" ? `/results/${s.id}` : `/find/${s.id}`;
+                const doneRow = s.status === "done";
+                return (
+                  <li key={s.id} className="rise group flex items-center gap-4 border-b border-line px-1 py-5 transition-colors hover:bg-surface md:px-3" style={{ ["--i" as string]: Math.min(i + 8, 16) }}>
+                    <Link href={href} className="min-w-0 flex-1">
+                      <p className="truncate text-lg font-semibold">{s.title || "Untitled search"}</p>
+                      <p className="mt-1 truncate text-sm text-muted">
+                        {[s.categories, s.count != null ? `${s.count} creators` : null, dateShort(s.created_at)].filter(Boolean).join(" · ")}
+                      </p>
+                    </Link>
+                    <span className={`mono hidden rounded-lg px-2.5 py-1.5 text-xs sm:inline ${doneRow ? "bg-ok/15 text-ok" : "bg-accent-soft text-accent-text"}`}>
+                      {STATUS[s.status] ?? s.status}
+                    </span>
+                    <Link href={href} className="text-lg text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-label={doneRow ? "View creators" : "Continue the chat"}>
+                      →
+                    </Link>
+                    <DeleteSearch id={s.id} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-4 text-xs text-muted">Saved to your Google account. Nobody else can see them.</p>
+        </section>
 
-      {searches.length > 0 && (
-        <dl className="mt-6 grid grid-cols-3 gap-3">
-          <Stat label="Searches done" value={done.length} />
-          <Stat label="Creators found" value={creators} />
-          <Stat label="Chats not finished" value={open} />
-        </dl>
-      )}
-
-      <h2 className="display mt-12 text-2xl font-bold">Your searches</h2>
-      <p className="mt-1 text-sm text-muted">Saved to your Google account. Nobody else can see them.</p>
-
-      {searches.length === 0 ? (
-        <div className="card mt-5 p-7">
-          <p className="font-semibold">No searches yet</p>
-          <p className="mt-1 text-muted">Your first search will show up here, so you can open its creators again any time.</p>
-        </div>
-      ) : (
-        <ul className="mt-5 grid gap-3">
-          {searches.map((s) => {
-            const href = s.status === "done" ? `/results/${s.id}` : `/find/${s.id}`;
-            return (
-              <li key={s.id} className="card flex items-center gap-4 p-5">
-                <Link href={href} className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-semibold">{s.title || "Untitled search"}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {[s.categories, STATUS[s.status], s.count != null ? `${s.count} creators` : null, dateShort(s.created_at)]
-                      .filter(Boolean)
-                      .join("  /  ")}
-                  </p>
-                </Link>
-                <Link href={href} className="btn btn-ghost hidden h-9 px-4 text-sm sm:inline-flex">
-                  {s.status === "done" ? "View creators" : "Continue"}
-                </Link>
-                <DeleteSearch id={s.id} />
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="card p-5">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="display mt-1 text-3xl font-extrabold tabular-nums">{value}</dd>
+        <aside className="grid content-start gap-4">
+          <div className="rounded-[22px] bg-surface p-6">
+            <h3 className="title text-lg">Check any creator</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">Paste a handle: audience health, numbers, past collabs.</p>
+            <div className="mt-4">
+              <CheckBox compact />
+            </div>
+          </div>
+          <div className="rounded-[22px] bg-surface p-6">
+            <h3 className="title text-lg">Know a creator who should be here?</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">We check their reels and list them if they fit.</p>
+            <Link href="/add-creator" className="mt-4 inline-flex border-b-[1.5px] border-espresso pb-0.5 text-[15px] font-semibold text-espresso">
+              Add a creator →
+            </Link>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

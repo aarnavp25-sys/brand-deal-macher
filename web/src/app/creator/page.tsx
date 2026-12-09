@@ -40,16 +40,16 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
   return (
     <CreatorShell right={<span className="px-3 py-2 opacity-80">@{acc.username}</span>}>
       {sp.welcome && (
-        <p role="status" className="mb-6 rounded-[12px] border border-line bg-surface p-3 text-sm">
+        <p role="status" className="mb-6 rounded-xl bg-surface p-3.5 text-sm">
           You&rsquo;re signed in with Instagram. Welcome to Kindred!
         </p>
       )}
 
-      <section className="flex flex-wrap items-center gap-4">
-        <Avatar src={acc.profile_picture_url} name={acc.username} size={72} />
-        <div>
-          <h1 className="display text-3xl font-extrabold md:text-4xl">@{acc.username}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <section className="flex flex-wrap items-center gap-5">
+        <Avatar src={acc.profile_picture_url} name={acc.username} size={84} />
+        <div className="min-w-0">
+          <h1 className="display break-all text-[44px] normal-case md:text-[72px]">@{acc.username}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
             <span className="font-semibold text-ok">✓ Verified with Instagram</span>
             <span className={status.tone}>● {status.text}</span>
           </p>
@@ -59,47 +59,44 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">{list.reason}</p>
       )}
       {acc.status === "disconnected" && (
-        <p role="alert" className="mt-4 max-w-xl rounded-[12px] border border-line bg-surface p-3 text-sm text-accent-text">
+        <p role="alert" className="mt-4 max-w-xl rounded-xl bg-accent-soft p-3.5 text-sm text-accent-text">
           Instagram access was removed. <a href="/api/creator/instagram/start" className="font-semibold underline">Sign in with Instagram again</a> to update your numbers.
         </p>
       )}
 
-      <div className="mt-8 grid gap-5 md:grid-cols-2">
-        <section className="card p-6">
-          <h2 className="label">Your numbers</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-xs text-muted">Followers</dt>
-              <dd className="num-apple mt-1 text-2xl font-semibold">{compact(acc.followers)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Posts</dt>
-              <dd className="num-apple mt-1 text-2xl font-semibold">{compact(acc.media_count)}</dd>
-            </div>
-          </dl>
-          <p className="mt-4 text-xs text-muted">
-            {acc.last_sync_at ? `Updated from Instagram ${new Date(acc.last_sync_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : "Not updated yet"}
-          </p>
-        </section>
-
-        <section className="card p-6">
-          <h2 className="label">Brand interest · last 30 days</h2>
-          <p className="mt-4">
-            <span className="num-apple text-4xl font-semibold">{interest.total}</span>{" "}
-            <span className="text-muted">brand {interest.total === 1 ? "search" : "searches"} showed you</span>
+      {/* Numbers and brand interest in one Espresso band (redesign 2026-12-09). */}
+      <section className="mt-10 grid gap-8 rounded-[32px] bg-espresso p-7 text-espresso-ink md:grid-cols-[1fr_1fr_1.4fr] md:p-10">
+        <div>
+          <p className="mono text-[11px] uppercase tracking-[0.1em] opacity-70">Followers</p>
+          <p className="num-apple mt-2 text-5xl font-bold">{compact(acc.followers)}</p>
+        </div>
+        <div>
+          <p className="mono text-[11px] uppercase tracking-[0.1em] opacity-70">Posts</p>
+          <p className="num-apple mt-2 text-5xl font-bold">{compact(acc.media_count)}</p>
+        </div>
+        <div>
+          <p className="mono text-[11px] uppercase tracking-[0.1em] opacity-70">Brand interest · last 30 days</p>
+          <p className="mt-2">
+            <span className="num-apple text-5xl font-bold">{interest.total}</span>{" "}
+            <span className="opacity-80">brand {interest.total === 1 ? "search" : "searches"} showed you</span>
           </p>
           {interest.byCategory.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
               {interest.byCategory.slice(0, 6).map(([c, n]) => (
-                <li key={c} className="chip">
-                  {c} <span className="num-apple ml-1 opacity-60">{n}</span>
+                <li key={c} className="rounded-full bg-white/10 px-3 py-1 text-[13px]">
+                  {c} <span className="num-apple ml-1 opacity-70">{n}</span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-muted">Brand names are never shown, only the kind of brand.</p>
-        </section>
+          <p className="mt-3 text-xs opacity-70">Brand names are never shown, only the kind of brand.</p>
+        </div>
+        <p className="text-xs opacity-60 md:col-span-3">
+          {acc.last_sync_at ? `Updated from Instagram ${new Date(acc.last_sync_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : "Not updated yet"}
+        </p>
+      </section>
 
+      <div className="mt-5 grid gap-5 md:grid-cols-2">
         <section className="card p-6 md:col-span-2">
           <h2 className="label">Your audience · from Instagram, last 30 days</h2>
           {age.length || gender.length || cities.length ? (

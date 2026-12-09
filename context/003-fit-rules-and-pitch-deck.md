@@ -264,3 +264,71 @@ Open:
 - This journal entry, INDEX and docs/outreach-and-meta-apis.md are not committed yet.
 - Friend's tester invite still pending; the old :3000 dev server still runs (can be stopped); Docker must stay on for new checks.
 - Later: App Review + Business Verification (creator login for all, Marketplace Discovery + Messaging), Business Discovery test (needs Kindred's own Instagram professional account), shortlist/tracker, audience health on result cards, growth snapshots, commenter check.
+
+---
+
+## S-035 · 2026-12-07 → 2026-12-09 · Email outreach live (Gmail not yet switched on); Google Cloud setup started; search loader: photo tunnel → wormhole → parked, simple "Finding your best creators" card live; voice typing live (OpenRouter Gemini) + silence fix; unknown Opus spend on the OpenRouter key; harness / creator-side / voice plans
+
+Asked:
+- "theek hai, email wala banao, aur saath mein email wala ban jaaye. uske baad mere ko batayein, Instagram wala apan kaise kar sakte hain."
+- "aur yeh jo tu Google Cloud wala keh raha hai, wo kya keh raha hai? achhe se samjha ... jo email rehta hai na, wo proper English mein hona chahiye."
+- "ise testing hi rehne de. apan saari cheezein, jo Instagram ki API ki hain ... ek saath ... production mein daal denge ... testing mein mera mail ID add karna hai"
+- "Instagram wala apan kaise kar sakte hain, step by step achhe se, jo tune pehle achhe se saari possibilities check kari ... (official and unofficial)"
+- "email wala push kar de. sirf abhi itna kari: email wala commit kar de, push kar aur deploy kar de achhe se."
+- Tunnel: "jab searching ka time aata hai ... photo tunnel type bana de, jismein bahut saare Instagram ke photos aur random Pinterest se uthaye hue bahut saare photos hon"; then "rukna, main kahun, waise banana"; then a long English spec "recreate the 3D Infinite Photo Tunnel animation shown in the attached reference video" (no video was attached) + "samjha aisa tu jab ai search kar raha ho tab hona chaiye"; "dall di" (Unsplash key); "haan commit push aur deploy kar de".
+- "pheli baat toh bohot hi slow hai attak raha hai aur bohot se problem hai usse as a warm hole animation de lag ho raha hai woh sab hata"
+- "wo hata de isme se, aur iske bina result dikha: normal search aur koi basic sa animation ... 'candidate is finding best creator' dikh jaaye ... wo baad mein karenge"; "Locally run karke dikha, mujhe kaisa dikh raha hai."; "commit push aur deploy kar de".
+- "mera open router check karke bata ki aaj konse credits use hue hai aur maine toh use kare hi nhi toh kaise ho rahe hao"
+- "mujhe sir keh rahe hai isme chat kar rahe hai usme harnees add karde uska mtlb kya hai"; "agent harness wala plan bana de ... isse fayada kya hoga aur abhii jo hai usse better hoga ya nhii"; later "harness kaise add karege aur usme kuch kharcha aayega".
+- Creator side: "as a creator hum usko kaise benifit kar sakte hai"; "creators bhi brand bhii dhund paaye"; "konse brand dikhane hai woh kaise decide karege"; "creators ko kaise grow karwa sakte hai"; a pasted paragraph on "85% of the creators ko poore saal brand deal nahi milte ... creator part ka kya?"; then "haa ye ek part rakh".
+- Voice: "mere sir keh rahe hai jab chat kar rahe hai usme voice add karde"; "ek baar browser ka apna mic wala daal ... locally bata"; "sunn openrouter wala hii daalde ... aur locally mujhe check karne de"; "wo ek pehle se example diya hua type kar raha hai. aisa kyun?"; "we are a fashion brand. We create street style clothes for men. ... woh usse barabar sunn hii nhii pa raha hai english ko bhii barabar"; "sunn result sahi aur saari cheeze barabara hai"; "commit push aur deploy kar de".
+
+Done:
+- **Email outreach** (commit 98fd0e6, deploy kindred-rlhbzimvk): migration 012 (`brand_gmail`, `outreach_campaigns`, `outreach_messages` unique user_id+username, `outreach_optout`), `web/src/lib/outreach/{secure,gmail,compose,index}.ts`, routes `api/outreach/{google/start,google/callback,google/disconnect,search/[id],search/[id]/send,search/[id]/instagram,messages/[id],optout,cron}`, page `/results/[id]/contact` (`components/outreach/Outreach.tsx`: Gmail step on Espresso, offer form, per-creator preview/edit, "Copy DM + open Instagram", tracker), `/optout` page, results-page "Contact these creators" bar, `web/vercel.json` daily cron 04:30 UTC, `proxy.ts` lets `/api/outreach/optout` POST without Origin, `jsonBody(req, max)`, privacy page Gmail + Limited Use lines, `web/db/gmail_secrets.py`, `web/db/outreach_test.py` (61 checks, fake Gmail). Template rewritten in proper English with a link to the creator's own fitting reel (AI reel notes are not quoted). Durable → docs/website.md "Contact creators".
+- Live checks after deploy: contact page renders and says sending is not switched on (no Gmail secrets yet), 401/403/404s, opt-out 400 on bad token, privacy lines.
+- **Google Cloud, done by the user with screenshots (project "kindred", the sign-in project):** Gmail API enabled; Data access → `.../auth/gmail.send` added and saved (first "Update" added nothing). Audience showed Publishing status **Testing** with "Publish app" greyed ("complete your configuration on the Branding page"). User chose to stay in Testing and add own email as a test user (asked to do it; not confirmed). Not done yet: OAuth client "Kindred Gmail" + redirect URIs, `gmail_secrets.py`.
+- Instagram explained with a fresh search (durable part → docs/outreach-and-meta-apis.md "Re-checked 2026-12-08").
+- **Search-loading photo tunnel** (commit 9311775, deploy kindred-mv3lstq1r): Unsplash chosen by the user (Pinterest ruled out); `lib/tunnel.ts`, `GET /api/searches/[id]/tunnel`, migration 013 `tunnel_photo_cache`, CSP `img-src images.unsplash.com`, `web/db/unsplash_secret.py` (the user created the Unsplash app and ran it: key in `.env.local` + Vercel Secret). First build: CSS 3D, 16 rings × 14 panels.
+- **Wormhole** after the user reported lag: `PhotoTunnel.tsx` rewritten as one `<canvas>` (20 rings × 11 photos, swirl, light streaks, glowing throat, text low, backdrop/vignette in CSS, DPR ≤ 1/1.25); measured ~0.5 ms script per frame at 1440×900 @2x.
+- **Then parked:** `Chat.tsx` `FindingCreators` card ("Finding your best creators", sweeping Persimmon bar, 4 honest steps, "Found them. Opening your creators…") replaced the tunnel (commit f5ed987, deploy kindred-m7v1ff2el; live run 10.8 s, all four steps seen). Wormhole code stays in the repo, not imported. Durable → docs/website.md "While the search runs" + "Search-loading wormhole (PARKED)".
+- **Voice typing:** browser Web Speech hook tried locally (`useDictation`), then replaced on the user's word by recording → 16 kHz WAV in the browser → `POST /api/voice` → `lib/voice.ts` google/gemini-3.1-flash-lite via OpenRouter (migration 014 kind `voice`, Permissions-Policy `microphone=(self)`, privacy line) (commit 09c6431, deploy kindred-etdqau8pg). Silence fix + live mic level bars (commit e973c58, deploy kindred-ju78emn9c; live: silence 422 without an AI call, speech exact). Durable → docs/website.md "Voice typing in the chat".
+- **OpenRouter check (2026-12-08):** key usage that UTC day $0.162 = 7 requests 3:44–3:52 PM IST, **Claude Opus 5.5, streaming, App "http://localhost:3000/", identical 3,358 input tokens**, API key named "brand deal matcher" (user's screenshots of OpenRouter Logs). Not Kindred: site uses Haiku 5.5 without streaming and logs every call (`llm_calls` had none that day); worker idle since 2026-12-06; no code anywhere uses Opus or sends HTTP-Referer; key found only in the two `.env` files and one Claude Code transcript under `~/.claude/projects/`. Source not identified. Key rotation recommended; not done.
+- Plans given in chat only: agent harness (6 tools over existing code, guardrails, eval harness, hybrid with buttons; cost from real calls ≈ $0.002 a message, $0.015–0.02 a conversation); creator side (benefits that exist, "Brands for you" with a deterministic brand-fit score, growth report, creator–creator collabs, impact metric); voice options.
+- `/context-read` at the start; memory `google-oauth-testing-until-meta` written.
+
+Did not work:
+- Tunnel v1 rendered unstyled at the bottom of the page (a 102,904 px tall div): **CSS modules get no class names in this project** (the Turbopack `*.css` rule sends every CSS file through the Tailwind loader), so `styles.x` was undefined; also `position: fixed` was trapped by a transformed parent. Fixed with prefixed global CSS + `createPortal` to `<body>`.
+- Tunnel v1 stuttered on the user's Retina Mac (224 composited 3D layers) → canvas wormhole.
+- Playwright's own window ran requestAnimationFrame at ~32/s even with nothing animating, so its fps numbers meant nothing; measured the frame's own script time instead.
+- Magic links are one-time: reusing one in a new Playwright context gave `/login?error=link`.
+- `python -m http.server` behind Playwright `route.fetch` gave ECONNRESET under parallel image requests (private visual test with local sample photos); bodies were cached first.
+- Live API test assumed the keyword chat flow; production AI adds `confirm` ("yes") and `focus` ("product") steps.
+- **Voice: Gemini invents text for silence.** With the first prompt 5 s of silence came back as "Actually humein 50,000 to 20,000 ke beech mein creators chahiye…" (the prompt's examples) and hiss as "Hamara mission hai 50,000 creators ko empower karna."; an example-free prompt still turned pure silence into "Hello, kaise ho?". Fixed by a loudness gate in browser and server before any AI call. The user's own clips (saved locally for debugging, then deleted): one quiet/choppy clip → NO_SPEECH, one lost the soft ending "for men", the Hinglish one was right.
+- OpenRouter Activity API: 403 "Only management keys can fetch activity for an account". Chrome history read: "Operation not permitted" (macOS privacy).
+- zsh glob "no matches found" aborted two shell searches; `git rev-parse` with two refs printed "fatal: Needed a single revision" (the push itself had succeeded).
+- Unsplash query "cotton kurta set" used product word "cotton" and returned cotton-plant photos among fashion ones.
+
+Established:
+- Brand search title = the product (e.g. "Masala chai premix").
+- Real AI call costs (llm_calls, 2026-12-09): product median $0.00012 (1,801 tokens in), review $0.00117 (6,666), voice $0.00015 (295). Site AI spend $0.445 of the $1 cap. OpenRouter account at 2026-12-08: $18.50 bought, $15.63 used; this key $14.68 (another key used the rest).
+- Live search with AI: 9.4–10.8 s from "Find my creators" to results.
+- Data for the creator side (2026-12-08/09): 664 creators with AI profiles, 298 with a brand collab seen in the last 12 reels, 937 distinct collab brands (95 with 2+ creators), 342 done brand searches (tests included). No collab seen: 10–25K 66%, 25–50K 51%, 50–100K 45%, all 55% (<10K only 7 creators). Reel format vs the creator's own median views (663 creators, 8,034 reels): skit/comedy 1.09x, vlog 1.07x, recipe 1.04x, tutorial 1.02x, talking to camera 0.99x, review/unboxing 0.97x, aesthetic montage 0.94x.
+- OpenRouter models with audio input include gemini-3.1-flash-lite, gemini-3.5/3.6/3.7/3.8-flash, openai/gpt-audio(-mini), mistral voxtral (list of 2026-12-09).
+- macOS `say` voices for tests: en_IN Aman/Rishi/Tara, hi_IN Lekha; `afconvert -f WAVE -d LEI16@16000 -c 1`.
+- Unsplash demo key: 50 requests an hour.
+
+User decided:
+- Email outreach: build it; template only; proper English; push + deploy. WhatsApp stays parked.
+- Google OAuth app stays in Testing (own email as test user) until everything is taken to production together with the Meta App Review (memory `google-oauth-testing-until-meta`).
+- Tunnel photos from Unsplash; then the wormhole; then **removed from search and parked** ("wo baad mein karenge"); simple loading card instead (approved after a local look).
+- Voice: OpenRouter (not the browser's speech API); deployed with the silence fix.
+- Creator-side ideas parked ("ye ek part rakh"); agent harness: plan wanted, build not yet started.
+- UI changes are shown locally in the user's Chrome before deploy when asked ("Locally run karke dikha").
+
+Open:
+- Gmail sending: user creates OAuth client "Kindred Gmail" (redirects `https://kindred-eta-black.vercel.app/api/outreach/google/callback` and `http://localhost:3000/...`), confirms own email as Google test user, runs `python3 web/db/gmail_secrets.py`; then redeploy and a real test to the user's second email.
+- OpenRouter key rotation (script not written), then stop the old `next dev` on :3000 (pid from 2026-12-01).
+- Agent harness: decisions pending (AI cap $1 → $3?, OpenRouter top-up $5–10, key rotation, mentor's confirmation); then step 1 (loop + tools + guardrails) and the eval harness.
+- Parked: wormhole (code in `PhotoTunnel.tsx`, `api/searches/[id]/tunnel` still exists), creator-side features, Instagram Messaging API (needs Udyam → Business Verification → App Review).
+- Voice extras offered, not built: gain normalisation, 0.4 s tail after stop.
+- Still from S-033/S-034: Meta dashboard privacy/terms/deletion URLs unconfirmed; friend's tester invite; Docker must be on for new creator checks.

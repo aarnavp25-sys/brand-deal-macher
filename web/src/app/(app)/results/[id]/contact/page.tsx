@@ -24,7 +24,11 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
     brandSentToday(brand.id),
     lastOffer(brand.id),
   ]);
-  const g = (await searchParams).gmail;
+  const sp = await searchParams;
+  const g = sp.gmail;
+  // ?pick=a,b: creators the chat agent pre-selected (lib/agent open_outreach); only creators of this search count
+  const pick = typeof sp.pick === "string" ? sp.pick.toLowerCase().split(",").slice(0, 20) : [];
+  const picked = t.list.filter((x) => pick.includes(x.username.toLowerCase())).map((x) => x.username);
   return (
     <div>
       <Link href={`/results/${id}`} className="text-sm text-muted hover:text-ink">
@@ -49,6 +53,7 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
         }}
         setup={gmailConfigured()}
         gmailResult={typeof g === "string" ? g : null}
+        preselect={picked}
       />
     </div>
   );

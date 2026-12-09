@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CREATOR_GENDERS, type Draft, KINDRED_DECIDES, LANGUAGES, type Step, followersLabel, kFormat, nextStep } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, FOLLOWERS_STEP, type Facet, countMatches } from "@/lib/filters";
-import type { ChatView } from "@/lib/chat-view";
+import type { ChatView, ViewMsg } from "@/lib/chat-view";
+import type { AgentCard } from "@/lib/agent/cards";
 import { useVoiceTyping } from "@/components/useVoiceTyping";
+import { FIRST_ANSWER_KEY } from "@/components/DashboardAsk";
 
 /*
   The "Find creators" chat. It should feel like texting, not filling a form (user, 2026-11-26):
@@ -12,12 +14,14 @@ import { useVoiceTyping } from "@/components/useVoiceTyping";
   every question can be answered by tapping or by typing, and problems come back as a Kindred line, not a red error.
 */
 
-type Props = { initial: ChatView; facets: Facet[] };
+/** `agent` set = the chat agent is on (lib/agent): the message box talks to the agent, the button questions stay as
+ *  quick replies, and replies can carry creator cards (data from the server, never from the model's text). */
+type Props = { initial: ChatView; facets: Facet[]; agent?: { cards: Record<string, AgentCard> } };
 type Send = (value: unknown, label: string) => void;
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Chat({ initial, facets }: Props) {
+export function Chat({ initial, facets, agent }: Props) {
   const router = useRouter();
   const [view, setView] = useState(initial);
   // A brand-new chat plays Kindred's opening lines; a reopened chat shows its history at once.
@@ -26,11 +30,28 @@ export function Chat({ initial, facets }: Props) {
   const [pending, setPending] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // After "Change" on a typed answer, the box opens with the old text so the brand can edit it, not retype it.
-  const [prefill, setPrefill] = useState<{ step: string; text: string } | null>(null);
+  // (also: words typed in the dashboard's "What are we selling today?" box land in the first answer box, editable)
+  const [prefill, setPrefill] = useState<{ step: string; text: string } | null>(() => {
+    if (typeof window === "undefined" || nextStep(initial.brief)?.id !== "about") return null;
+    try {
+      const t = sessionStorage.getItem(FIRST_ANSWER_KEY);
+      return t ? { step: "about", text: t } : null;
+    } catch {
+      return null;
+    }
+  });
   const bottom = useRef<HTMLDivElement>(null);
   // The last answer runs the search: a "finding your creators" card shows meanwhile (user, 2026-12-07). The photo
   // tunnel / wormhole (components/PhotoTunnel.tsx) is parked for later and not shown.
   const [finding, setFinding] = useState(false);
+  const [cards, setCards] = useState<Record<string, AgentCard>>(agent?.cards ?? {});
+  // Words typed in the dashboard's "What are we selling today?" box are read once (prefill below) and then removed.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(FIRST_ANSWER_KEY);
+    } catch {}
+  }, []);
+  const [thinking, setThinking] = useState(false);
 
   const revealing = shown < view.messages.length;
   const step = view.status === "chatting" && !revealing ? nextStep(view.brief) : null;
@@ -58,7 +79,40 @@ export function Chat({ initial, facets }: Props) {
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "end" });
-  }, [shown, pending, note, step?.id]);
+  }, [shown, pending, note, step?.id, thinking]);
+
+  // A free message to the chat agent (POST /api/searches/:id/agent). The reply may carry creator cards and a link.
+  const ask = async (text: string) => {
+    if (busy || revealing) return;
+    setBusy(true);
+    setThinking(true);
+    setNote(null);
+    setPending(text);
+    try {
+      const r = await fetch(`/api/searches/${view.id}/agent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) return router.replace(`/login?next=/find/${view.id}`);
+      if (!r.ok) throw new Error(j.error ?? "Hmm, that didn't go through. Try again?");
+      const before = view.messages.length;
+      setCards((c) => ({ ...c, ...(j.cards ?? {}) }));
+      // the search ran: the results page opens right away, like the button chat (user, 2026-12-09: "direct ...
+      // creators khul jaane chahiye", no chat box under the results)
+      if ((j.chat as ChatView).status === "done") setFinding(true);
+      setView(j.chat as ChatView);
+      setShown(before + 1);
+      setPrefill(null);
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setPending(null);
+      setThinking(false);
+      setBusy(false);
+    }
+  };
 
   const send: Send = async (value, label) => {
     if (!step || busy) return;
@@ -118,23 +172,29 @@ export function Chat({ initial, facets }: Props) {
   const canChange = view.status === "chatting" && !busy && !revealing;
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <ol className="grid gap-1.5" aria-live="polite">
+    <div className="mx-auto max-w-[720px] pt-4">
+      <ol className="grid gap-2" aria-live="polite">
         {visible.map((m, i) => {
           const firstOfGroup = i === 0 || visible[i - 1].role !== m.role;
           return m.role === "assistant" ? (
-            <Kindred key={i} text={m.text} gap={firstOfGroup && i > 0} />
+            m.agent ? (
+              <AgentReply key={i} m={m} cards={cards} gap={firstOfGroup && i > 0} />
+            ) : (
+              <Kindred key={i} text={m.text} gap={firstOfGroup && i > 0} quote={i > 0 && /understood( now)?:$/.test(visible[i - 1].text)} />
+            )
           ) : (
             <Me key={i} text={m.text} gap={firstOfGroup} onChange={canChange && m.editable ? () => change(i) : undefined} />
           );
         })}
         {pending && <Me text={pending} gap />}
         {note && <Kindred text={note} gap />}
-        {finding && !note ? (
+        {thinking && !note ? (
+          <AgentThinking />
+        ) : finding && !note ? (
           <FindingCreators done={view.status === "done"} />
         ) : typing && !note && (
           <li className="mt-3 flex items-center gap-2.5" aria-label="Kindred is typing">
-            <span className="typing flex gap-1 rounded-2xl rounded-bl-md bg-surface px-4 py-4" style={{ border: "1px solid var(--line)" }}>
+            <span className="typing flex gap-1 py-3">
               <span className="size-1.5 rounded-full bg-muted" />
               <span className="size-1.5 rounded-full bg-muted" />
               <span className="size-1.5 rounded-full bg-muted" />
@@ -143,19 +203,56 @@ export function Chat({ initial, facets }: Props) {
         )}
       </ol>
 
-      {step && !busy && (
-        <div className="rise mt-6">
-          <Answer
-            key={`${step.id}-${view.messages.length}`}
-            step={step}
-            draft={view.brief}
-            facets={facets}
-            suggest={suggest}
-            suggests={suggests}
-            prefill={prefill?.step === step.id ? prefill.text : undefined}
-            onSend={send}
-          />
-        </div>
+      {agent ? (
+        !busy &&
+        !revealing &&
+        view.status !== "done" && (
+          <div className="rise mt-6 grid gap-4">
+            {step && step.kind !== "text" && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Quick reply</p>
+                <Answer
+                  key={`${step.id}-${view.messages.length}`}
+                  step={step}
+                  draft={view.brief}
+                  facets={facets}
+                  suggest={suggest}
+                  suggests={suggests}
+                  onSend={send}
+                  noType
+                />
+              </div>
+            )}
+            <Composer
+              key={`agent-${view.messages.length}`}
+              step={AGENT_STEP}
+              big={!view.brief.about}
+              initial={prefill?.text}
+              placeholder={
+                !view.brief.about
+                  ? "Tell Kindred about your brand and the creators you want, e.g. “We make cotton kurtas for women. Hindi-speaking female creators, 20K–50K.”"
+                  : "Or just tell Kindred, e.g. “female creators, Hindi or English”"
+              }
+              onSend={ask}
+            />
+          </div>
+        )
+      ) : (
+        step &&
+        !busy && (
+          <div className="rise mt-6">
+            <Answer
+              key={`${step.id}-${view.messages.length}`}
+              step={step}
+              draft={view.brief}
+              facets={facets}
+              suggest={suggest}
+              suggests={suggests}
+              prefill={prefill?.step === step.id ? prefill.text : undefined}
+              onSend={send}
+            />
+          </div>
+        )
       )}
       <div ref={bottom} className="h-4" />
     </div>
@@ -200,10 +297,87 @@ function FindingCreators({ done }: { done: boolean }) {
   );
 }
 
-function Kindred({ text, gap }: { text: string; gap: boolean }) {
+/** The message box step used in agent mode (not a brief question). */
+const AGENT_STEP = { id: "about", kind: "text", question: "", max: 1500 } as Step;
+
+/** While the agent works: what it may be doing, honestly (a search with the AI review takes 10–16 s). */
+function AgentThinking() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 3500);
+    return () => clearTimeout(t);
+  }, []);
   return (
-    <li className={`rise flex max-w-[88%] items-end gap-2.5 ${gap ? "mt-3" : ""}`}>
-      <p className="rounded-2xl rounded-bl-md bg-surface px-4 py-2.5 leading-relaxed" style={{ border: "1px solid var(--line)" }}>
+    <li className="rise mt-3 flex items-center gap-2.5" role="status" aria-live="polite">
+      <span className="typing flex items-center gap-1 rounded-2xl rounded-bl-md bg-surface px-4 py-3" style={{ border: "1px solid var(--line)" }}>
+        <span className="size-1.5 rounded-full bg-muted" />
+        <span className="size-1.5 rounded-full bg-muted" />
+        <span className="size-1.5 rounded-full bg-muted" />
+        <span className="ml-2 text-sm text-muted">{slow ? "Checking creators, this can take a few seconds…" : "Thinking…"}</span>
+      </span>
+    </li>
+  );
+}
+
+/** An agent reply: its text, then cards for the creators it named (data from the server) and its link. */
+function AgentReply({ m, cards, gap }: { m: ViewMsg; cards: Record<string, AgentCard>; gap: boolean }) {
+  const list = (m.agent?.cards ?? []).map((h) => cards[h.toLowerCase()]).filter(Boolean);
+  const link = m.agent?.link;
+  return (
+    <li className={`rise grid max-w-[92%] gap-3 ${gap ? "mt-6" : ""}`}>
+      <p className="whitespace-pre-wrap text-[18px] leading-relaxed">
+        <span className="sr-only">Kindred: </span>
+        {m.text}
+      </p>
+      {list.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Creators in this reply">
+          {list.map((c) => (
+            <a
+              key={c.username}
+              href={`https://www.instagram.com/${c.username}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="grid w-44 shrink-0 gap-1 rounded-2xl border border-line bg-surface p-3 hover:border-accent"
+            >
+              <span className="flex items-center gap-2">
+                {c.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.photo} alt="" className="size-9 rounded-full object-cover" />
+                ) : (
+                  <span className="grid size-9 place-items-center rounded-full bg-surface-2 text-sm font-bold">{c.username[0]?.toUpperCase()}</span>
+                )}
+                <span className="min-w-0 truncate text-sm font-semibold">@{c.username}</span>
+              </span>
+              <span className="flex items-baseline justify-between text-xs text-muted">
+                <span>
+                  {c.followers != null ? kFormat(c.followers) : "-"} · {(c.category ?? "").split(" & ")[0]}
+                </span>
+                {c.score != null && <span className="num-apple rounded-full bg-espresso px-2 py-0.5 font-semibold text-espresso-ink">{c.score}</span>}
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+      {link && (
+        <a href={link} className="btn btn-primary h-10 justify-self-start px-4 text-sm">
+          {link.includes("/contact") ? "Open the contact page" : "Open all creators"}
+        </a>
+      )}
+    </li>
+  );
+}
+
+/** Kindred speaks without a bubble (redesign 2026-12-09); what it understood about the brand sits in a quote block. */
+function Kindred({ text, gap, quote = false }: { text: string; gap: boolean; quote?: boolean }) {
+  return (
+    <li className={`rise max-w-[92%] ${gap ? "mt-6" : ""}`}>
+      <p
+        className={
+          quote
+            ? "rounded-r-2xl border-l-[3px] border-accent bg-surface px-5 py-4 text-[17px] leading-relaxed"
+            : "text-[18px] leading-relaxed text-ink"
+        }
+      >
         <span className="sr-only">Kindred: </span>
         {text}
       </p>
@@ -213,8 +387,8 @@ function Kindred({ text, gap }: { text: string; gap: boolean }) {
 
 function Me({ text, gap, onChange }: { text: string; gap: boolean; onChange?: () => void }) {
   return (
-    <li className={`rise grid max-w-[85%] justify-self-end ${gap ? "mt-3" : ""}`}>
-      <p className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-2.5 leading-relaxed text-bg">
+    <li className={`rise grid max-w-[80%] justify-self-end ${gap ? "mt-6" : ""}`}>
+      <p className="whitespace-pre-wrap rounded-[22px] rounded-br-md bg-espresso px-[18px] py-3.5 text-[17px] leading-relaxed text-espresso-ink">
         <span className="sr-only">You: </span>
         {text}
       </p>
@@ -234,7 +408,7 @@ function Me({ text, gap, onChange }: { text: string; gap: boolean; onChange?: ()
 
 /* ---------------- replying ---------------- */
 
-type AnswerProps = { step: Step; draft: Draft; facets: Facet[]; suggest?: string; suggests?: string[]; prefill?: string; onSend: Send };
+type AnswerProps = { step: Step; draft: Draft; facets: Facet[]; suggest?: string; suggests?: string[]; prefill?: string; onSend: Send; noType?: boolean };
 
 function Answer(props: AnswerProps) {
   if (props.step.kind === "text")
@@ -275,7 +449,7 @@ function Composer({
   };
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-[22px] border border-line bg-surface p-2 pl-4 shadow-[var(--shadow)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+      className="flex flex-wrap items-end gap-2 rounded-[26px] border-[1.5px] border-line bg-surface p-2.5 pl-5 shadow-[0_18px_40px_-28px_rgb(58_41_32/0.5)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -339,8 +513,14 @@ function Composer({
           </button>
         </div>
       )}
-      <button type="submit" disabled={text.trim().length < 2 || listening || working} className="btn btn-primary h-10 shrink-0 px-5 text-sm" aria-label="Send">
-        Send
+      <button
+        type="submit"
+        disabled={text.trim().length < 2 || listening || working}
+        className="btn btn-primary size-11 shrink-0 p-0 text-lg font-extrabold"
+        aria-label="Send"
+        title="Send"
+      >
+        →
       </button>
       {voiceError && (
         <p role="alert" className="w-full basis-full px-1 pb-1 text-sm text-accent-text">
@@ -388,7 +568,7 @@ function ChoiceAnswer({ step, onSend }: AnswerProps) {
  * Two native range inputs on one track, so both handles work with mouse, touch and arrow keys. The live count uses
  * the same filter as the results.
  */
-function RangeAnswer({ step, draft, facets, onSend }: AnswerProps) {
+function RangeAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
   const [min, setMin] = useState(draft.followers_min ?? FOLLOWERS_MIN);
   const [max, setMax] = useState(draft.followers_max ?? FOLLOWERS_MAX);
   const n = useMemo(() => countMatches(facets, { ...draft, followers_min: min, followers_max: max }), [facets, draft, min, max]);
@@ -446,12 +626,12 @@ function RangeAnswer({ step, draft, facets, onSend }: AnswerProps) {
           </button>
         </div>
       </div>
-      <Composer step={step} placeholder="Or type it, like “20k to 50k”" onSend={(t) => onSend({ text: t }, t)} />
+      {!noType && <Composer step={step} placeholder="Or type it, like “20k to 50k”" onSend={(t) => onSend({ text: t }, t)} />}
     </div>
   );
 }
 
-function BuyerAnswer({ step, draft, facets, onSend }: AnswerProps) {
+function BuyerAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label={step.question}>
@@ -465,12 +645,12 @@ function BuyerAnswer({ step, draft, facets, onSend }: AnswerProps) {
           );
         })}
       </div>
-      <Composer step={step} placeholder="Or just type it, like “mostly girls in college”" onSend={(t) => onSend({ text: t }, t)} />
+      {!noType && <Composer step={step} placeholder="Or just type it, like “mostly girls in college”" onSend={(t) => onSend({ text: t }, t)} />}
     </div>
   );
 }
 
-function CategoryAnswer({ step, draft, facets, onSend }: AnswerProps) {
+function CategoryAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
   const any = step.anyValue!;
   // Nothing pre-ticked: the brand picks, or lets Kindred decide (user, 2026-11-27).
   const [picked, setPicked] = useState<string[]>([]);
@@ -528,14 +708,15 @@ function CategoryAnswer({ step, draft, facets, onSend }: AnswerProps) {
           {decide.label}
         </button>
       </div>
-      <Composer step={step} placeholder="Or type it, like “food and lifestyle creators”" onSend={(t) => onSend({ text: t }, t)} />
+      {!noType && <Composer step={step} placeholder="Or type it, like “food and lifestyle creators”" onSend={(t) => onSend({ text: t }, t)} />}
     </div>
   );
 }
 
-function CreatorAnswer({ step, draft, facets, onSend }: AnswerProps) {
+function CreatorAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
   const any = step.anyValue!;
-  const [gender, setGender] = useState<string | null>(null);
+  // pre-picked when the brand said who the product is for (lib/brief buyersFromWords); the brand can switch it
+  const [gender, setGender] = useState<string | null>(draft.creator_gender ?? null);
   const [langs, setLangs] = useState<string[]>([any]);
   const toggle = (v: string) => {
     if (v === any) return setLangs([any]);
@@ -584,7 +765,7 @@ function CreatorAnswer({ step, draft, facets, onSend }: AnswerProps) {
           </button>
         </div>
       </div>
-      <Composer step={step} placeholder="Or type it, like “female, hindi or english”" onSend={(t) => onSend({ text: t }, t)} />
+      {!noType && <Composer step={step} placeholder="Or type it, like “female, hindi or english”" onSend={(t) => onSend({ text: t }, t)} />}
     </div>
   );
 }

@@ -206,7 +206,47 @@ export type Draft = Partial<Brief> & {
   categories_by_kindred?: boolean;
   /** times the brand went back to change an answer (lib/searches.ts rewind) */
   edits?: number;
+  /** "Who's buying" was answered by the brand's own words ("clothes for men"), so it is not asked */
+  buyers_from_words?: boolean;
+  /** creator gender pre-picked from "made for men/women" on something worn (buyersFromWords); still changeable */
+  creator_from_words?: boolean;
 };
+
+/** Products a creator wears or puts on their own body on camera: made for men → male creators, for women → female. */
+const WORN: string[] = ["Fashion & Clothing", "Jewelry & Accessories", "Beauty & Skincare"];
+
+/**
+ * The brand already said who the product is for. Two questions follow from that (user, 2026-12-09):
+ *  - "Who's actually buying it?" (jab main keh raha hoon ki hum men's ke liye clothes banate hain, to wo women wala
+ *    question pooch kyun raha hai?): made for men/women answers it, so it is skipped.
+ *  - creator gender ("men's ke liye clothes banata hoon, to male creator hi chahiye rahenge na"): for something worn or
+ *    put on the body (WORN), the creator who shows it is of that gender; pre-picked, still shown and changeable on
+ *    the last question, which then asks only for the language.
+ * Only from the AI's reading of the brand's own words (the keyword fallback is too rough), never over an answer the
+ * brand gave, and undone when a new reading says otherwise.
+ */
+export function buyersFromWords(d: Draft & { product_info?: { made_for?: string; source?: string; category?: string } }): void {
+  const info = d.product_info;
+  const m = info?.source === "ai" ? info.made_for : undefined;
+  const one = m === "men" || m === "women" ? m : undefined;
+  if (d.buyers_from_words && d.customer_gender !== one) {
+    delete d.customer_gender;
+    d.buyers_from_words = false;
+  }
+  if (d.customer_gender === undefined && one) {
+    d.customer_gender = one;
+    d.buyers_from_words = true;
+  }
+  const g = one && WORN.includes(info?.category ?? "") ? (one === "men" ? "male" : "female") : undefined;
+  if (d.creator_from_words && d.creator_gender !== g) {
+    delete d.creator_gender;
+    d.creator_from_words = false;
+  }
+  if (d.creator_gender === undefined && g) {
+    d.creator_gender = g;
+    d.creator_from_words = true;
+  }
+}
 
 /** The next question. The order is fixed; confirm / more / focus / product appear only when they apply. */
 export function nextStep(d: Draft): Step | null {

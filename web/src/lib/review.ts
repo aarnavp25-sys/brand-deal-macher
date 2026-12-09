@@ -2,7 +2,7 @@ import "server-only";
 import type { Brief } from "@/lib/brief";
 import { LLMUnavailable, callJSON } from "@/lib/llm";
 import { type Creator, type Entry, type Evidence, MIN_SHOWN, candidates, evidence, pool, widen, wordsRegex } from "@/lib/matching";
-import type { ProductInfo } from "@/lib/product";
+import { GENERIC_PRODUCT_WORD, type ProductInfo } from "@/lib/product";
 
 /*
   Who among our creators can SELL this product in a reel (user, 2026-11-26: not who buys it, the brand says that;
@@ -71,7 +71,8 @@ Answer per creator:
   or "own_shop" (mainly sells their own products or services).
 - product_seen: reel ids where THIS product type itself is on camera (for a watch brand: a watch; for a pickle
   brand: a pickle). Clothes, other accessories or other foods do NOT count here, put those reels in fit_reels.
-  Empty if none.
+  Empty if none. For clothing, accessories, beauty and similar, the KIND and STYLE must match too: a creator who shows
+  formal suits, blazers or ethnic wear has not shown streetwear; a gold-jewellery reel is not oxidised silver.
 - fit_reels: reel ids whose scene could naturally hold this product (a styling reel for a watch, a thali for a
   pickle, a desk setup for a gadget). Only reels you can point to.
 - verdict:
@@ -80,7 +81,10 @@ Answer per creator:
     "good"   = at least two of their regular reels already belong to this product's own world: its category or its
                shopping world (cite them). A generic scene that any product could sit in (a gym, a kitchen, a festival,
                a celebration, a couple or family moment, talking to camera) is NOT enough on its own;
-    "weak"   = no natural place for it, or their audience clearly does not match the brand's buyers.
+    "weak"   = no natural place for it, or their audience clearly does not match the brand's buyers, or (for
+               clothing, accessories, beauty) their style is clearly another one (mostly formal or ethnic wear for a
+               streetwear brand, and the other way round).
+  A creator whose reels show the same category in a DIFFERENT style is at most "good", never "strong".
   Most creators are "good" or "weak". Give "strong" only with reels to cite.
 - why: max 25 words, the evidence: what they have ALREADY filmed that fits this product (name those reels' topics)
   and, if any, brands they already worked with. Facts only: no suggestions, no ideas, no praise.
@@ -194,6 +198,21 @@ function fitReels(e: Entry, product: string[], fit: string[], related: string[])
   return out;
 }
 
+/** The product's own world: its category and close categories (Lifestyle only for a lifestyle product, since every
+ *  vlogger has lifestyle reels). */
+export function ownCategories(p: { category: string; close_categories: string[] }): string[] {
+  return [p.category, ...p.close_categories].filter((c) => c !== "Lifestyle & Daily Vlog" || p.category === c);
+}
+
+/** True when the creator's main category is outside the product's world AND fewer than a quarter of their reels are
+ *  in it (reels the video AI put in those categories, or reels that show the product itself, whichever is more). */
+export function offCategoryThin(e: Entry, evidenceReels: number, p: { category: string; close_categories: string[] }): boolean {
+  const own = ownCategories(p);
+  if (own.includes(e.creator.category ?? "")) return false;
+  const inOwn = Math.max(...own.map((c) => e.content_mix[c] ?? 0), 0);
+  return Math.max(inOwn, evidenceReels) < Math.ceil(e.reels_noted * 0.25);
+}
+
 export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId: string; searchId: string }): Promise<ResultsV4> {
   const all = await candidates(brief, p);
   const ranked = all.sort((a, b) => pre(b.ev, b.entry) - pre(a.ev, a.entry));
@@ -236,8 +255,11 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
   const productCats = new Set<string>([p.category, ...p.close_categories, ...brief.categories.filter((c) => c !== "Lifestyle & Daily Vlog")]);
 
   // A reel counts as "product on camera" only if its notes really name the product (code check of the AI's claim).
+  // The last word of the product type helps ("watch" in "men's analog watch"), unless it is a word every reel of the
+  // category has (2026-12-09: "street style clothing" → "clothing" matched formal-suit reels noted as "men's clothing",
+  // and a formal-wear creator topped a streetwear search).
   const head = p.product_type.toLowerCase().split(/\s+/).pop() ?? "";
-  const productRe = wordsRegex([...p.product_words, ...(head.length >= 3 ? [head] : [])]);
+  const productRe = wordsRegex([...p.product_words, ...(head.length >= 3 && !GENERIC_PRODUCT_WORD.test(head) ? [head] : [])]);
   const namesProduct = (e: Entry, id: string) => {
     const n = e.reels.find((x) => x.reel === id);
     return Boolean(n && productRe && productRe.test(`${n.topic} ${n.products.map((q) => `${q.item} ${q.type}`).join(" ")}`));
@@ -262,6 +284,13 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
       const own = ownCats.reduce((a, c) => a + (x.entry.content_mix[c] ?? 0), 0);
       if (own / x.entry.reels_noted < 0.25) verdict = "weak";
     }
+    // A creator from outside the product's own world (e.g. a daily vlogger for a clothing brand) shows only when that
+    // world is a real part of their content: at least a quarter of their reels (3 of 12), not one or two (user,
+    // 2026-12-09: "lifestyle and daily vlog wale ... jinhone fashion related kuch daala bhi nahi hai ... main din mein
+    // kaam pe jaata hoon ... wo wale creators"; a Bikaner city vlogger with 2 fashion reels of 12 was shown as "good").
+    // (only reels in the product's categories or reels showing the product itself count: "shopping world" words like
+    // "outfit" matched lip-sync reels in camouflage outfits)
+    if (verdict !== "weak" && offCategoryThin(x.entry, seen.length, p)) verdict = "weak";
     // never shown, whatever the count (user, 2026-12-01)
     if (verdict === "weak") return void hidden++;
 

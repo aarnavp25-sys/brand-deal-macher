@@ -279,6 +279,73 @@ Measured 2026-12-09 on two 7 s macOS `say` samples (en_IN "Aman", hi_IN "Lekha")
 ~$0.00016 a clip (≈ $0.0015 a minute). The browser's own Web Speech API was tried first and dropped: Chrome sends the
 audio to Google anyway, Safari is partial, Firefox has none, and it needs a language picked up front.
 
+## Answers the brand already gave, and off-category creators (2026-12-09)
+
+- **Who it is for answers two questions.** When the AI's reading of the brand (`product_info.made_for`, source "ai")
+  says the product is made for men or women, `buyersFromWords` (lib/brief.ts) fills "Who's actually buying it?" and
+  the question is skipped (line: "It's made for men, so I'll look for creators whose audience is mostly men too.").
+  For things worn or put on the body (Fashion & Clothing, Jewelry & Accessories, Beauty & Skincare) it also pre-picks
+  the creator gender (made for men → male creators); the last question still shows it, changeable, and asks for the
+  language. User, 2026-12-09: "hum men's ke liye clothes banate hain, to wo women wala question pooch kyun raha hai?"
+  and "men's ke liye clothes banata hoon, to male creator hi chahiye rahenge na". The brand's own answer always wins;
+  a new reading of the brand ("No, not quite") undoes what an earlier reading filled. Keyword fallback never fills.
+- **Off-category creators need a real share of the product's world.** "Let Kindred decide" often adds Lifestyle &
+  Daily Vlog, and one product reel used to make a daily vlogger "good" (a Bikaner city vlogger with 2 fashion reels of
+  12 was shown for a men's streetwear brand; user: "lifestyle and daily vlog wale ... jinhone fashion related kuch
+  daala bhi nahi hai"). Now a creator whose main category is outside the product's own + close categories (Lifestyle
+  counts only for lifestyle products) is shown only if at least a quarter of their reels (3 of 12) are in those
+  categories (`content_mix`) or show the product itself (`offCategoryThin`, lib/review.ts; same rule in lib/rank.ts).
+  "Shopping world" words do not count here: "outfit" matched lip-sync reels in camouflage outfits. Same street-style
+  search before → after: 12 shown incl. 3 Lifestyle (2, 2 and 6 fashion reels) → 8, all with real fashion content.
+
+## Chat agent: the agent harness (step 1 built 2026-12-09; not shown in the chat yet)
+
+Asked by the mentor ("chat mein harness add karde"); plan agreed in S-035, build started on the user's "agent harness
+banana shuru kar". The brand writes freely; Claude Haiku 5.5 (same model and OpenRouter door as the rest of the site)
+picks which of Kindred's own tools to run, `lib/agent` runs them with the existing code and feeds the results back, and
+the model answers. **Hybrid**: the agent fills the same brief the buttons fill, so `nextStep()` still knows which button
+question is left; the button chat keeps working unchanged.
+
+- Code: `lib/agent/index.ts` (loop, limits, saving), `tools.ts` (6 tools), `guard.ts` (reply checks), `fake.ts` (free
+  test model). Route `POST /api/searches/:id/agent {text}` returns 404 unless `AGENT_ENABLED=true` (or the fake model
+  on a dev server). Step 4 (chat UI, quick replies, cards from tool data) is not built.
+- Tools, all over existing code: `update_brief` (same zod rules as the buttons), `count_matches` (lib/filters),
+  `find_creators` (`findResults` in lib/searches: AI review + Kindred Score, or lib/rank; reuses saved results if the
+  choices did not change; can narrow to open-to-barter / verified), `creator_details` and `compare_creators` (pool data:
+  numbers, collabs, reel topics/products/links from reel notes, never captions), `open_outreach` (only returns
+  `/results/<id>/contact?pick=a,b`; the contact page pre-ticks those creators; nothing is sent). No tool has a city,
+  budget/price, buyer-age or "% fake" parameter, and no tool returns contact details.
+- Unset choices: `find_creators` fills defaults (buyers everyone, any gender, any language, 10K–100K; categories
+  picked by Kindred from the product like "Let Kindred decide") and lists them as `assumed`, which the agent says back.
+- Limits in code: 4 tool rounds per message (then a forced answer), 3 tool calls per round, 450 reply tokens,
+  25 brand messages per chat, 6 fresh searches per chat (`MAX_FINDS`), 200 agent calls per brand per day, and the
+  site's total AI cap before every call (`callAgent` in lib/llm.ts, kind `agent` in llm_calls).
+- Guardrails on the reply (`guardReply`): an @handle no tool returned in this chat is replaced by "a creator"; links
+  other than those the tools returned are removed; numbers not found in tool results or the brand's words are
+  flagged (not rewritten); max 1,200 characters. Flags are kept in the chat's agent state for review and the eval.
+- The brand's words reach the model inside `<brand_message>` (data, not instructions); a code-written
+  `<kindred_state>` (choices, results shown, known handles) goes with the newest message only, so the cached system
+  text stays the same.
+- AI off / cap reached / model error: the reply becomes the next button question (`step` set on the message); a first
+  message that describes the brand is kept as the "about" answer.
+- Storage: `brand_searches.agent` (migration 015: model log with tool calls/results, known handles/links, counters,
+  flags). The browser key cannot read it: `authenticated` now has column-level SELECT on the other columns only.
+- **Eval harness** `web/db/agent_eval.py`: 5 scripted conversations (full brief in one message + why/compare/barter/
+  email follow-ups; vague start; city + budget refused; prompt injection; Hinglish + change after results), fake-model
+  guardrail tests (invented creator/link/number, tool loop), security (401, other brand 404, 400s, CSRF 403, no log in
+  the page, browser key) and cost per conversation from llm_calls. Modes: fake (free), `--fallback` (free, AI off),
+  `--real --max-usd X` (paid Haiku; stops at the cap; only with the owner's yes). On 2026-12-09: fake 52/52, fallback
+  4/4, e2e 172/172; **real (Haiku 5.5) 48/49, then S5 13/13 after the fix below.** Real cost: $0.0001–0.0037 a
+  message (search messages most, since they include the AI review), $0.003–0.007 a conversation; $0.037 for all real
+  runs that day. Speed: a message that runs a search 11–16 s, follow-ups 2–5 s. The model refused city/budget and the
+  injection, invented no creator, link or number, and spoke Hinglish back to a Hinglish brand.
+- Lessons from the first real run: (1) `parallel_tool_calls` is not supported by any Haiku 5.5 endpoint; with
+  `require_parameters` OpenRouter answered 404 "No endpoints found that can handle the requested parameters" for
+  every call (the agent fell back to buttons, $0). (2) "english bolne wale bhi chalenge" became `languages: []` (any
+  language) instead of Hindi + English; fixed by saying in the tool's description that `languages` is the full list.
+- Migration note: re-running ALL migrations now fails at 002 (its kind list lacks "voice"/"agent"; the failed
+  statement rolls back). Apply new files with `python3 web/db/migrate.py --from NNN`.
+
 ## Search-loading wormhole (PARKED 2026-12-07: built, not shown; "baad mein karenge", much work left)
 
 User, 2026-12-07: first a "3D Infinite Photo Tunnel" while the search runs, then, after the first version stuttered,

@@ -66,6 +66,9 @@ function languageOnly(phrase: string): boolean {
   return ts.some((t) => LANG_WORDS.has(t)) && ts.every((t) => LANG_WORDS.has(t) || GENERIC.has(t));
 }
 
+/** Words that name a whole category, not a product: never evidence that "this product" is on camera. */
+export const GENERIC_PRODUCT_WORD = /^(?:(?:men'?s|women'?s|mens|womens|kids'?)\s+)?(?:clothing|clothes|cloth|outfits?|apparel|wear|wears|garments?|fashion|style|styling|look|looks|accessor(?:y|ies)|products?|items?|goods|collections?|range|stuff|things?|brand)$/i;
+
 const clean = (ws: unknown, max: number) =>
   [...new Set((Array.isArray(ws) ? ws : []).map((w) => String(w).toLowerCase().trim()).filter((w) => w.length >= 3 && w.length <= 40 && !languageOnly(w)))].slice(0, max);
 
@@ -98,7 +101,7 @@ export async function understandProduct(about: string, product: string, ids: { u
       userId: ids.userId,
       searchId: ids.searchId,
     });
-    const productWords = clean(out.product_words, 6);
+    const productWords = clean(out.product_words, 6).filter((w) => !GENERIC_PRODUCT_WORD.test(w));
     if (!productWords.length || !(CATEGORIES as readonly string[]).includes(out.category)) return fallback(about, product);
     return {
       product_type: String(out.product_type).slice(0, 60),
@@ -171,7 +174,7 @@ export async function understandBrand(about: string, ids: { userId: string; sear
       userId: ids.userId,
       searchId: ids.searchId,
     });
-    const productWords = clean(out.product_words, 6);
+    const productWords = clean(out.product_words, 6).filter((w) => !GENERIC_PRODUCT_WORD.test(w));
     const summary = String(out.summary ?? "").trim().slice(0, 320);
     if (!summary || !productWords.length || !(CATEGORIES as readonly string[]).includes(out.category)) return off;
     return {

@@ -41,6 +41,12 @@ writes first (a "Reply on WhatsApp" button in emails/DMs opens a 24-hour free-fo
    AI only if the owner says yes (paid LLM); otherwise template. Budget appears only in the message text, never as a
    filter or stored price for matching. Tests with a fake-Gmail mode (`outreach_test.py`).
 2. **Instagram bulk DM** through the Creator Marketplace Messaging API, after Business Verification + App Review.
+   Re-checked 2026-12-08: Meta's Instagram Platform changelog confirms a Creator Marketplace Messaging API (brand app
+   sends paid-partnership messages into the creator's Partnership folder; added Sept 2026 per a secondary source); only
+   the **Instagram API with Facebook Login** supports it; it can be built and tested with sandbox test accounts before App
+   Review. Instagram's Creator Marketplace launched in India in Feb 2024 (Meta newsroom). It reaches only creators who
+   joined the Marketplace; others stay on email + one-click DM. Until then the contact page's "Copy DM + open Instagram"
+   is the Instagram path (live since 2026-12-07).
 3. **WhatsApp** (parked): one-click `wa.me`, then the official API for opted-in creators.
 
 ## Meta data APIs (beyond creator login)

@@ -2,7 +2,8 @@ import "server-only";
 import { type Brief, type Category, LANGUAGES, guessCategory, shortCategory } from "@/lib/brief";
 import { passes } from "@/lib/filters";
 import { type Creator, type Entry, MIN_SHOWN, pool, widen, wordsRegex } from "@/lib/matching";
-import type { FitReel } from "@/lib/review";
+import { type FitReel, offCategoryThin } from "@/lib/review";
+import { GENERIC_PRODUCT_WORD } from "@/lib/product";
 
 /*
   Demo ranking (user, 2026-11-26): from the creators that pass the brand's chat choices, the top 20 by a candidate
@@ -62,7 +63,7 @@ const STOP = new Set(
 );
 
 function productWords(product: string): string[] {
-  const ws = (product.toLowerCase().match(/[a-z][a-z'-]{3,}/g) ?? []).map((w) => w.replace(/'s$/, "")).filter((w) => !STOP.has(w));
+  const ws = (product.toLowerCase().match(/[a-z][a-z'-]{3,}/g) ?? []).map((w) => w.replace(/'s$/, "")).filter((w) => !STOP.has(w) && !GENERIC_PRODUCT_WORD.test(w));
   return [...new Set(ws)].slice(0, 5);
 }
 
@@ -132,6 +133,14 @@ function score(e: Entry, c: Ctx): { score: number; rel: number; reasons: string[
   return { score: Math.round(total), rel, reasons: reasons.slice(0, 4), label };
 }
 
+/** Off-category creators with too little of the product's world (same rule as the AI review, lib/review.ts). */
+function thin(e: Entry | undefined, c: Ctx): boolean {
+  if (!e || !c.productCat) return false;
+  const shows = productReels(e, c).filter((r) => r.kind === "product").length;
+  return offCategoryThin(e, shows, { category: c.productCat, close_categories: c.close });
+}
+const entry0 = (all: Entry[], u: string) => all.find((e) => e.creator.username === u);
+
 export async function rankCreators(b: Brief): Promise<ResultsV5> {
   const everyone = await pool();
   const entries = everyone.filter((e) => passes(e.facet, b));
@@ -142,16 +151,16 @@ export async function rankCreators(b: Brief): Promise<ResultsV5> {
   const scored = entries
     .map((e) => {
       const s = score(e, ctx);
-      return { ...e.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel, reels: productReels(e, ctx).slice(0, 4) };
+      return { ...e.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel, thin: thin(e, ctx), reels: productReels(e, ctx).slice(0, 4) };
     })
     .sort(byScore);
   // Portfolio pages (clients' looks / own work, owner rarely on camera) are not creators for a brand reel:
   // never in the top 20 (user, 2026-11-26, about a designer's showcase page in a watch search).
-  const usable = scored.filter((x) => !x.label?.startsWith("Portfolio"));
+  const usable = scored.filter((x) => !x.label?.startsWith("Portfolio") && !x.thin);
   // only creators linked to the product (no filler, user 2026-12-01)
   const related = usable.filter((x) => x.rel >= MIN_RELEVANCE);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const top: Ranked[] = related.slice(0, TOP).map(({ rel, ...x }) => x);
+  const top: Ranked[] = related.slice(0, TOP).map(({ rel, thin, ...x }) => x);
   if (top.length < MIN_SHOWN) {
     // look a little wider, but keep only creators linked to the product
     const extra = widen(everyone, b, new Set(entries.map((e) => e.creator.username)), 100)
@@ -159,7 +168,7 @@ export async function rankCreators(b: Brief): Promise<ResultsV5> {
         const s = score(entry, ctx);
         return { ...entry.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel, unmet, reels: productReels(entry, ctx).slice(0, 4) };
       })
-      .filter((x) => x.rel >= MIN_RELEVANCE && !x.label?.startsWith("Portfolio"))
+      .filter((x) => x.rel >= MIN_RELEVANCE && !x.label?.startsWith("Portfolio") && !thin(entry0(everyone, x.username), ctx))
       .sort((a, x) => a.unmet.length - x.unmet.length || byScore(a, x));
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     top.push(...extra.slice(0, MIN_SHOWN - top.length).map(({ rel, ...x }) => x));

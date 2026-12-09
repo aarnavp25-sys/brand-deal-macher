@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CreatorStats } from "@/components/CreatorStats";
+import { openUnlockModal } from "@/components/UnlockModal";
 import type { Creator } from "@/lib/matching";
 
 const SORTS = {
@@ -14,7 +15,7 @@ type SortId = keyof typeof SORTS;
 
 const CREATOR: Record<string, string> = { female: "Female creator", male: "Male creator", couple: "Couple" };
 
-export function Results({ creators, photos }: { creators: Creator[]; photos: Record<string, string> }) {
+export function Results({ creators, photos, locked = false }: { creators: Creator[]; photos: Record<string, string>; locked?: boolean }) {
   const [sort, setSort] = useState<SortId>("followers");
   const [cat, setCat] = useState<string>("all");
   const cats = useMemo(() => {
@@ -66,16 +67,22 @@ export function Results({ creators, photos }: { creators: Creator[]; photos: Rec
         {list.map((c, i) => (
           <li key={c.username} className="card rise flex flex-col p-5 md:p-6" style={{ ["--i" as string]: Math.min(i, 8) }}>
             <div className="flex items-start gap-4">
-              <Avatar src={photos[c.username]} name={c.username} size={60} />
+              <Avatar src={photos[c.username]} name={c.username} size={60} locked={locked} />
               <div className="min-w-0 flex-1">
-                <a
-                  href={`https://www.instagram.com/${encodeURIComponent(c.username)}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block truncate text-lg font-semibold hover:text-accent-text"
-                >
-                  @{c.username}
-                </a>
+                {locked ? (
+                  <p className="truncate text-lg font-semibold">
+                    Creator #{i + 1} <span className="ml-1 select-none text-sm font-normal text-muted blur-[2.5px]">@hiddenhandle</span>
+                  </p>
+                ) : (
+                  <a
+                    href={`https://www.instagram.com/${encodeURIComponent(c.username)}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-lg font-semibold hover:text-accent-text"
+                  >
+                    @{c.username}
+                  </a>
+                )}
                 <p className="mt-0.5 text-sm text-muted">
                   {[CREATOR[c.creator_gender ?? ""], c.category, c.secondary_category ? `also ${c.secondary_category.toLowerCase()}` : null]
                     .filter(Boolean)
@@ -88,6 +95,14 @@ export function Results({ creators, photos }: { creators: Creator[]; photos: Rec
             {c.about && <p className="mt-2 line-clamp-3 text-[15px] leading-relaxed text-muted">{c.about}</p>}
 
             <CreatorStats c={c} />
+            {locked && (
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-bg px-3.5 py-2.5 text-xs">
+                <span className="text-muted">Handle &amp; contact locked</span>
+                <button type="button" onClick={openUnlockModal} className="font-semibold text-accent-text hover:underline">
+                  Unlock — ₹99
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

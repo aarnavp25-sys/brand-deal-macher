@@ -20,19 +20,17 @@ export function KMark({ size = 28, ink = "currentColor", dot = "var(--accent)" }
   );
 }
 
-/** Mark + "KINDRED" wordmark in the tall stencil serif. tone="light" for Espresso surfaces; mark={false} shows the
- *  wordmark alone (signed-in header: the user asked for no K mark after sign-in, 2026-12-01). */
-export function Logo({ href = "/", tone = "dark", mark = true }: { href?: string; tone?: "dark" | "light"; mark?: boolean }) {
+/** The "KINDRED" wordmark (Archivo condensed). tone="light" for Espresso surfaces. */
+// No logo mark anywhere (user, 2026-12-09: "jahan pe bhi logo hai, wo sab jagah logo hata dein. Logo nahi chahiye"):
+// `mark` is ignored and only the KINDRED wordmark shows.
+export function Logo({ href = "/", tone = "dark" }: { href?: string; tone?: "dark" | "light"; mark?: boolean }) {
   return (
     <Link
       href={href}
       className={`inline-flex items-center gap-2.5 ${tone === "light" ? "text-espresso-ink" : "text-ink"}`}
       aria-label="Kindred home"
     >
-      {mark && <KMark size={26} />}
-      <span className="display text-[1.35rem] uppercase tracking-[0.06em]" style={{ display: "inline-block", transform: "scaleY(1.18)" }}>
-        Kindred
-      </span>
+      <span className="display text-[1.55rem] tracking-[0.04em]">Kindred</span>
     </Link>
   );
 }

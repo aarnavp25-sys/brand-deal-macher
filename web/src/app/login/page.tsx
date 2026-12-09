@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
 import { GoogleButton } from "@/components/GoogleButton";
 import { safeNext } from "@/lib/auth";
+import { Highlight } from "@/components/motion/Highlight";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -20,7 +21,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="flex flex-col px-6 py-6 md:px-12">
         <Logo />
         <div className="my-auto w-full max-w-sm py-16">
-          <h1 className="display text-3xl font-extrabold md:text-4xl">Sign in to find creators</h1>
+          <h1 className="display text-[52px] md:text-[72px]">
+            Sign in to find <Highlight>creators</Highlight>
+          </h1>
           <p className="mt-3 leading-relaxed text-muted">
             Use your Google account. Your searches stay private to you.
           </p>
@@ -28,7 +31,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <GoogleButton next={next} />
           </div>
           {error && (
-            <p role="alert" className="mt-4 rounded-[12px] border border-line bg-surface p-3 text-sm text-accent-text">
+            <p role="alert" className="mt-4 rounded-xl bg-accent-soft p-3.5 text-sm text-accent-text">
               {error}
             </p>
           )}
@@ -37,14 +40,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </p>
         </div>
       </div>
-      <aside
-        className="relative hidden overflow-hidden md:block"
-        style={{ background: "conic-gradient(from 210deg at 70% 40%, var(--ring-a), var(--ring-b), var(--ring-c), var(--ring-a))" }}
-        aria-hidden
-      >
-        <div className="absolute inset-0 flex items-end p-12">
-          <p className="display max-w-[16ch] text-4xl font-extrabold text-[#141417] lg:text-5xl">
-            Small brands, the right small creators.
+      {/* Redesign 2026-12-09: an Espresso panel (Persimmon only as a small accent), no "small brands" wording. */}
+      <aside className="relative hidden overflow-hidden bg-espresso text-espresso-ink md:block" aria-hidden>
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(640px_320px_at_100%_0%,rgb(228_100_58/0.2),transparent_65%)]" />
+        <div className="absolute inset-0 flex flex-col justify-end p-12">
+          <p className="eyebrow text-espresso-ink/70">Built for India&rsquo;s rising brands</p>
+          <p className="display mt-5 max-w-[12ch] text-[56px] lg:text-[80px]">
+            Creators who <span className="text-accent">fit</span> your brand.
           </p>
         </div>
       </aside>

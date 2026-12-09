@@ -68,7 +68,9 @@ function choices(b: Draft): string[] {
   return out;
 }
 
-export default async function ResultsPage({ params }: PageProps<"/results/[id]">) {
+export default async function ResultsPage({
+  params,
+}: PageProps<"/results/[id]">) {
   const { id } = await params;
   const brand = await requireBrand(`/results/${id}`);
   const search = await getSearch(brand.id, id);
@@ -87,53 +89,40 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
   // The last answer that can be changed (searches made before 2026-12-02 have no snapshots, so no button).
   const lastAnswer = search.messages.findLastIndex((m) => m.role === "user" && m.before);
 
+  const n = resultCount(results) ?? 0;
   return (
     <div>
-      <Link href="/dashboard" className="text-sm text-muted hover:text-ink">
-        My searches
+      <Link href="/dashboard" className="text-[15px] text-muted hover:text-ink">
+        ← Dashboard
       </Link>
-      <h1 className="display mt-3 text-3xl font-extrabold md:text-4xl">
-        {(() => {
-          const n = resultCount(results) ?? 0;
-          const w = n === 1 ? "creator" : "creators";
-          return (
-            <>
-              {results.version === 5 && "Top "}
-              <span className="num-apple">{n}</span> {w}
-            </>
-          );
-        })()}{" "}
-        for {search.title}
-      </h1>
-      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Your choices">
-        {choices(brief).map((c) => (
-          <li key={c} className="rounded-full border border-line px-3 py-1 text-sm text-muted">
-            {c}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-sm text-muted">
-        Want different creators?{" "}
-        {lastAnswer >= 0 && (
-          <>
-            <EditAnswers id={search.id} at={lastAnswer} /> or{" "}
-          </>
-        )}
-        <Link href="/find" className="font-semibold text-accent-text hover:underline">
-          {lastAnswer >= 0 ? "start a new search" : "Start a new search"}
-        </Link>
-      </p>
-      {(resultCount(results) ?? 0) > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] bg-espresso p-5 text-espresso-ink md:p-6">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Like these creators?</p>
-            <p className="text-sm opacity-80">Write your offer once and email them all from your own Gmail, or copy a DM for Instagram.</p>
-          </div>
-          <Link href={`/results/${search.id}/contact`} className="btn btn-accent inline-flex h-11 items-center px-6">
-            Contact these creators
-          </Link>
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-6">
+        <div className="min-w-0">
+          <h1 className="display text-[56px] md:text-[96px]">{search.title || "Your creators"}</h1>
+          <ul className="mt-5 flex flex-wrap items-center gap-2" aria-label="Your choices">
+            {choices(brief).map((c) => (
+              <li key={c} className="rounded-full bg-surface px-3.5 py-1.5 text-[13px]">
+                {c}
+              </li>
+            ))}
+            <li className="ml-1 text-sm">
+              {lastAnswer >= 0 ? (
+                <EditAnswers id={search.id} at={lastAnswer} />
+              ) : (
+                <Link href="/find" className="font-semibold text-accent-text hover:underline">
+                  Start a new search
+                </Link>
+              )}
+            </li>
+          </ul>
         </div>
-      )}
+        {n > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/results/${search.id}/contact`} className="btn btn-primary h-[52px] px-7 text-base">
+              Contact these creators →
+            </Link>
+          </div>
+        )}
+      </div>
       {results.version === 5 ? (
         <RankedResults results={results} photos={photos} product={search.title || "product"} />
       ) : results.version === 4 ? (
@@ -147,6 +136,19 @@ export default async function ResultsPage({ params }: PageProps<"/results/[id]">
           )}
           <Results creators={results.creators} photos={photos} />
         </>
+      )}
+      {n > 0 && (
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-6 rounded-[28px] bg-espresso p-7 text-espresso-ink md:p-9">
+          <div className="min-w-0">
+            <p className="title text-2xl">Like these creators?</p>
+            <p className="mt-1.5 opacity-80">
+              Write your offer once, email them from your own Gmail, or copy a DM for Instagram.
+            </p>
+          </div>
+          <Link href={`/results/${search.id}/contact`} className="btn btn-primary h-[52px] px-7 text-base">
+            Contact these creators →
+          </Link>
+        </div>
       )}
     </div>
   );

@@ -54,18 +54,21 @@ export function Outreach({
   defaults,
   setup,
   gmailResult,
+  preselect = [],
 }: {
   searchId: string;
   initial: State;
   defaults: Omit<Draft, "timeline">;
   setup: boolean;
   gmailResult: string | null;
+  /** creators the chat agent pre-selected (?pick=); the brand can untick them */
+  preselect?: string[];
 }) {
   const router = useRouter();
   const [s, setS] = useState<State>(initial);
   const [d, setD] = useState<Draft>({ ...defaults, timeline: "" });
   const [subject, setSubject] = useState<string | null>(null); // null = automatic from the offer
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(preselect));
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

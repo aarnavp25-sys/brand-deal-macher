@@ -59,14 +59,8 @@ body {
   font-variation-settings: "wdth" 100;
 }
 
-/* Headings: the tall stencil serif of the landing page. */
-.display {
-  font-family: var(--font-stencil), "Rockwell", Georgia, serif;
-  font-weight: 700;
-  font-variation-settings: normal;
-  letter-spacing: 0.005em;
-  line-height: 1.04;
-}
+
+
 /* Labels, numbers and meta text, as on the landing page. */
 .mono { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; letter-spacing: -0.01em; }
 .label { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
@@ -86,11 +80,25 @@ body {
 
 /* Component classes sit in the components layer so Tailwind utilities can still override them. */
 @layer components {
+/* Headings (redesign 2026-12-09, inspired by modash.io): Archivo at its narrowest width, black weight, upper case.
+   Big and few: one idea per section. Smaller headings use .title (Archivo semibold, sentence case). */
+.display {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-variation-settings: "wdth" 62;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+.title { font-family: var(--font-archivo), system-ui, sans-serif; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+/* Small mono label with a Persimmon dot in front ("• HOW IT WORKS"). */
+.eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 9999px; background: var(--accent); }
+/* Panels (redesign 2026-12-09): a soft lighter-oats surface, no border, no shadow; hierarchy comes from space. */
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
+  border-radius: 22px;
 }
 
 .btn {
@@ -105,21 +113,22 @@ body {
 }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary { background: var(--espresso); color: var(--espresso-ink); }
-.btn-primary:hover { background: color-mix(in oklab, var(--espresso) 82%, black); }
-/* Persimmon fill: only for the one key action on an Espresso surface (header 'New search', dashboard hero). */
-.btn-accent { background: var(--accent); color: var(--accent-ink); }
-.btn-accent:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
-.btn-ghost { border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
-.btn-ghost:hover { border-color: var(--muted); }
+/* Main actions are Persimmon (user, 2026-12-09: "Continue with Instagram, aur jo main cheez hai ... orange mein").
+   .btn-dark = Espresso fill, .btn-ghost = Espresso outline for second actions. */
+.btn-primary, .btn-accent { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover, .btn-accent:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
+.btn-dark { background: var(--espresso); color: var(--espresso-ink); }
+.btn-dark:hover { background: color-mix(in oklab, var(--espresso) 82%, black); }
+.btn-ghost { border: 1.5px solid var(--espresso); color: var(--espresso); background: transparent; }
+.btn-ghost:hover { background: color-mix(in oklab, var(--bg) 85%, var(--espresso)); }
 
 .chip {
   border-radius: 9999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1.5px solid var(--line);
+  background: transparent;
   color: var(--ink);
-  padding: 0.45rem 0.95rem;
-  font-size: 0.875rem;
+  padding: 0.55rem 1.05rem;
+  font-size: 0.9375rem;
   transition: border-color 140ms, background-color 140ms, transform 140ms;
 }
 .chip:hover { border-color: var(--muted); }
@@ -291,3 +300,38 @@ body {
 .cmp-bar > span { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 999px; transform: translate(-50%, -50%);
   background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
 .cmp-bar > i { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: var(--muted); opacity: 0.45; }
+
+/* Cinematic title entrance (components/motion/Cinematic.tsx): hidden from the first paint so the finished title never
+   flashes before the animation; shown by CSS after 2.5 s if scripts never run; shown at once with reduced motion. */
+.cine { opacity: 0; animation: cine-fallback 0s linear 2.5s forwards; }
+@keyframes cine-fallback { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cine { opacity: 1; animation: none; } }
+
+/* Dashboard on Espresso with the silk background (user, 2026-12-09: "dashboard ko background mai expresso karde aur
+   ye animation"). Inside .dash-dark the theme colours flip (light text on Espresso); the page and the shared header
+   turn Espresso only while the dashboard is open (:has). */
+.dash-dark {
+  --ink: #ECE3D2; --muted: #BFAF97; --line: rgb(236 227 210 / 0.12); --surface: rgb(236 227 210 / 0.06); --surface-2: rgb(236 227 210 / 0.1);
+  --accent-text: #F08A62; --accent-soft: rgb(228 100 58 / 0.18);
+  --color-ink: #ECE3D2; --color-muted: #BFAF97; --color-line: rgb(236 227 210 / 0.12); --color-surface: rgb(236 227 210 / 0.06);
+  --color-surface-2: rgb(236 227 210 / 0.1); --color-accent-text: #F08A62; --color-accent-soft: rgb(228 100 58 / 0.18);
+  color: var(--ink);
+}
+html:has(.dash-dark) { background: #3A2920; }
+/* the body (bg-bg) goes transparent here, or its background would paint over the fixed silk layer */
+body:has(.dash-dark) { background: transparent; }
+body:has(.dash-dark) header.apphead { background: rgb(42 29 22 / 0.55); border-color: rgb(236 227 210 / 0.1); color: #ECE3D2; }
+body:has(.dash-dark) header.apphead nav { color: #BFAF97; }
+body:has(.dash-dark) header.apphead a:hover { color: #ECE3D2; }
+body:has(.dash-dark) header.apphead > div > a { color: #ECE3D2; }
+
+/* Highlighter (components/motion/Highlight.tsx; text animation 26): a Persimmon marker behind a word, swept in by
+   GSAP through --s (0 -> 1). */
+.mark-hl { position: relative; z-index: 0; display: inline-block; padding: 0 0.06em; }
+.mark-hl::before { content: ""; position: absolute; z-index: -1; inset: 0.1em -0.04em 0.02em; border-radius: 0.04em; background: var(--accent);
+  transform: scaleX(var(--s, 0)); transform-origin: 0 50%; }
+/* Word roll (components/motion/WordRoll.tsx; text animation 21): one Persimmon word rolling like a slot machine. The box
+   is exactly one line tall (1lh) and its width follows the current word. */
+.word-roll { display: inline-block; vertical-align: top; height: 1lh; overflow: hidden; white-space: nowrap; color: var(--accent-text); }
+.word-roll-track { display: flex; flex-direction: column; }
+.word-roll-track > span { display: block; width: max-content; height: 1lh; }

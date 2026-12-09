@@ -3,106 +3,102 @@
 The only file in `context/` that gets edited; every `/context-write` rewrites it. Read it every session. Read the
 numbered files only when the topic map points to them, or when the user asks for full history.
 
-Last rewritten: 2026-12-07 (S-034).
+Last rewritten: 2026-12-09 (S-035).
 
 > **Rules:**
 > - Auto-compact is OFF; run `/context-write` at ~70–80% context.
 > - Never credit Claude in git (hooks block it). No "Claude"/"claude.ai" on the pitch or its link (user, 2026-12-02).
-> - Build or install nothing without the user's go. Ask before changing matching.
-> - Paid LLM only with the user's yes. Live searches are covered by the $1 cap, the worker by its daily cap.
+> - Build or install nothing without the user's go. Ask before changing matching. Paid LLM only with the user's yes.
 > - Never use captions or hashtags as AI input. A creator's category = the AI profile only, never Apify tags.
 > - **Results show only real fits**: 10 is a target, not a quota; cards show past reels + collabs, no invented ideas.
-> - **Every Kindred screen: Oats 45 / Espresso 35 / Persimmon 20.** Numbers in Apple SF Pro on admin, results and deck.
-> - Examples (pitch, demos, test briefs) use realistic brand types, never hyper-niche products (user, 2026-12-02).
-> - **Repo is PUBLIC:** no keys, emails, user names, creator usernames (incl. testers' and friends' handles) or the
->   user's personal details (resume, logbook) in pushed files (journal too). Scan before every push; STOP on a match.
-> - **Secrets** (admin password, Meta/Google secrets) only via scripts the user runs in their own terminal; never in chat.
-> - **Deploy** only when asked, and push first: `git archive HEAD` (whole repo) into the scratchpad →
->   `vercel link --yes --project kindred --scope dragon-44d8` → delete `.env.local` → `vercel deploy --prod --yes --scope dragon-44d8`.
-> - **Second local server** (tests): `cd web && NEXT_DIST_DIR=.next-test LLM_ENABLED=false npx next dev -p 3100`, then
->   `git checkout web/tsconfig.json` (Next edits it). Sharing `.next` with another dev server = endless reload loop.
-> - Two repos: this one + `~/Documents/ojt/instagram-scraper/` (PRIVATE). Network git needs
->   `-c credential.helper= -c credential.helper='!gh auth git-credential'`.
+> - **Every Kindred screen: Oats 45 / Espresso 35 / Persimmon 20.** Examples use realistic brand types.
+> - **Repo is PUBLIC:** no keys, emails, user names, creator/tester handles or personal details in pushed files (journal
+>   too). Scan before every push; STOP on a match. Secrets only via scripts the user runs in their own terminal.
+> - **Show UI changes locally first when asked** (user's Chrome, test brand 7 via `web/db/test_login.py`), then deploy.
+> - **Deploy** only when asked, push first: `git archive HEAD` → scratchpad → `vercel link --yes --project kindred
+>   --scope dragon-44d8` → delete `.env.local` → `vercel deploy --prod --yes --scope dragon-44d8`.
+> - **Test server:** `cd web && NEXT_DIST_DIR=.next-test LLM_ENABLED=false npx next dev -p 3100`, then
+>   `git checkout web/tsconfig.json`. Voice needs AI on (drop `LLM_ENABLED=false`). Delete test brand 7's searches after.
+> - **CSS modules do not work here** (Turbopack Tailwind rule): use global CSS with a prefix.
 
 ## Where things stand
 
-**Live site:** https://kindred-eta-black.vercel.app (Vercel `kindred`, sin1; Supabase "database"). origin/main =
-133254f, last deploy kindred-dhgsrrcuw (2026-12-06). Live since S-033/S-034: change any answer; **creator login with
-Instagram** (Meta Unified login, dev mode: only Instagram Testers can sign in; verified badge, consented audience,
-brand interest; Meta deletion/deauthorize callbacks matched by `app_user_id` (from debug_token) or `ig_id`); help on
-`/creators` for creators logged in to Facebook (profile ▾ → Add another account → Continue with Instagram);
-**Check any creator** (`/check/<handle>`: Audience health signals instead of a fake %, numbers, same-size comparison,
-video-AI content, past collabs, top reels; new handles queued as source `lookup`); **Open to barter** (creator
-checkbox, off by default; badge on result cards and `/check`). Tests: e2e 172, creator 50, check 16.
+**Live:** https://kindred-eta-black.vercel.app, last deploy kindred-ju78emn9c (2026-12-09), origin/main = e973c58
+(code; this context write is uncommitted). Scraper repo unchanged (1c7ff25). On top of S-034 (creator login, Check
+any creator, Open to barter, change an answer) this session shipped:
+- **Email outreach** (`/results/<id>/contact`): offer form, per-creator email preview in proper English with a link to
+  the creator's own fitting reel, send from the brand's Gmail, 50/day, follow-up after 3 days by daily cron, opt-out,
+  tracker, "Copy DM + open Instagram". **Sending is not switched on yet**: the Gmail OAuth client and secrets are
+  missing, so the page offers Instagram copies only. Google Cloud project "kindred": Gmail API enabled, `gmail.send`
+  scope saved, app kept in **Testing** on purpose (publish together with Meta App Review).
+- **Search loading:** an Espresso "Finding your best creators" card in the chat (4 honest steps, bar fills when done).
+  The Unsplash photo tunnel → canvas wormhole is **parked** (code in `PhotoTunnel.tsx`, not imported; Unsplash key set).
+- **Voice typing:** mic in every chat box → Gemini via OpenRouter → text to check before Send; silence is refused
+  before any AI call (Gemini invents words for silence); live level bars. ~$0.00015 a clip.
 
-**Mac worker** (needed for new checks and Add a creator): `python3 worker/creator_worker.py watch --every 3
---max-usd-day 0.5 --lanes warp1,…,warp10` (nohup; log worker/state/watch.out). Two stages: `scrape.py run --no-media`
-→ `metrics --users` (numbers shown) → `media --users` → AI standard tier. Measured ~3–4.5 min per new creator, numbers
-after ~2.5 min; the slow part is the scraper's 8 s gap per lane. Needs **Docker Desktop on** (it was off on
-2026-12-06; started with `open -a Docker`). An old `next dev` from 2026-12-01 still listens on :3000 (unused).
+**AI money:** site spend $0.445 of the $1 cap (llm_calls). OpenRouter credits ~$2.86 left. On 2026-12-08 the key
+("brand deal matcher") was used for 7 **Claude Opus 5.5** streaming requests ($0.162) from an app reporting
+"http://localhost:3000/"; not Kindred (Haiku only, every call logged), source unknown → **rotate the key**.
 
-**How the session ended (2026-12-07):** the user decided to build **outreach by email first, from the brand's own
-Gmail**, asked how Instagram will work, and **parked WhatsApp**. Research and the phase plan are in
-docs/outreach-and-meta-apis.md. Nothing of the outreach is built. The user's tester invite for a friend's Instagram is
-still Pending (accept at instagram.com/accounts/manage_access → Tester Invites). Mentor messages and three ~2-minute
-milestone video scripts were given in chat only.
+**Mac:** worker `creator_worker.py watch` still running (needs Docker WARP lanes for new checks); an old `next dev` from
+2026-12-01 still listens on :3000; old `render/server.py`, `demo/server.py`, `kindred_board` also running.
 
-**Uncommitted:** this INDEX, journal 003 (S-034), docs/outreach-and-meta-apis.md.
+**How the session ended (2026-12-09):** voice fix deployed and checked live; the user asked how the agent harness would
+be added, its cost and benefit; answered (2–3 sessions, ~$0.02 a conversation, hybrid with buttons, needs cap/credits/
+key decisions). Nothing of the harness is built.
 
 ## Continue from here
 
-1. Commit the context + docs (scan first) when the user agrees.
-2. Email outreach, phase 1 (docs/outreach-and-meta-apis.md): ask the AI-personal-line question (paid LLM, ~₹0.05 a
-   creator; default template). Guide the user's Google Cloud setup (Gmail API, `gmail.send` scope, Web OAuth client,
-   redirect `/api/outreach/google/callback`, secrets via a new `web/db/gmail_secrets.py` run by the user). Then
-   migration 012, `lib/outreach/*`, results-page "Contact these creators" → offer form → preview → send → tracker,
-   follow-up cron, opt-out link, fake-Gmail tests, a real test to the user's own second email. One-click Instagram
-   "copy + open profile" can ship with it; WhatsApp stays out.
-3. Explain the Instagram route when asked: one-click now; bulk from the brand's account via Creator Marketplace
-   Messaging API after Business Verification + App Review.
+1. **Rotate the OpenRouter key:** write `web/db/openrouter_secret.py` (like `unsplash_secret.py`: hidden input,
+   `web/.env.local` + `admin/.env` + Vercel), user creates a new key with a limit and deletes the old one; redeploy.
+   Offer to stop the :3000 dev server.
+2. **Gmail on:** guide the user to create OAuth client "Kindred Gmail" (Web; redirects live + localhost
+   `/api/outreach/google/callback`), confirm own email under Audience → Test users, run `python3 web/db/gmail_secrets.py`,
+   redeploy, real test to the user's second email.
+3. **Agent harness** (plan in 003 S-035): get the user's calls on AI cap (suggested $3), credits ($5–10), mentor's
+   confirmation; then step 1 (loop + 6 tools over existing code + guardrails) and a 10–20-chat eval harness.
 
 ## Topic -> file
 
 | Topic | File |
 |---|---|
-| Outreach channels, automation options, ruled-out bots, phase plan | docs/outreach-and-meta-apis.md; 003 (S-034) |
-| Meta APIs: Business Discovery, Creator Marketplace Discovery/Messaging, per-reel insights | docs/outreach-and-meta-apis.md |
-| Check any creator, Audience health rules, two-stage worker, speeds | docs/website.md "Check any creator", "Add a creator"; 003 (S-034) |
-| Open to barter | docs/website.md "Creator login"; 003 (S-034) |
-| Creator login, Facebook-side screen, testers, "app not active" | docs/website.md "Creator login with Instagram"; 003 (S-033, S-034) |
-| Competitors and their features (~30) | docs/outreach-and-meta-apis.md (data sources); 003 (S-033, S-034) |
-| Change an answer (rewind) | docs/website.md "Change an answer"; 003 (S-033) |
-| Logbook, resume (personal, outside git) | 003 (S-032, S-033); 002 (S-029) |
-| Pitch deck + scripts (/pitch, slide cues), milestone scripts, mentor messages | 003 (S-031–S-034); docs/website.md "Where things run" |
-| Kindred Score formula, per-brand personalisation | docs/website.md 5b, 5g; 003 (S-032) |
-| Viva prep: scrapers, TLS fingerprint, DB choice | 003 (S-032, S-033); docs/data-and-matching.md |
-| Scraper internals (requests, traps, DASH, WARP lanes) | instagram-scraper/README.md, docs/instagram-notes.md |
-| Fit rules, admin dashboard, Add a creator, design | docs/website.md; 002–003 |
-| Own scraper, 848 creators; AI profiles, Kindred Board | instagram-scraper/README.md; docs/ai-profile-spec.md; 002 |
+| Email outreach (how it works, Gmail OAuth, cron, opt-out, tests) | docs/website.md "Contact creators"; 003 (S-035) |
+| Google Cloud setup state, Testing decision | 003 (S-035); memory google-oauth-testing-until-meta |
+| Instagram outreach options, Creator Marketplace Messaging API, ruled-out bots | docs/outreach-and-meta-apis.md; 003 (S-034, S-035) |
+| Search loading card; parked wormhole/tunnel, Unsplash, CSS-module gotcha | docs/website.md "While the search runs", "Search-loading wormhole"; 003 (S-035) |
+| Voice typing (OpenRouter Gemini, silence hallucination, loudness gate) | docs/website.md "Voice typing in the chat"; 003 (S-035) |
+| OpenRouter unknown Opus spend, real per-call costs | 003 (S-035) |
+| Agent harness plan + cost; creator-side plans and data (55% no collab, format uplift) | 003 (S-035) |
+| Check any creator, Audience health, two-stage worker | docs/website.md "Check any creator"; 003 (S-034) |
+| Creator login, testers, Open to barter | docs/website.md "Creator login with Instagram"; 003 (S-033, S-034) |
+| Change an answer; Kindred Score; fit rules; admin dashboard | docs/website.md; 003 (S-031–S-033); 002 |
+| Pitch deck, milestone scripts, mentor messages, logbook/resume | 003 (S-031–S-034); 002 (S-029) |
+| Own scraper, 848 creators, AI profiles, Kindred Board | instagram-scraper/README.md; docs/ai-profile-spec.md; 002 |
 | Product idea, refused budget/WhatsApp; old pipeline | docs/product-design.md, docs/data-and-matching.md; 001 |
 | Accounts, keys by name, URLs | ~/Documents/ojt/PRIVATE-GUIDE.md |
 
 ## Open decisions
 
-1. Outreach email: AI personal first line (paid) or template only? Kindred domain later for Google verification?
-2. App Review + Business Verification (registered business: Udyam/GST?) — unlocks creator login for all, Marketplace
-   Discovery + Messaging (bulk Instagram DMs). When?
-3. Kindred's own Instagram professional account for a Business Discovery test?
-4. Next features (S-034 list): shortlist + status tracker, Audience health on result cards, "worked with brands like
-   yours", similar creators, growth snapshots, commenter check. Verified creators ranked higher? (matching change)
-5. Older: stop the old :3000 dev server; /pitch speaker notes public or stripped.
+1. Agent harness: build it? AI cap $1 → $3? OpenRouter top-up? Mentor's meaning confirmed?
+2. Voice extras: gain normalisation and a 0.4 s tail after stop (offered, not built).
+3. Wormhole: when to resume ("baad mein karenge"); creator-side features (deal-readiness report, Brands for you,
+   impact card, creator collabs) parked by the user.
+4. App Review + Business Verification (Udyam?) → creator login for all, Marketplace Discovery + Messaging, and the
+   Google OAuth app to production at the same time.
+5. Outreach AI personal line (paid) — template only until a yes. Older: /pitch speaker notes public or stripped.
 
 ## Ruled out
 
-- Unofficial WhatsApp/Instagram automation on brands' accounts (whatsapp-web.js, Baileys, instagrapi, bots, bulk-DM
-  extensions/actors) (S-034); Instagram DM bots, cold WhatsApp API, SMS/calls (S-033); "% fake followers" figures and
-  logged-in follower-list scraping (S-021, S-034).
-- Budget as a matching filter or stored price, rate cards (S-001; budget text inside an outreach message is allowed,
-  S-034); city; buyer age/persona; creators >100K; scraping at search time (S-001, S-025).
+- Pinterest photos (terms forbid scraping; others' work) (S-035). CSS 3D photo tunnel (stuttered on Retina) (S-035).
+  Browser Web Speech API for voice (replaced by OpenRouter Gemini) (S-035).
+- Unofficial WhatsApp/Instagram automation, bulk-DM bots/extensions (S-033, S-034); cold WhatsApp API, SMS/calls;
+  "% fake followers"; logged-in follower-list scraping (S-021, S-034).
+- Budget as a filter, stored prices, rate cards (budget text inside an outreach message is allowed); city; buyer
+  age/persona; creators >100K; scraping at search time (S-001, S-025).
 - Bio-code creator verification (S-033). Captions/hashtags as AI input (S-024); Apify tags as category (S-030).
 - Padding results to 10; "Possible fit"; AI-invented reel ideas (S-030). Admin by password only; secrets in chat.
-- Deck: sources, scraper details, proof slides, name/OJT on cover, "What's next" (S-031–S-032). Dark theme.
-- Anonymous sessions (S-027); Render backend; fine-tuning; Sonnet for live search; cloud IPs, Tor (S-023).
+- Deck: sources, scraper details, proof slides, name/OJT on cover (S-031–S-032). Dark theme. Anonymous sessions
+  (S-027); Render backend; fine-tuning; cloud IPs, Tor (S-023).
 
 ## Sessions
 
@@ -117,4 +113,5 @@ milestone video scripts were given in chat only.
 | S-031 | 2026-12-01 | Stricter good fit, music-only rule, Coming soon; history scrub; pitch deck rebuilt | 003 |
 | S-032 | 2026-12-01 → 02 | Deck animated + /pitch; pitch scripts; logbook; viva prep; SF Pro results; Supabase cleaned | 003 |
 | S-033 | 2026-12-02 → 04 | Change-an-answer live; research; Meta app; creator login built | 003 |
-| S-034 | 2026-12-04 → 07 | Creator login live + fixes; testers; research; Check any creator + faster worker; Open to barter; outreach plan | 003 |
+| S-034 | 2026-12-04 → 07 | Creator login live + fixes; testers; Check any creator; Open to barter; outreach plan | 003 |
+| S-035 | 2026-12-07 → 09 | Email outreach live (Gmail pending); loader card (wormhole parked); voice typing; Opus spend mystery; harness/creator plans | 003 |

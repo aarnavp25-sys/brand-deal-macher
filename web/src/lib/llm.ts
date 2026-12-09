@@ -47,7 +47,7 @@ export async function budgetReached(): Promise<boolean> {
 }
 
 type Call = {
-  kind: "product" | "review";
+  kind: "product" | "review" | "agent";
   system: string;
   user: string;
   schemaName: string;
@@ -112,5 +112,79 @@ export async function callJSON<T>(c: Call): Promise<T> {
   }
   await log(c, false, 0);
   console.error(`LLM ${c.kind} failed: ${lastErr}`);
+  throw new LLMUnavailable(lastErr);
+}
+
+/* ---------------- agent harness: one model step with tools (lib/agent, 2026-12-09) ---------------- */
+
+/** OpenAI-style chat messages as OpenRouter takes them. */
+export type AgentMsg =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string | null; tool_calls?: ToolCall[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+export type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+export type ToolDef = { type: "function"; function: { name: string; description: string; parameters: Record<string, unknown> } };
+export type AgentStep = { content: string; tool_calls: ToolCall[]; cost: number };
+
+/**
+ * One step of the agent loop: the model reads the system text, the chat so far and the tool list, and either asks
+ * for tools or answers. Same guards as callJSON (switch, total cap checked before the call, one retry, timeout, every
+ * call logged with its real cost under kind "agent"). `tools: "none"` forces a plain answer (used when the loop is out
+ * of steps).
+ */
+export async function callAgent(c: {
+  system: string;
+  messages: AgentMsg[];
+  tools: ToolDef[];
+  toolChoice: "auto" | "none";
+  maxTokens: number;
+  userId: string;
+  searchId: string;
+}): Promise<AgentStep> {
+  if (!llmEnabled()) throw new LLMUnavailable("AI is switched off");
+  if (await budgetReached()) throw new LLMUnavailable("AI budget used up");
+  const meta: Call = { kind: "agent", system: "", user: "", schemaName: "", schema: {}, maxTokens: c.maxTokens, userId: c.userId, searchId: c.searchId };
+  const body = {
+    model: MODEL,
+    max_tokens: c.maxTokens,
+    reasoning: { enabled: false },
+    messages: [{ role: "system", content: [{ type: "text", text: c.system, cache_control: { type: "ephemeral" } }] }, ...c.messages],
+    tools: c.tools,
+    tool_choice: c.toolChoice,
+    // no parallel_tool_calls: no Haiku 5.5 endpoint lists it, and with require_parameters OpenRouter then answers 404
+    // "No endpoints found" (2026-12-09). Haiku can still ask for several tools at once; lib/agent caps them at 3.
+    provider: { require_parameters: true, only: PROVIDERS, order: PROVIDERS },
+    usage: { include: true },
+  };
+  let lastErr = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        lastErr = `HTTP ${r.status}: ${JSON.stringify(j).slice(0, 200)}`;
+        if (r.status < 500 && r.status !== 429) break;
+        continue;
+      }
+      const u = j.usage ?? {};
+      const m = j.choices?.[0]?.message ?? {};
+      await log(meta, true, Number(u.cost ?? 0), u.prompt_tokens, u.completion_tokens);
+      const calls: ToolCall[] = Array.isArray(m.tool_calls)
+        ? m.tool_calls
+            .filter((t: ToolCall) => t?.function?.name)
+            .map((t: ToolCall, i: number) => ({ id: String(t.id || `call_${i}`), type: "function" as const, function: { name: String(t.function.name), arguments: String(t.function.arguments ?? "{}") } }))
+        : [];
+      return { content: typeof m.content === "string" ? m.content : "", tool_calls: calls, cost: Number(u.cost ?? 0) };
+    } catch (e) {
+      lastErr = (e as Error).message;
+    }
+  }
+  await log(meta, false, 0);
+  console.error(`LLM agent failed: ${lastErr}`);
   throw new LLMUnavailable(lastErr);
 }

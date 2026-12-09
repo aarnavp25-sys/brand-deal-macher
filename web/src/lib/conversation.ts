@@ -128,6 +128,12 @@ export function lines(answered: StepId | null, d: D, ctx: { typed?: string; labe
       if (d.categories_by_kindred) out.push({ text: `Kindred picked ${ctx.label} for you.` });
       else if (ctx.typed) out.push({ text: `Got it: ${ctx.label}.` });
       out.push({ text: `That's ${ctx.count ?? 0} creators already. Let's narrow it down.` });
+      if (d.buyers_from_words && d.customer_gender) {
+        // the brand already said who it is for: no "who's buying" question (user, 2026-12-09)
+        out.push({ text: `It's made for ${d.customer_gender}, so I'll look for creators whose audience is mostly ${d.customer_gender} too.` });
+        out.push({ text: "How big should the creators be? Drag both ends to set the follower range.", step: "followers" });
+        break;
+      }
       out.push({
         text: product === "it" ? "Who's actually buying it? Mostly men, mostly women, or everyone?" : `Who's actually buying your ${product.charAt(0).toLowerCase()}${product.slice(1)}? Mostly men, mostly women, or everyone?`,
         step: "customer_gender",
@@ -146,7 +152,11 @@ export function lines(answered: StepId | null, d: D, ctx: { typed?: string; labe
       break;
     case "followers":
       out.push({ text: `${followersLabel(d.followers_min ?? 10_000, d.followers_max ?? 100_000)}, got it.` });
-      out.push({ text: "Last one. Female or male creator? And which language do your buyers scroll in?", step: "creator" });
+      out.push(
+        d.creator_from_words && d.creator_gender
+          ? { text: `Last one. It's made for ${d.creator_gender === "male" ? "men" : "women"}, so I've picked ${d.creator_gender} creators (switch it below if you like). Which language do your buyers scroll in?`, step: "creator" }
+          : { text: "Last one. Female or male creator? And which language do your buyers scroll in?", step: "creator" },
+      );
       break;
     case "creator":
       if (ctx.typed) out.push({ text: `Got it: ${ctx.label}.` });
