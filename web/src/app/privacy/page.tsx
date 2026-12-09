@@ -19,6 +19,10 @@ export default function PrivacyPage() {
           access.
         </li>
         <li>
+          If you use the microphone in the chat: your voice clip is sent through OpenRouter to Google&rsquo;s Gemini only to
+          turn it into text, which appears in the chat box for you to check before sending. Kindred does not store the audio.
+        </li>
+        <li>
           Kindred&rsquo;s use of information received from Google APIs adheres to the{" "}
           <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
             Google API Services User Data Policy

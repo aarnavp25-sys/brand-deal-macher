@@ -257,6 +257,22 @@ creators…", the bar fills, then the normal reveal + results page. An error clo
 User, 2026-12-07: "wo hata de ... normal search aur koi basic sa animation ... 'finding best creator' dikh jaaye ...
 wo baad mein karenge" (the wormhole below is parked, not shown).
 
+## Voice typing in the chat (2026-12-09)
+
+User, 2026-12-09: the mentor asked for voice in the chat; first the browser's own speech recognition was tried locally,
+then "openrouter wala hii daalde". Every chat text box (`Chat.tsx` Composer) has a mic button:
+tap → record (MediaRecorder, timer, max 60 s) → tap ■ → the browser turns the clip into a 16 kHz mono 16-bit WAV
+(`components/useVoiceTyping.ts`: decodeAudioData + OfflineAudioContext, so Chrome's webm and Safari's mp4 both work) →
+`POST /api/voice` (`audio/wav`, ≤ 2.5 MB, signed-in brands only, same-origin) → `lib/voice.ts` sends it to
+**google/gemini-3.1-flash-lite through OpenRouter** (`input_audio`, format wav) → the text lands in the box; the brand
+checks it and presses Send (nothing is sent by voice alone). Hindi comes back in Roman script (Hinglish), which the
+chat's typed-answer parsing already understands. Guards: LLM_ENABLED and the total AI cap (`lib/llm.ts`), 60 clips per
+brand per 24 h, every call logged in `llm_calls` as kind `voice` (migration 014). Audio is never stored. Mic allowed by
+`Permissions-Policy: microphone=(self)` (`next.config.ts`). Privacy page says it.
+Measured 2026-12-09 on two 7 s macOS `say` samples (en_IN "Aman", hi_IN "Lekha"): exact text both, ~2 s,
+~$0.00016 a clip (≈ $0.0015 a minute). The browser's own Web Speech API was tried first and dropped: Chrome sends the
+audio to Google anyway, Safari is partial, Firefox has none, and it needs a language picked up front.
+
 ## Search-loading wormhole (PARKED 2026-12-07: built, not shown; "baad mein karenge", much work left)
 
 User, 2026-12-07: first a "3D Infinite Photo Tunnel" while the search runs, then, after the first version stuttered,

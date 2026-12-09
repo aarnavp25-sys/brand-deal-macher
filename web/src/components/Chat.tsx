@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { CREATOR_GENDERS, type Draft, KINDRED_DECIDES, LANGUAGES, type Step, followersLabel, kFormat, nextStep } from "@/lib/brief";
 import { FOLLOWERS_MAX, FOLLOWERS_MIN, FOLLOWERS_STEP, type Facet, countMatches } from "@/lib/filters";
 import type { ChatView } from "@/lib/chat-view";
+import { useVoiceTyping } from "@/components/useVoiceTyping";
 
 /*
   The "Find creators" chat. It should feel like texting, not filling a form (user, 2026-11-26):
@@ -261,13 +262,18 @@ function Composer({
 }) {
   const [text, setText] = useState(initial);
   const max = step.max ?? 300;
+  // voice typing (Gemini through OpenRouter, lib/voice.ts): the words land in the box, the brand still presses Send
+  const voice = useVoiceTyping((t) => setText(t.slice(0, max)));
+  const listening = voice.state === "recording";
+  const working = voice.state === "working";
   const submit = () => {
+    if (listening || working) return;
     const t = text.trim();
     if (t.length >= 2) onSend(t);
   };
   return (
     <form
-      className="flex items-end gap-2 rounded-[22px] border border-line bg-surface p-2 pl-4 shadow-[var(--shadow)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+      className="flex flex-wrap items-end gap-2 rounded-[22px] border border-line bg-surface p-2 pl-4 shadow-[var(--shadow)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -289,12 +295,48 @@ function Composer({
             submit();
           }
         }}
-        placeholder={placeholder ?? step.placeholder ?? "Type a message"}
+        placeholder={
+          listening ? "Listening\u2026 tap \u25A0 when you're done" : working ? "Writing down what you said\u2026" : (placeholder ?? step.placeholder ?? "Type a message")
+        }
         className="composer-input max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-ink placeholder:text-muted"
       />
-      <button type="submit" disabled={text.trim().length < 2} className="btn btn-primary h-10 shrink-0 px-5 text-sm" aria-label="Send">
+      {voice.supported && (
+        <div className="flex shrink-0 items-center gap-2">
+          {listening && (
+            <span className="num-apple text-sm font-semibold text-accent-text" aria-live="polite">
+              0:{String(voice.seconds).padStart(2, "0")}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => (listening ? voice.stop() : voice.start(text))}
+            disabled={working}
+            className={`mic-btn grid size-10 place-items-center rounded-full disabled:cursor-wait ${listening ? "is-on bg-accent text-accent-ink" : "bg-surface-2 text-ink hover:bg-line"}`}
+            aria-pressed={listening}
+            aria-label={listening ? "Stop and write down what I said" : working ? "Writing down what you said" : "Speak instead of typing"}
+            title={listening ? "Done" : "Speak (Hindi, English or both)"}
+          >
+            {working ? (
+              <span className="mic-spin size-4 rounded-full border-2 border-current border-t-transparent" aria-hidden />
+            ) : listening ? (
+              <span className="size-3 rounded-[3px] bg-current" aria-hidden />
+            ) : (
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+            )}
+          </button>
+        </div>
+      )}
+      <button type="submit" disabled={text.trim().length < 2 || listening || working} className="btn btn-primary h-10 shrink-0 px-5 text-sm" aria-label="Send">
         Send
       </button>
+      {voice.error && (
+        <p role="alert" className="w-full basis-full px-1 pb-1 text-sm text-accent-text">
+          {voice.error}
+        </p>
+      )}
     </form>
   );
 }

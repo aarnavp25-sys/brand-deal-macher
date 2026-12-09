@@ -224,6 +224,15 @@ body {
   .finding-bar:not(.is-done) i { width: 55%; opacity: 0.85; }
 }
 
+/* Voice typing mic (Chat.tsx Composer): while recording a soft Persimmon ring breathes around the button; a small
+   spinner while Gemini writes the words down. */
+@media (prefers-reduced-motion: no-preference) {
+  .mic-btn.is-on { animation: mic-ring 1.4s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+  .mic-spin { animation: mic-spin 0.8s linear infinite; }
+  @keyframes mic-spin { to { transform: rotate(360deg); } }
+  @keyframes mic-ring { 0% { box-shadow: 0 0 0 0 rgb(228 100 58 / 0.45); } 100% { box-shadow: 0 0 0 10px rgb(228 100 58 / 0); } }
+}
+
 /* Two-handle follower slider (Chat.tsx RangeAnswer): two native range inputs stacked on one track. The inputs ignore
    the pointer except on their handles, so each handle can be dragged on its own. */
 .range2 input[type="range"] {
