@@ -20,8 +20,22 @@ function canRecord(): boolean {
   return Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function" && w.MediaRecorder && (w.AudioContext || w.webkitAudioContext));
 }
 
+/** Milliseconds of the clip loud enough to be speech (same rule as the server's speechMs in lib/voice.ts). */
+function speechMs(pcm: Float32Array): number {
+  const frame = Math.round(RATE * 0.02);
+  let loud = 0;
+  for (let f = 0; f + frame <= pcm.length; f += frame) {
+    let sum = 0;
+    for (let i = 0; i < frame; i++) sum += pcm[f + i] * pcm[f + i];
+    if (Math.sqrt(sum / frame) > 400 / 32768) loud++;
+  }
+  return loud * 20;
+}
+
+const NO_SPEECH = "Didn't hear you. Check that the right microphone is on and speak a little closer, then try again.";
+
 /** Any recording the browser made (webm/opus, mp4/aac…) → 16 kHz mono 16-bit WAV, the format Gemini takes. */
-async function toWav(blob: Blob): Promise<Blob> {
+async function toWav(blob: Blob): Promise<{ wav: Blob; speech: number }> {
   const AC = (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext) as typeof AudioContext;
   const ctx = new AC();
   let decoded: AudioBuffer;
@@ -56,7 +70,7 @@ async function toWav(blob: Blob): Promise<Blob> {
     const v = Math.max(-1, Math.min(1, pcm[i]));
     out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
   }
-  return new Blob([out.buffer], { type: "audio/wav" });
+  return { wav: new Blob([out.buffer], { type: "audio/wav" }), speech: speechMs(pcm) };
 }
 
 export function useVoiceTyping(onText: (text: string) => void) {
@@ -70,6 +84,9 @@ export function useVoiceTyping(onText: (text: string) => void) {
   const before = useRef("");
   const textRef = useRef(onText);
   const alive = useRef(true);
+  // live level meter: the bars inside this element follow the voice (transforms set directly, no re-render per frame)
+  const meterRef = useRef<HTMLSpanElement | null>(null);
+  const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
   useEffect(() => {
     textRef.current = onText;
   }, [onText]);
@@ -77,6 +94,11 @@ export function useVoiceTyping(onText: (text: string) => void) {
   const release = () => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
+    if (meter.current) {
+      cancelAnimationFrame(meter.current.raf);
+      void meter.current.ctx.close();
+      meter.current = null;
+    }
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
   };
@@ -132,7 +154,9 @@ export function useVoiceTyping(onText: (text: string) => void) {
       }
       setState("working");
       try {
-        const wav = await toWav(new Blob(chunks, { type: r.mimeType || chunks[0].type }));
+        const { wav, speech } = await toWav(new Blob(chunks, { type: r.mimeType || chunks[0].type }));
+        // silence never leaves the browser: the AI would invent words for it
+        if (speech < 300) throw new Error(NO_SPEECH);
         const res = await fetch("/api/voice", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
         const j = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
         if (!alive.current) return;
@@ -149,6 +173,29 @@ export function useVoiceTyping(onText: (text: string) => void) {
     r.start(250);
     setSeconds(0);
     setState("recording");
+    // level meter
+    try {
+      const AC = (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext) as typeof AudioContext;
+      const ctx = new AC();
+      const an = ctx.createAnalyser();
+      an.fftSize = 512;
+      ctx.createMediaStreamSource(s).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      const m = { ctx, raf: 0 };
+      meter.current = m;
+      const tick = () => {
+        an.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const level = Math.min(1, Math.sqrt(sum / buf.length) * 9);
+        const bars = meterRef.current?.children;
+        if (bars) for (let i = 0; i < bars.length; i++) (bars[i] as HTMLElement).style.transform = `scaleY(${Math.max(0.18, level * [0.7, 1, 0.85, 0.6][i % 4])})`;
+        m.raf = requestAnimationFrame(tick);
+      };
+      m.raf = requestAnimationFrame(tick);
+    } catch {
+      /* no meter: recording still works */
+    }
     timer.current = setInterval(() => {
       const sec = Math.floor((Date.now() - startedAt) / 1000);
       setSeconds(sec);
@@ -156,5 +203,5 @@ export function useVoiceTyping(onText: (text: string) => void) {
     }, 250);
   }, [state]);
 
-  return { supported, state, seconds, error, start, stop };
+  return { supported, state, seconds, error, start, stop, meterRef };
 }

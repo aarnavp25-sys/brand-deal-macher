@@ -233,6 +233,10 @@ body {
   @keyframes mic-ring { 0% { box-shadow: 0 0 0 0 rgb(228 100 58 / 0.45); } 100% { box-shadow: 0 0 0 10px rgb(228 100 58 / 0); } }
 }
 
+/* Live voice level while recording: four Persimmon bars scaled by the mic level (set from JS, transform only). */
+.mic-level { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
+.mic-level i { display: block; width: 3px; height: 18px; border-radius: 2px; background: var(--accent); transform: scaleY(0.18); transform-origin: center; transition: transform 80ms linear; }
+
 /* Two-handle follower slider (Chat.tsx RangeAnswer): two native range inputs stacked on one track. The inputs ignore
    the pointer except on their handles, so each handle can be dragged on its own. */
 .range2 input[type="range"] {

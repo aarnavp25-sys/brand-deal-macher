@@ -263,9 +263,11 @@ function Composer({
   const [text, setText] = useState(initial);
   const max = step.max ?? 300;
   // voice typing (Gemini through OpenRouter, lib/voice.ts): the words land in the box, the brand still presses Send
-  const voice = useVoiceTyping((t) => setText(t.slice(0, max)));
-  const listening = voice.state === "recording";
-  const working = voice.state === "working";
+  const { supported: canSpeak, state: voiceState, seconds, error: voiceError, start: startVoice, stop: stopVoice, meterRef } = useVoiceTyping((t) =>
+    setText(t.slice(0, max)),
+  );
+  const listening = voiceState === "recording";
+  const working = voiceState === "working";
   const submit = () => {
     if (listening || working) return;
     const t = text.trim();
@@ -300,16 +302,24 @@ function Composer({
         }
         className="composer-input max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-ink placeholder:text-muted"
       />
-      {voice.supported && (
+      {canSpeak && (
         <div className="flex shrink-0 items-center gap-2">
           {listening && (
-            <span className="num-apple text-sm font-semibold text-accent-text" aria-live="polite">
-              0:{String(voice.seconds).padStart(2, "0")}
-            </span>
+            <>
+              <span ref={meterRef} className="mic-level" aria-hidden>
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="num-apple text-sm font-semibold text-accent-text" aria-live="polite">
+                0:{String(seconds).padStart(2, "0")}
+              </span>
+            </>
           )}
           <button
             type="button"
-            onClick={() => (listening ? voice.stop() : voice.start(text))}
+            onClick={() => (listening ? stopVoice() : startVoice(text))}
             disabled={working}
             className={`mic-btn grid size-10 place-items-center rounded-full disabled:cursor-wait ${listening ? "is-on bg-accent text-accent-ink" : "bg-surface-2 text-ink hover:bg-line"}`}
             aria-pressed={listening}
@@ -332,9 +342,9 @@ function Composer({
       <button type="submit" disabled={text.trim().length < 2 || listening || working} className="btn btn-primary h-10 shrink-0 px-5 text-sm" aria-label="Send">
         Send
       </button>
-      {voice.error && (
+      {voiceError && (
         <p role="alert" className="w-full basis-full px-1 pb-1 text-sm text-accent-text">
-          {voice.error}
+          {voiceError}
         </p>
       )}
     </form>

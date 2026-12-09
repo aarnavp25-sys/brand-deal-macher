@@ -269,6 +269,12 @@ checks it and presses Send (nothing is sent by voice alone). Hindi comes back in
 chat's typed-answer parsing already understands. Guards: LLM_ENABLED and the total AI cap (`lib/llm.ts`), 60 clips per
 brand per 24 h, every call logged in `llm_calls` as kind `voice` (migration 014). Audio is never stored. Mic allowed by
 `Permissions-Policy: microphone=(self)` (`next.config.ts`). Privacy page says it.
+**Silence makes the model invent words** (found 2026-12-09 when the user's recording came back as the prompt's own
+example): with the first prompt, 5 s of silence became "humein 50,000 to 20,000 ke beech mein creators chahiye" and room
+hiss "Hamara mission hai 50,000 creators ko empower karna"; even an example-free prompt turned pure silence into
+"Hello, kaise ho?". So: no examples in the instructions, temperature 0, `NO_SPEECH` for no words, and a loudness check
+(20 ms frames with RMS > 400 on 16-bit; at least 300 ms of them) in the browser before upload and again on the server
+before any AI call (422, no cost). While recording, four Persimmon bars show the live mic level.
 Measured 2026-12-09 on two 7 s macOS `say` samples (en_IN "Aman", hi_IN "Lekha"): exact text both, ~2 s,
 ~$0.00016 a clip (≈ $0.0015 a minute). The browser's own Web Speech API was tried first and dropped: Chrome sends the
 audio to Google anyway, Safari is partial, Firefox has none, and it needs a language picked up front.
