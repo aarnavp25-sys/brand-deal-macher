@@ -192,7 +192,12 @@ body {
   @keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Default keyboard ring, in the base layer so a box that draws its own ring (focus-within on the wrapper, or
+   outline-none + ring on the input) wins. Unlayered, it beat Tailwind's outline-none and put a second, square box
+   inside the dashboard's "Tell Kindred about your brand" box (user, 2026-12-10). */
+@layer base {
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
 /* The chat box draws its own ring around the whole composer (focus-within), so the text area inside needs none:
    a second box inside it looked broken (user, 2026-11-27). */
 .composer-input:focus, .composer-input:focus-visible { outline: none; }
