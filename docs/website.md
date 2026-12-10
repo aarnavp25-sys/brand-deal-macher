@@ -710,5 +710,8 @@ reel idea, do not say "we watch reels" in the hero, the sample profile card is l
   signed out), As a creator → `/creators`. Closes on ✕, Esc or a backdrop click; Lenis stops while it is open. They are
   `<button>`s, not `#` links, because the runtime turns every `a[href^="#"]` into a smooth scroll. `.kl` has
   `overflow-x: clip`: the `.sglow` glows made the page 441 px wide on a 390 px phone (nav button cut off).
+  The landing's "Sign in" opens the same chooser (its label reads "Sign in"; `data-access="Sign in"`), and `/login`
+  shows both ways in: As a brand → Continue with Google, or As a creator → Continue with Instagram
+  (`/api/creator/instagram/start`, the same Meta login as `/creators`).
 - **Back link** (`components/BackLink.tsx`) on every page a signed-out visitor sees (login, for creators, legal,
   opt-out): previous Kindred page, or home when the visitor came from outside.

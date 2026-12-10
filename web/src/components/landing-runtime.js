@@ -41,7 +41,14 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
   /* ---------- "Get access": as a brand (/dashboard) or as a creator (/creators) (user, 2026-12-11) ---------- */
   const access = $("#access");
   if (access) {
-    $$("[data-access]").forEach((btn) => on(btn, "click", () => { if (!access.open) { access.showModal(); if (lenis) lenis.stop(); } }));
+    // "Sign in" opens the same chooser; its small label says which button opened it
+    const label = $("#accessE");
+    $$("[data-access]").forEach((btn) => on(btn, "click", () => {
+      if (access.open) return;
+      if (label) label.textContent = btn.getAttribute("data-access") || "Get access";
+      access.showModal();
+      if (lenis) lenis.stop();
+    }));
     on(access, "close", () => { if (lenis) lenis.start(); });
     on(access, "click", (e) => { if (e.target === access || e.target.closest("[data-access-close]")) access.close(); }); // backdrop or the close button
   }

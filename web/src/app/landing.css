@@ -153,6 +153,7 @@ body.locked { overflow: hidden; }
 
 /* ---------- "Get access" chooser (2026-12-11): brand or creator ---------- */
 .kl button.btn { border: 0; cursor: pointer; font-family: inherit; }
+.kl button.nl { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
 /* Tailwind's reset zeroes the dialog's auto margin, so centre it again */
 .kl .access { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100dvh - 32px); overflow: auto; width: min(560px, calc(100vw - 32px)); max-width: none; border: 0; border-radius: 28px; padding: 34px 30px 30px; background: var(--c1); color: var(--c1-fg); box-shadow: 0 40px 90px -30px rgb(20 13 10 / .55); }
 .kl .access::backdrop { background: rgb(28 19 14 / .55); backdrop-filter: blur(4px); }
