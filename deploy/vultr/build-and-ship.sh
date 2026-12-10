@@ -11,6 +11,7 @@
 set -euo pipefail
 
 MODE="${1:-}"; TARGET="${2:-}"
+REMOTE_DIR="${REMOTE_DIR:-/opt/kindred}"   # where docker-compose.yml + .env live on the server
 if [[ -z "$MODE" || -z "$TARGET" ]]; then sed -n '2,10p' "$0"; exit 1; fi
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -37,8 +38,9 @@ case "$MODE" in
   ssh)
     echo "== shipping to $TARGET (docker load)"
     docker save "$LOCAL_IMAGE" | gzip | ssh "$TARGET" 'gunzip | docker load'
-    echo "== switching /opt/kindred to $LOCAL_IMAGE and restarting"
-    ssh "$TARGET" "cd /opt/kindred && sed -i 's|^KINDRED_IMAGE=.*|KINDRED_IMAGE=$LOCAL_IMAGE|' .env && docker compose up -d && docker image prune -f >/dev/null"
+    echo "== switching $REMOTE_DIR to $LOCAL_IMAGE and restarting (previous image kept for rollback)"
+    ssh "$TARGET" "cd '$REMOTE_DIR' && grep -E '^KINDRED_IMAGE=' .env | cut -d= -f2- > .previous-image || true; \
+      sed -i.bak 's|^KINDRED_IMAGE=.*|KINDRED_IMAGE=$LOCAL_IMAGE|' .env && rm -f .env.bak && docker compose up -d && docker image prune -f >/dev/null"
     ;;
   push)
     REMOTE="$TARGET:$TAG"

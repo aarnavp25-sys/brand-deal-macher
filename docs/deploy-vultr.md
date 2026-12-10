@@ -2,7 +2,7 @@
 
 How the Kindred website (`web/`) runs on one Vultr server with Docker, and why the data stays on Supabase.
 Files: `web/Dockerfile`, `web/.dockerignore`, `deploy/vultr/` (compose, Caddyfile, scripts, `.env.example`).
-Prepared and tested locally on 2026-12-10 (same image behind Caddy HTTPS on localhost); not yet run on a real server.
+Prepared and rehearsed locally on 2026-12-10 (see "Rehearsal" below); not yet run on a real Vultr server.
 
 ## Decision: keep Supabase, Vultr only runs the website
 
@@ -58,21 +58,47 @@ public and are baked in at build time (Next.js needs them during `next build`, a
    `scp deploy/vultr/{server-setup.sh,docker-compose.yml,Caddyfile,.env.example} root@IP:/root/` then
    `ssh root@IP 'bash /root/server-setup.sh'` (Docker, firewall 22/80/443, 2 GB swap, `/opt/kindred`).
 4. **Settings file** (on the Mac, in your own terminal): `deploy/vultr/make-env.sh your-domain.com` pulls Vercel's
-   production settings into `deploy/vultr/.env` (gitignored), switches `SITE_URL` and `META_REDIRECT_URI` to the new
-   domain, and makes a `CRON_SECRET` if needed. It prints names only. Values marked "Sensitive" on Vercel come back
-   empty and must be filled by hand. Then `scp deploy/vultr/.env root@IP:/opt/kindred/.env`.
+   production settings into `deploy/vultr/.env` (gitignored, chmod 600), switches `SITE_URL` and `META_REDIRECT_URI`
+   to the new domain, and makes a `CRON_SECRET` (Vercel has none). It prints names only and ends with "== OK".
+   Nine values are "Sensitive" on Vercel and cannot be read back (Vercel writes `[SENSITIVE]`): ADMIN_EMAILS,
+   ADMIN_PASSWORD_HASH, ADMIN_SESSION_SECRET, CREATOR_SESSION_SECRET, CREATOR_TOKEN_KEY, META_APP_SECRET,
+   OPENROUTER_API_KEY, SUPABASE_SECRET_KEY, UNSPLASH_ACCESS_KEY. The script takes them from `web/.env.local` (Kindred's
+   secret scripts write the same value to both) and stops if any placeholder is left. `CREATOR_TOKEN_KEY` must be the
+   production one or stored creator tokens cannot be read: check creator login after the switch.
+   Not on Vercel at all (so off on Vultr too, same as now): Gmail sending (GOOGLE_GMAIL_*, GMAIL_TOKEN_KEY,
+   OUTREACH_SECRET), PUBLIC_CONTACT_EMAIL, AGENT_ENABLED.
+   Then `scp deploy/vultr/.env root@IP:/opt/kindred/.env`.
 5. **Ship the site:** commit first, then `deploy/vultr/build-and-ship.sh ssh root@IP`. It builds linux/amd64 from
    `git archive HEAD` (uncommitted work is never shipped), sends the image over SSH (`docker save | docker load`),
    sets `KINDRED_IMAGE` and runs `docker compose up -d`. Optional registry mode: `build-and-ship.sh push <registry>/kindred-web`
    (e.g. Vultr Container Registry after `docker login`), then `docker compose pull web && docker compose up -d` on the server.
 6. **Point the outside services at the new domain** (sign-in breaks until these are done):
-   - Supabase → Authentication → URL Configuration: Site URL `https://DOMAIN`; add `https://DOMAIN/**` to Redirect URLs.
+   - Supabase Auth Redirect URLs: `python3 deploy/vultr/supabase-auth-urls.py DOMAIN --apply` adds `https://DOMAIN/**`
+     and keeps the Vercel and localhost entries (dry run without `--apply`). Add `--site-url` only once Vultr is the
+     main site. On 2026-12-10: Site URL = the Vercel address; Redirect URLs = localhost:3000 and Vercel.
    - Google Cloud (project "kindred") → Gmail OAuth client: add `https://DOMAIN/api/outreach/google/callback`.
    - Meta app: Valid OAuth Redirect URI `https://DOMAIN/api/creator/instagram/callback`; data-deletion and deauthorize
      callback URLs on the new domain; app domain; privacy/terms URLs.
 7. **Check:** home, Google sign-in, a search, results, contact page, `/admin`, creator login; `docker compose logs -f web`.
-8. **Switch off Vercel's cron** once Vultr is live (remove the cron from `web/vercel.json` and redeploy, or remove the
-   Vercel project), or both servers send the daily follow-ups.
+8. **Vercel's cron:** Vercel has no `CRON_SECRET`, so its daily call is refused (404) today and sends nothing. Once
+   Vultr is live, remove the cron from `web/vercel.json` anyway (or the Vercel project), so two servers never send.
 
-Updating later: commit → `deploy/vultr/build-and-ship.sh ssh root@IP` (about 2–4 minutes; downtime only the few seconds
-the container restarts). Logs: `ssh root@IP 'cd /opt/kindred && docker compose logs --tail 100 web'`.
+Updating later: commit → `deploy/vultr/build-and-ship.sh ssh root@IP` (about 1–4 minutes; downtime only the few seconds
+the container restarts). It saves the image that ran before in `/opt/kindred/.previous-image`;
+`deploy/vultr/rollback.sh root@IP` switches back to it without a rebuild (run again to switch forward).
+Logs: `ssh root@IP 'cd /opt/kindred && docker compose logs --tail 100 web'`.
+
+## Rehearsal (2026-12-10, everything except the real server)
+
+- `server-setup.sh` in a real Ubuntu 24.04 amd64 container (systemctl/ufw/swap stubbed): exit 0, Docker 29.10 +
+  Compose v5.8 installed, `/opt/kindred` laid out with `.env` chmod 600, compose file valid there.
+- `build-and-ship.sh` against a fake server folder (`REMOTE_DIR`, an `ssh` stub that runs locally): amd64 build from
+  HEAD, `docker save | docker load`, `.env` switched, stack restarted, site 200. `rollback.sh` back and forward: 200 both.
+- The website stack (web + Caddy HTTPS on localhost + cron) with the real production settings from `make-env.sh`:
+  pages 200, `/admin` 404 for non-admins, Instagram login points at the new domain, no errors in the logs.
+- `web/db/e2e_test.py` (committed version) over HTTPS through Caddy: 169 of 172 passed. The 3 failures are not
+  deploy-related: two checks still expect the pre-redesign page text ("Contact (from their bio)" on cards,
+  "Hi Priya!"), and one expects a new creator check to stay "queued" while the Mac's `creator_worker.py watch` had
+  already picked it up.
+- Cron: BusyBox crond gives jobs no container env; the first version sent an empty secret. Fixed (secret file).
+- Found while testing `make-env.sh`: Vercel "Sensitive" placeholders, and an early exit under `pipefail`. Both fixed.

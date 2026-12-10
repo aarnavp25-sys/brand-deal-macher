@@ -35,12 +35,30 @@ if ! grep -qE '^CRON_SECRET=.{16,}' "$OUT"; then
   echo "CRON_SECRET=$(openssl rand -hex 24)" >> "$OUT"
   echo "   (made a new CRON_SECRET)"
 fi
+# Vercel "Sensitive" values cannot be read back; it writes the placeholder [SENSITIVE]. Kindred's secret scripts
+# (admin_password.py, gmail_secrets.py, ...) write the same value to web/.env.local and Vercel, so take it from there.
+LOCAL="$ROOT/web/.env.local"; FILLED=""; STILL=""
+for k in $(grep -E '^[A-Z0-9_]+=\[SENSITIVE\]$' "$OUT" | cut -d= -f1); do
+  v="$(grep -E "^$k=" "$LOCAL" 2>/dev/null | head -1 | cut -d= -f2- || true)"
+  if [[ -n "$v" ]]; then
+    grep -vE "^$k=" "$OUT" > "$OUT.tmp"; printf '%s=%s\n' "$k" "$v" >> "$OUT.tmp"; mv "$OUT.tmp" "$OUT"; FILLED="$FILLED $k"
+  else
+    STILL="$STILL $k"
+  fi
+done
 chmod 600 "$OUT"
 
 echo "== wrote $OUT"
+[[ -n "$FILLED" ]] && echo "from web/.env.local (Sensitive on Vercel):$FILLED"
+[[ -n "$STILL" ]] && { echo "STILL MISSING (Sensitive on Vercel, not in web/.env.local):$STILL  <- fill by hand before deploying"; }
 echo "set:   $(grep -E '^[A-Z0-9_]+=.+' "$OUT" | cut -d= -f1 | sort | tr '\n' ' ')"
-EMPTY="$(grep -E '^[A-Z0-9_]+=$' "$OUT" | cut -d= -f1 | sort | tr '\n' ' ')"
-[[ -n "$EMPTY" ]] && echo "EMPTY: $EMPTY  <- Vercel 'Sensitive' values cannot be pulled; fill these by hand" || true
-for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY; do
-  grep -qE "^$k=.+" "$OUT" || echo "MISSING required: $k"
+EMPTY="$( (grep -E '^[A-Z0-9_]+=$' "$OUT" || true) | cut -d= -f1 | sort | tr '\n' ' ')"
+[[ -n "$EMPTY" ]] && echo "EMPTY: $EMPTY" || true
+echo "not set (optional; Gmail sending and the chat agent stay off without them): $(for k in GOOGLE_GMAIL_CLIENT_ID GOOGLE_GMAIL_CLIENT_SECRET GMAIL_TOKEN_KEY OUTREACH_SECRET PUBLIC_CONTACT_EMAIL AGENT_ENABLED; do grep -qE "^$k=.+" "$OUT" || printf '%s ' $k; done)"
+if grep -qE '=\[SENSITIVE\]$' "$OUT"; then echo "ERROR: [SENSITIVE] placeholders left in $OUT"; exit 1; fi
+BAD=0
+for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY CRON_SECRET; do
+  grep -qE "^$k=.+" "$OUT" || { echo "MISSING required: $k"; BAD=1; }
 done
+[[ $BAD = 0 ]] && echo "== OK: ready to copy to the server (scp deploy/vultr/.env root@SERVER_IP:/opt/kindred/.env)"
+exit $BAD
