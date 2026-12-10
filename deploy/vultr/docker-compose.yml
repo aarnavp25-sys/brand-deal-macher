@@ -1,0 +1,58 @@
+# Kindred on one Vultr server: website + HTTPS proxy + daily outreach cron. See docs/deploy-vultr.md.
+# On the server (in /opt/kindred):  docker compose up -d
+# The database, sign-in and file storage stay on Supabase; nothing here stores data except Caddy's certificates.
+
+services:
+  web:
+    # Built by deploy/vultr/build-and-push.sh (linux/amd64) and pulled from the registry in KINDRED_IMAGE.
+    image: ${KINDRED_IMAGE:?set KINDRED_IMAGE in .env}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    expose:
+      - "3000"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    # HTTPS with an automatic Let's Encrypt certificate for DOMAIN; passes X-Forwarded-Proto/Host to the website.
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  cron:
+    # Replaces Vercel Cron (web/vercel.json): GET /api/outreach/cron once a day at 04:30 UTC (10:00 IST)
+    # with "Authorization: Bearer CRON_SECRET", straight to the website container.
+    image: alpine:3.22
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+    # BusyBox crond does not pass the container's env to jobs, so the secret goes to a root-only file at start.
+    command: >
+      sh -c 'apk add --no-cache curl >/dev/null &&
+             umask 077 && printf "%s" "$$CRON_SECRET" > /etc/kindred-cron-secret &&
+             echo "30 4 * * * curl -fsS -m 90 -H \"Authorization: Bearer \$$(cat /etc/kindred-cron-secret)\" http://web:3000/api/outreach/cron >> /proc/1/fd/1 2>&1" > /etc/crontabs/root &&
+             exec crond -f -l 8'
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+volumes:
+  caddy_data:
+  caddy_config:

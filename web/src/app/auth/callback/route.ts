@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAuthClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth";
+import { publicOrigin } from "@/lib/origin";
 
 /**
  * GET /auth/callback?code=...&next=...
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createAuthClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    if (!error) return NextResponse.redirect(new URL(next, publicOrigin(request)));
   }
-  return NextResponse.redirect(new URL("/login?error=signin", url.origin));
+  return NextResponse.redirect(new URL("/login?error=signin", publicOrigin(request)));
 }

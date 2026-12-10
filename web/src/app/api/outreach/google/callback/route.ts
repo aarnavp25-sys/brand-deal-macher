@@ -3,6 +3,7 @@ import { currentBrand, safeNext } from "@/lib/auth";
 import { GmailError, SEND_SCOPE, exchangeCode } from "@/lib/outreach/gmail";
 import { saveGmail } from "@/lib/outreach";
 import { GMAIL_STATE_COOKIE, gmailConfigured, sameState } from "@/lib/outreach/secure";
+import { publicOrigin } from "@/lib/origin";
 
 export const maxDuration = 30;
 
@@ -12,7 +13,7 @@ export const maxDuration = 30;
  * it), stores the refresh token encrypted, and returns to the page the brand came from with ?gmail=<result>.
  */
 export async function GET(req: NextRequest) {
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const sp = req.nextUrl.searchParams;
   const raw = req.cookies.get(GMAIL_STATE_COOKIE)?.value ?? "";
   const [state, nextEnc] = raw.split(".");

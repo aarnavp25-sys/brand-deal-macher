@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { deleteByMeta } from "@/lib/creator/accounts";
 import { parseSignedRequest } from "@/lib/creator/secure";
+import { publicOrigin } from "@/lib/origin";
 
 /**
  * POST /api/creator/instagram/data-deletion  (Meta's "Data Deletion Request URL").
@@ -13,5 +14,5 @@ export async function POST(req: NextRequest) {
   const p = parseSignedRequest(form?.get("signed_request"));
   if (!p?.user_id) return NextResponse.json({ error: "invalid signed_request" }, { status: 400 });
   const code = await deleteByMeta(String(p.user_id));
-  return NextResponse.json({ url: `${req.nextUrl.origin}/creator/deletion?code=${code}`, confirmation_code: code });
+  return NextResponse.json({ url: `${publicOrigin(req)}/creator/deletion?code=${code}`, confirmation_code: code });
 }

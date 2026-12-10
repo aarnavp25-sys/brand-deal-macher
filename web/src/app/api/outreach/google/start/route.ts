@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentBrand, safeNext } from "@/lib/auth";
 import { authUrl } from "@/lib/outreach/gmail";
 import { GMAIL_STATE_COOKIE, gmailConfigured, newState } from "@/lib/outreach/secure";
+import { publicOrigin } from "@/lib/origin";
 
 /** GET /api/outreach/google/start?next=/results/<id>/contact: sends the signed-in brand to Google to allow
  *  "send email as me" (gmail.send). Comes back to /api/outreach/google/callback. */
 export async function GET(req: NextRequest) {
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const next = safeNext(req.nextUrl.searchParams.get("next"), "/dashboard");
   const brand = await currentBrand();
   if (!brand) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, origin));

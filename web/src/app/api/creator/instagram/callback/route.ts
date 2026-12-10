@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { MetaError, exchangeCode, instagramProfile, sharedInstagramAccounts, tokenUserId, whoAmI } from "@/lib/creator/meta";
 import { saveLogin, syncFromInstagram } from "@/lib/creator/accounts";
 import { CREATOR_COOKIE, STATE_COOKIE, creatorConfigured, makeCreatorSession, sameState } from "@/lib/creator/secure";
+import { publicOrigin } from "@/lib/origin";
 
 // The code exchange and the first Instagram sync make several calls to Meta.
 export const maxDuration = 30;
@@ -12,7 +13,7 @@ export const maxDuration = 30;
  * account they shared, stores it (token encrypted) and signs them in. Errors go back to /creators?error=...
  */
 export async function GET(req: NextRequest) {
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const sp = req.nextUrl.searchParams;
   const back = (error: string) => {
     const r = NextResponse.redirect(new URL(`/creators?error=${error}`, origin));

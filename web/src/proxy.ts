@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { publicOrigin } from "@/lib/origin";
 
 /** Pages that need a Google sign-in (user, 2026-11-27: "google se sign in ke baad hi kuch bhii search kar sakta hai").
  *  The home page stays public. */
@@ -23,7 +24,7 @@ export async function proxy(request: NextRequest) {
     path === "/api/creator/instagram/data-deletion" || path === "/api/creator/instagram/deauthorize" || path === "/api/outreach/optout";
   if (request.method !== "GET" && request.method !== "HEAD" && !signedPost) {
     const origin = request.headers.get("origin");
-    if (!origin || origin !== request.nextUrl.origin) {
+    if (!origin || (origin !== publicOrigin(request) && origin !== request.nextUrl.origin)) {
       return NextResponse.json({ error: "Request blocked: it did not come from this site." }, { status: 403 });
     }
   }
@@ -52,7 +53,7 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub) && data?.claims?.is_anonymous !== true;
 
   const redirectTo = (to: string) => {
-    const r = NextResponse.redirect(new URL(to, request.url));
+    const r = NextResponse.redirect(new URL(to, publicOrigin(request)));
     response.cookies.getAll().forEach((c) => r.cookies.set(c));
     return r;
   };

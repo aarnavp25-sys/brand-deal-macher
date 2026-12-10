@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { loginUrl } from "@/lib/creator/meta";
 import { STATE_COOKIE, creatorConfigured, newState } from "@/lib/creator/secure";
+import { publicOrigin } from "@/lib/origin";
 
 /** GET /api/creator/instagram/start: sends the creator to Meta's Instagram login (Unified login configuration). */
 export async function GET(req: NextRequest) {
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   if (!creatorConfigured()) return NextResponse.redirect(new URL("/creators?error=setup", origin));
   const state = newState();
   const res = NextResponse.redirect(loginUrl(origin, state));

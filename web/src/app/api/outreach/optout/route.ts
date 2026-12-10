@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { optOut } from "@/lib/outreach";
 import { readOptoutToken } from "@/lib/outreach/secure";
+import { publicOrigin } from "@/lib/origin";
 
 /**
  * POST /api/outreach/optout?t=<token>: "no more brand offers by email". Used by the button on /optout and by mail
@@ -20,5 +21,5 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  return NextResponse.redirect(new URL(`/optout?t=${encodeURIComponent(req.nextUrl.searchParams.get("t") ?? "")}`, req.nextUrl.origin));
+  return NextResponse.redirect(new URL(`/optout?t=${encodeURIComponent(req.nextUrl.searchParams.get("t") ?? "")}`, publicOrigin(req)));
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createAuthClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth";
+import { publicOrigin } from "@/lib/origin";
 
 const TYPES: EmailOtpType[] = ["magiclink", "email", "signup", "invite", "recovery", "email_change"];
 
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
   if (tokenHash && type && TYPES.includes(type)) {
     const supabase = await createAuthClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    if (!error) return NextResponse.redirect(new URL(next, publicOrigin(request)));
   }
-  return NextResponse.redirect(new URL("/login?error=link", url.origin));
+  return NextResponse.redirect(new URL("/login?error=link", publicOrigin(request)));
 }

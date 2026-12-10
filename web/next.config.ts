@@ -29,6 +29,9 @@ const pitchCsp = csp
 const nextConfig: NextConfig = {
   // A second local server (tests on :3100) needs its own build folder, or two dev servers rebuild each other in a loop.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  // Docker / Vultr build (web/Dockerfile sets NEXT_OUTPUT=standalone): a self-contained server.js with only the
+  // node_modules it needs. Vercel builds leave this unset and stay as before.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   turbopack: {
     rules: {
