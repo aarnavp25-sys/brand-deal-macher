@@ -46,8 +46,9 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
     const ghost = document.createElement("span"); ghost.textContent = ch; ghost.style.cssText = "visibility:hidden;position:absolute;left:0;top:0";
     const g = document.createElement("span"); g.className = "g";
     c.appendChild(ghost); c.appendChild(g); wordEl.appendChild(c);
-    const start = 120 + i * 110 + Math.random() * 380;
-    return { ch, el: c, ghost, g, start, lock: start + 520 + Math.random() * 760 + i * 70 };
+    // 2026-12-11: about twice as fast ("starting itna time kyun"): the whole decode now ends in ~1.3 s, was ~2.9 s
+    const start = 60 + i * 55 + Math.random() * 160;
+    return { ch, el: c, ghost, g, start, lock: start + 260 + Math.random() * 320 + i * 30 };
   });
   const fitCells = () => cells.forEach((c) => { c.el.style.width = c.ghost.getBoundingClientRect().width + "px"; });
   fitCells();
@@ -90,7 +91,7 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
   if (lenis) lenis.stop();
   function showEnter() {
     ready = true;
-    if (!reduce) ctx.add(() => gsap.to(".enter", { opacity: 1, duration: 0.5, delay: 0.15 })); else enterBtn.style.opacity = 1;
+    if (!reduce) ctx.add(() => gsap.to(".enter", { opacity: 1, duration: 0.3 })); else enterBtn.style.opacity = 1;
   }
   decode(showEnter);
 
@@ -101,7 +102,9 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
   if (!reduce) ctx.add(() => {
     heroTl = gsap.timeline({ paused: true })
       // 2026-12-09, user picked "10 · Cinematic" for the headline: it starts huge, blurred and wide-spaced, then settles
-      .from("#heroH", { scale: 1.9, letterSpacing: "0.35em", filter: "blur(18px)", opacity: 0, duration: 2.2, ease: "expo.out", transformOrigin: "0% 50%" }, 0)
+      // 2026-12-11: smoother ("atak ke aata hai"): no letter-spacing (it re-laid out the text every frame), a lighter
+      // blur, transform + opacity on the GPU
+      .from("#heroH", { scale: 1.32, filter: "blur(9px)", opacity: 0, duration: 1.8, ease: "power3.out", transformOrigin: "0% 50%", force3D: true, clearProps: "filter" }, 0)
       .from(".silk", { opacity: 0, duration: 2.4, ease: "power2.out" }, 0)
       .from(".hero .eyebrow", { opacity: 0, y: 14, duration: 0.8 }, 0.3)
       .from(".hero .lead, .hero .proof", { opacity: 0, y: 24, duration: 0.9, ease: "power3.out", stagger: 0.1 }, 1.2)
@@ -109,13 +112,13 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
   });
   function heroIn() { if (heroTl && !heroTl.isActive() && heroTl.progress() === 0) heroTl.play(); }
   function enter() {
-    if (!ready || gone) return; gone = true;
+    if (gone) return; gone = true;  // works even before the decode ends (no forced wait)
     enterBtn.classList.add("pressed");
     const done = () => { if (dead) return; intro.remove(); document.body.classList.remove("locked"); if (lenis) lenis.start(); heroIn(); ScrollTrigger.refresh(); };
     if (!reduce) ctx.add(() => {
       gsap.to(".intro .center, .intro .row", { opacity: 0, duration: 0.35 });
-      gsap.to(intro, { clipPath: "inset(0 0 100% 0)", duration: 1.1, ease: "expo.inOut", delay: 0.15, onComplete: done });
-      gsap.delayedCall(0.3, heroIn);
+      gsap.to(intro, { clipPath: "inset(0 0 100% 0)", duration: 0.8, ease: "expo.inOut", delay: 0.05, onComplete: done });
+      gsap.delayedCall(0.15, heroIn);
     });
     else done();
   }

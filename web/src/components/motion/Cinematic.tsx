@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
 /*
-  The "Cinematic" title entrance picked on 2026-12-09 (demo 10): the text starts huge, blurred and wide-spaced, then
-  settles into place. The text is hidden by CSS (.cine) from the first paint, so the finished title never flashes
+  The "Cinematic" title entrance picked on 2026-12-09 (demo 10): the text starts big and blurred, then settles into
+  place. Since 2026-12-11 without the letter-spacing part (it re-laid out the text every frame and stuttered). The text is hidden by CSS (.cine) from the first paint, so the finished title never flashes
   before the animation; a CSS fallback shows it after 2.5 s if scripts never run. Reduced motion: shown at once.
 */
 export function Cinematic({ children, className = "", delay = 0, as: Tag = "h1" }: { children: React.ReactNode; className?: string; delay?: number; as?: "h1" | "h2" | "p" }) {
@@ -18,8 +18,8 @@ export function Cinematic({ children, className = "", delay = 0, as: Tag = "h1" 
     }
     const tw = gsap.fromTo(
       el,
-      { scale: 1.6, letterSpacing: "0.3em", filter: "blur(16px)", opacity: 0 },
-      { scale: 1, letterSpacing: "normal", filter: "blur(0px)", opacity: 1, duration: 2, delay, ease: "expo.out", transformOrigin: "0% 50%", clearProps: "filter,letterSpacing,transform" },
+      { scale: 1.3, filter: "blur(9px)", opacity: 0 },
+      { scale: 1, filter: "blur(0px)", opacity: 1, duration: 1.7, delay, ease: "power3.out", transformOrigin: "0% 50%", force3D: true, clearProps: "filter,transform" },
     );
     return () => {
       tw.kill();

@@ -50,7 +50,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="absolute inset-0 flex flex-col justify-end p-12">
           <p className="eyebrow text-espresso-ink/70">Built for India&rsquo;s rising brands</p>
           <p className="display mt-5 max-w-[12ch] text-[56px] lg:text-[80px]">
-            Creators who <span className="text-accent">fit</span> your brand.
+            Creators who <span className="text-accent">fit</span> your brand
           </p>
         </div>
       </aside>

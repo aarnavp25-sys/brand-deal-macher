@@ -5,7 +5,7 @@ import { listSearches } from "@/lib/searches";
 import { dateShort } from "@/lib/format";
 import { DeleteSearch } from "@/components/DeleteSearch";
 import { CheckBox } from "@/components/check/CheckBox";
-import { DashboardAsk } from "@/components/DashboardAsk";
+import { NewSearchButton } from "@/components/NewSearchButton";
 import { Cinematic } from "@/components/motion/Cinematic";
 import { SilkBackground } from "@/components/motion/SilkBackground";
 import { Highlight } from "@/components/motion/Highlight";
@@ -41,21 +41,21 @@ export default async function Dashboard() {
         <SilkBackground />
       </div>
       {/* greeting in the handwriting font (.hand = Reenie Beanie), 2026-12-09 */}
-      <Cinematic className="hand text-[88px] leading-[0.9] md:text-[150px]">{first ? `Hi ${first}.` : "Welcome."}</Cinematic>
+      <Cinematic className="hand text-[88px] leading-[0.9] md:text-[150px]">{first ? `Hi ${first}` : "Welcome"}</Cinematic>
       <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
         Find Instagram creators for your <WordRoll words={["clothing brand", "skincare brand", "home bakery", "jewellery brand", "fitness brand"]} />.
       </p>
 
-      {/* One big action (redesign 2026-12-09): the box starts the chat with the brand's first words. */}
-      <section className="relative mt-10 overflow-hidden rounded-[32px] border border-white/10 bg-[rgb(20_13_10/0.35)] p-7 text-espresso-ink backdrop-blur-sm md:p-11">
+      {/* One big action: "Start a new search" (2026-12-11; it replaced a chat box that started the chat from here). */}
+      <section className="relative mt-10 overflow-hidden rounded-[32px] border border-white/10 bg-[rgb(20_13_10/0.5)] p-7 text-espresso-ink md:p-11">
         <div className="relative grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
           <div>
             <p className="eyebrow text-espresso-ink/70">New search</p>
             <Cinematic as="h2" delay={0.5} className="display mt-4 text-[44px] md:text-[64px]">
-              Tell us what you <Highlight delay={1.6}>make</Highlight>.
+              Tell us what you do, <Highlight delay={1.6}>spill it all</Highlight>
             </Cinematic>
             <p className="mt-3 text-lg text-espresso-ink/75">We&rsquo;ll find the creators who already film it.</p>
-            <DashboardAsk />
+            <NewSearchButton />
           </div>
           {creators > 0 && (
             <p className="grid gap-1 text-sm opacity-80 md:text-right">

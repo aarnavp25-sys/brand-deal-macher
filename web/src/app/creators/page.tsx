@@ -38,7 +38,7 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
         <div>
           <p className="eyebrow">For creators</p>
           <h1 className="display mt-6 text-[64px] md:text-[120px]">
-            Get found by brands that <Highlight delay={0.5}>fit you</Highlight>.
+            Get found by brands that <Highlight delay={0.5}>fit you</Highlight>
           </h1>
           <p className="mt-6 max-w-[34ch] text-xl leading-relaxed text-muted">
             Kindred helps India&rsquo;s rising brands find growing creators like you, from what you really post.

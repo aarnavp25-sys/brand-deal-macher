@@ -16,7 +16,7 @@ export function ComingSoon({ count, product, category }: { count: number; produc
         <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden /> Coming soon
       </p>
       <h2 id="coming-soon" className="display mt-3 text-3xl md:text-4xl">
-        {count === 0 ? "We're getting this one soon." : "More creators are on their way."}
+        {count === 0 ? "We're getting this one soon" : "More creators are on their way"}
       </h2>
       <p className="mt-3 max-w-[60ch] leading-relaxed opacity-85">
         {count === 0

@@ -112,7 +112,7 @@ export const STEPS: Step[] = [
   {
     id: "about",
     kind: "text",
-    question: "What's your brand? What do you make? Spill it all.",
+    question: "What's your brand? What do you do? Spill it all.",
     placeholder: "e.g. We pour small-batch soy candles with desi scents like mogra and chai, and sell them on Insta.",
     max: 1500,
   },

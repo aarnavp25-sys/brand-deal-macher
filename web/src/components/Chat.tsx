@@ -25,6 +25,8 @@ export function Chat({ initial, facets, agent }: Props) {
   const router = useRouter();
   const [view, setView] = useState(initial);
   // A brand-new chat plays Kindred's opening lines; a reopened chat shows its history at once.
+  // A new chat's opening lines type themselves out one by one (user, 2026-12-11: "ek saath nahi aane chahiye"), but
+  // with short pauses (~1.5 s for all three; it was ~3 s). Lines after an answer keep the longer typing pause.
   const [shown, setShown] = useState(initial.messages.some((m) => m.role === "user") ? initial.messages.length : 0);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -65,7 +67,10 @@ export function Chat({ initial, facets, agent }: Props) {
   useEffect(() => {
     if (!revealing) return;
     const next = view.messages[shown];
-    const delay = next.role === "user" || reduceMotion() ? 0 : Math.min(500 + next.text.length * 11, 1400);
+    const opening = !view.messages.some((m) => m.role === "user");
+    const delay = next.role === "user" || reduceMotion() ? 0
+      : opening ? Math.min(300 + next.text.length * 4, 650)
+      : Math.min(500 + next.text.length * 11, 1400);
     const t = setTimeout(() => setShown((n) => n + 1), delay);
     return () => clearTimeout(t);
   }, [revealing, shown, view.messages]);

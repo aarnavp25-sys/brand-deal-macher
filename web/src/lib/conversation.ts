@@ -84,7 +84,7 @@ export function lines(answered: StepId | null, d: D, ctx: { typed?: string; labe
     case null:
       out.push({ text: firstName(d) ? `Hey ${firstName(d)}! Let's find you some creators.` : "Hey, I'm Kindred." });
       out.push({ text: "I help brands find Instagram creators who actually fit. Not just big follower counts." });
-      out.push({ text: "What's your brand? What do you make? Spill it all.", step: "about" });
+      out.push({ text: "What's your brand? What do you do? Spill it all.", step: "about" });
       break;
     case "about":
     case "more": {
