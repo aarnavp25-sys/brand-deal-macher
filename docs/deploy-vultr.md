@@ -3,8 +3,12 @@
 How the Kindred website (`web/`) runs on one Vultr server with Docker, and why the data stays on Supabase.
 Files: `web/Dockerfile`, `web/.dockerignore`, `deploy/vultr/` (compose, Caddyfile, scripts, `.env.example`).
 Rehearsed locally and then **deployed on 2026-12-10**: Vultr Cloud Compute, Singapore, Ubuntu 24.04 x64, 2 vCPU / 2 GB,
-IP 139.180.152.32, temporary address https://139-180-152-32.sslip.io (sslip.io maps the IP into a name so Let's Encrypt
-can issue a certificate; switch DOMAIN to a real domain later). The server is in a friend's Vultr organisation (credits).
+IP 139.180.152.32. Address since 2026-12-10: **https://trykindred.duckdns.org** (free DuckDNS name on the owner's
+GitHub login; its IP was set by hand to the server, DuckDNS first fills in the visitor's own IP). The first address,
+https://139-180-152-32.sslip.io, redirects there through `OLD_DOMAINS` in `.env` (Caddyfile). To move to a real domain:
+point its A records at the server, set DOMAIN/SITE_URL/META_REDIRECT_URI, add the DuckDNS name to OLD_DOMAINS,
+`docker compose up -d`, then `supabase-auth-urls.py NEWDOMAIN --apply`. `OLD_DOMAINS` must never be empty in the
+Caddyfile (an empty site address breaks it), so compose defaults it to a placeholder. The server is in a friend's Vultr organisation (credits).
 Notes from the real run: the Vultr Ubuntu image already has a 6 GB swapfile and ufw on; `apt upgrade` needed a reboot
 (new kernel); Ubuntu 24.04's needrestart prompt is turned off in `server-setup.sh` (NEEDRESTART_MODE=a).
 

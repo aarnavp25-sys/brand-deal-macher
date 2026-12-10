@@ -27,6 +27,7 @@ services:
       - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      OLD_DOMAINS: ${OLD_DOMAINS:-http://old-domains.invalid}   # never empty: an empty site address breaks the Caddyfile
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
