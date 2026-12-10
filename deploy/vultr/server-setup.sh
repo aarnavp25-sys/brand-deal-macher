@@ -6,7 +6,7 @@
 set -euo pipefail
 
 echo "== updates"
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a   # no "restart which services?" prompt on 24.04
 apt-get update -y && apt-get upgrade -y
 apt-get install -y ca-certificates curl ufw unattended-upgrades
 

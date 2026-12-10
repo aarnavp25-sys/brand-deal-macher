@@ -2,7 +2,11 @@
 
 How the Kindred website (`web/`) runs on one Vultr server with Docker, and why the data stays on Supabase.
 Files: `web/Dockerfile`, `web/.dockerignore`, `deploy/vultr/` (compose, Caddyfile, scripts, `.env.example`).
-Prepared and rehearsed locally on 2026-12-10 (see "Rehearsal" below); not yet run on a real Vultr server.
+Rehearsed locally and then **deployed on 2026-12-10**: Vultr Cloud Compute, Singapore, Ubuntu 24.04 x64, 2 vCPU / 2 GB,
+IP 139.180.152.32, temporary address https://139-180-152-32.sslip.io (sslip.io maps the IP into a name so Let's Encrypt
+can issue a certificate; switch DOMAIN to a real domain later). The server is in a friend's Vultr organisation (credits).
+Notes from the real run: the Vultr Ubuntu image already has a 6 GB swapfile and ufw on; `apt upgrade` needed a reboot
+(new kernel); Ubuntu 24.04's needrestart prompt is turned off in `server-setup.sh` (NEEDRESTART_MODE=a).
 
 ## Decision: keep Supabase, Vultr only runs the website
 
