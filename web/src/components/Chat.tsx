@@ -139,6 +139,7 @@ export function Chat({ initial, facets, agent }: Props) {
       setView(j as ChatView);
       setShown(before + 1); // the brand's own message shows at once; Kindred's lines follow one by one
       setPrefill(null);
+      if ((j as ChatView).status !== "done") router.refresh(); // the sidebar picks up the search's new name
       // the card stays until the results open; any other outcome closes it
       if (last && (j as ChatView).status !== "done") setFinding(false);
     } catch (e) {
@@ -176,8 +177,31 @@ export function Chat({ initial, facets, agent }: Props) {
   };
   const canChange = view.status === "chatting" && !busy && !revealing;
 
+  // One message box pinned at the bottom, like ChatGPT (user, 2026-12-11). The tap answers (chips, slider, Yes/No)
+  // sit in the conversation under Kindred's question; typing an answer goes through the box below.
+  const ready = !busy && !revealing && view.status !== "done";
+  const boxStep: Step = agent ? AGENT_STEP : (step ?? AGENT_STEP);
+  const canType = ready && (agent ? true : Boolean(step && step.kind !== "choice"));
+  const boxPlaceholder = !ready
+    ? "Kindred is typing…"
+    : agent
+      ? !view.brief.about
+        ? "Tell Kindred about your brand and the creators you want"
+        : "Or just tell Kindred, e.g. “female creators, Hindi or English”"
+      : !step || step.kind === "choice"
+        ? "Pick an option above"
+        : (TYPE_HINT[step.kind] ?? step.placeholder ?? "Message Kindred");
+  const boxSend = (t: string) => {
+    if (agent) return ask(t);
+    if (!step) return;
+    if (step.kind === "text") send(t, t);
+    else send({ text: t }, t);
+  };
+
   return (
-    <div className="mx-auto max-w-[720px] pt-4">
+    <div className="flex min-w-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-[768px] px-4 pb-6 pt-8 md:px-6">
       <ol className="grid gap-2" aria-live="polite">
         {visible.map((m, i) => {
           const firstOfGroup = i === 0 || visible[i - 1].role !== m.role;
@@ -208,61 +232,49 @@ export function Chat({ initial, facets, agent }: Props) {
         )}
       </ol>
 
-      {agent ? (
-        !busy &&
-        !revealing &&
-        view.status !== "done" && (
-          <div className="rise mt-6 grid gap-4">
-            {step && step.kind !== "text" && (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Quick reply</p>
-                <Answer
-                  key={`${step.id}-${view.messages.length}`}
-                  step={step}
-                  draft={view.brief}
-                  facets={facets}
-                  suggest={suggest}
-                  suggests={suggests}
-                  onSend={send}
-                  noType
-                />
-              </div>
-            )}
-            <Composer
-              key={`agent-${view.messages.length}`}
-              step={AGENT_STEP}
-              big={!view.brief.about}
-              initial={prefill?.text}
-              placeholder={
-                !view.brief.about
-                  ? "Tell Kindred about your brand and the creators you want, e.g. “We make cotton kurtas for women. Hindi-speaking female creators, 20K–50K.”"
-                  : "Or just tell Kindred, e.g. “female creators, Hindi or English”"
-              }
-              onSend={ask}
-            />
-          </div>
-        )
-      ) : (
-        step &&
-        !busy && (
-          <div className="rise mt-6">
-            <Answer
-              key={`${step.id}-${view.messages.length}`}
-              step={step}
-              draft={view.brief}
-              facets={facets}
-              suggest={suggest}
-              suggests={suggests}
-              prefill={prefill?.step === step.id ? prefill.text : undefined}
-              onSend={send}
-            />
-          </div>
-        )
+      {ready && step && step.kind !== "text" && (
+        <div className="rise mt-5">
+          <Answer
+            key={`${step.id}-${view.messages.length}`}
+            step={step}
+            draft={view.brief}
+            facets={facets}
+            suggest={suggest}
+            suggests={suggests}
+            onSend={send}
+          />
+        </div>
       )}
-      <div ref={bottom} className="h-4" />
+      <div ref={bottom} className="h-2" />
+        </div>
+      </div>
+
+      <div className="shrink-0 bg-bg px-4 pb-3 md:px-6">
+        <div className="mx-auto max-w-[768px]">
+          <Composer
+            key={`${boxStep.id}-${view.messages.length}-${ready}`}
+            step={boxStep}
+            disabled={!canType}
+            initial={prefill && (agent || prefill.step === step?.id) ? prefill.text : undefined}
+            placeholder={boxPlaceholder}
+            onSend={boxSend}
+          />
+          <p className="mt-2 text-center text-xs text-muted">
+            Kindred picks creators from their real reels. Check a creator&rsquo;s page before you reach out.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
+
+/** What the message box says when a question also has tap answers above it. */
+const TYPE_HINT: Partial<Record<Step["kind"], string>> = {
+  range: "Or type it, like “20k to 50k”",
+  single: "Or just type it, like “mostly girls in college”",
+  multi: "Or type it, like “food and lifestyle creators”",
+  creator: "Or type it, like “female, hindi or english”",
+};
 
 /** What Kindred really does while the last answer runs (lib/searches.ts answer → rank.ts); shown one after another. */
 const FINDING_STEPS = [
@@ -380,7 +392,7 @@ function Kindred({ text, gap, quote = false }: { text: string; gap: boolean; quo
         className={
           quote
             ? "rounded-r-2xl border-l-[3px] border-accent bg-surface px-5 py-4 text-[17px] leading-relaxed"
-            : "text-[18px] leading-relaxed text-ink"
+            : "whitespace-pre-wrap text-[16.5px] leading-[1.7] text-ink"
         }
       >
         <span className="sr-only">Kindred: </span>
@@ -392,8 +404,8 @@ function Kindred({ text, gap, quote = false }: { text: string; gap: boolean; quo
 
 function Me({ text, gap, onChange }: { text: string; gap: boolean; onChange?: () => void }) {
   return (
-    <li className={`rise grid max-w-[80%] justify-self-end ${gap ? "mt-6" : ""}`}>
-      <p className="whitespace-pre-wrap rounded-[22px] rounded-br-md bg-espresso px-[18px] py-3.5 text-[17px] leading-relaxed text-espresso-ink">
+    <li className={`rise group grid max-w-[75%] justify-self-end ${gap ? "mt-6" : ""}`}>
+      <p className="whitespace-pre-wrap rounded-[24px] bg-surface-2 px-5 py-2.5 text-[16px] leading-relaxed text-ink">
         <span className="sr-only">You: </span>
         {text}
       </p>
@@ -415,9 +427,9 @@ function Me({ text, gap, onChange }: { text: string; gap: boolean; onChange?: ()
 
 type AnswerProps = { step: Step; draft: Draft; facets: Facet[]; suggest?: string; suggests?: string[]; prefill?: string; onSend: Send; noType?: boolean };
 
-function Answer(props: AnswerProps) {
-  if (props.step.kind === "text")
-    return <Composer step={props.step} initial={props.prefill} onSend={(t) => props.onSend(t, t)} big={props.step.id === "about" || props.step.id === "more"} />;
+function Answer(p: AnswerProps) {
+  const props = { ...p, noType: true }; // typing goes through the box pinned at the bottom
+  if (props.step.kind === "text") return null;
   if (props.step.kind === "choice") return <ChoiceAnswer {...props} />;
   if (props.step.kind === "single") return <BuyerAnswer {...props} />;
   if (props.step.kind === "multi") return <CategoryAnswer {...props} />;
@@ -429,15 +441,15 @@ function Answer(props: AnswerProps) {
 function Composer({
   step,
   onSend,
-  big = false,
   placeholder,
   initial = "",
+  disabled = false,
 }: {
   step: Step;
   onSend: (t: string) => void;
-  big?: boolean;
   placeholder?: string;
   initial?: string;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState(initial);
   const max = step.max ?? 300;
@@ -448,13 +460,13 @@ function Composer({
   const listening = voiceState === "recording";
   const working = voiceState === "working";
   const submit = () => {
-    if (listening || working) return;
+    if (listening || working || disabled) return;
     const t = text.trim();
     if (t.length >= 2) onSend(t);
   };
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-[26px] border-[1.5px] border-line bg-surface p-2.5 pl-5 shadow-[0_18px_40px_-28px_rgb(58_41_32/0.5)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+      className={`flex flex-wrap items-end gap-2 rounded-[28px] border border-line bg-surface p-2.5 pl-5 shadow-[0_10px_30px_-18px_rgb(58_41_32/0.45)] focus-within:border-muted/60 ${disabled ? "opacity-70" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -465,8 +477,9 @@ function Composer({
       </label>
       <textarea
         id={`msg-${step.id}`}
-        autoFocus={step.kind === "text"}
-        rows={big ? 3 : 1}
+        autoFocus={!disabled && step.kind === "text"}
+        disabled={disabled}
+        rows={1}
         maxLength={max}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -479,9 +492,9 @@ function Composer({
         placeholder={
           listening ? "Listening\u2026 tap \u25A0 when you're done" : working ? "Writing down what you said\u2026" : (placeholder ?? step.placeholder ?? "Type a message")
         }
-        className="composer-input max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-ink placeholder:text-muted"
+        className="composer-input max-h-52 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-ink [field-sizing:content] placeholder:text-muted disabled:cursor-not-allowed"
       />
-      {canSpeak && (
+      {canSpeak && !disabled && (
         <div className="flex shrink-0 items-center gap-2">
           {listening && (
             <>
@@ -520,12 +533,14 @@ function Composer({
       )}
       <button
         type="submit"
-        disabled={text.trim().length < 2 || listening || working}
-        className="btn btn-primary size-11 shrink-0 p-0 text-lg font-extrabold"
+        disabled={disabled || text.trim().length < 2 || listening || working}
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink transition-opacity hover:opacity-90 disabled:bg-line disabled:text-muted"
         aria-label="Send"
         title="Send"
       >
-        →
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
       </button>
       {voiceError && (
         <p role="alert" className="w-full basis-full px-1 pb-1 text-sm text-accent-text">

@@ -7,7 +7,8 @@ import { Avatar } from "@/components/Avatar";
  * The account button in the header: Google photo, name, email and Sign out.
  * Closes on a click outside, on Escape and when the page changes (a plain <details> stayed open; user, 2026-11-27).
  */
-export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
+/** `up` + `showName`: the chat sidebar's bottom row (avatar and name; the menu opens upward). */
+export function AccountMenu({ name, email, avatar, up = false, showName = false }: { name: string; email: string; avatar: string | null; up?: boolean; showName?: boolean }) {
   // The menu remembers the page it was opened on, so moving to another page closes it.
   const path = usePathname();
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -45,12 +46,13 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         aria-label="Account"
         aria-expanded={open}
         aria-haspopup="true"
-        className="flex items-center rounded-full p-0.5"
+        className={showName ? "flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/8" : "flex items-center rounded-full p-0.5"}
       >
-        <Avatar src={avatar} name={name || email} size={36} />
+        <Avatar src={avatar} name={name || email} size={showName ? 32 : 36} />
+        {showName && <span className="min-w-0 truncate text-[15px] font-semibold">{name || email}</span>}
       </button>
       {open && (
-        <div className="card menu-pop absolute right-0 mt-2 w-60 p-3 text-sm">
+        <div className={`card menu-pop absolute w-60 p-3 text-sm text-ink ${up ? "bottom-full left-0 mb-2" : "right-0 mt-2"}`}>
           <p className="truncate font-semibold">{name}</p>
           <p className="truncate text-muted">{email}</p>
           <form action="/auth/signout" method="post" className="mt-3">
