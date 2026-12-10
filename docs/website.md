@@ -673,3 +673,42 @@ scroll, and numbers that count up when they come into view. The landing numbers 
 profiles, 685 active) are the 2026-11-30 figures written into the markup; update them by hand.
 Copy rules from the user: no "small brands" wording ("growing / rising brands"), no promise of a ready campaign or
 reel idea, do not say "we watch reels" in the hero, the sample profile card is labelled "Sample profile".
+
+**Hero and dashboard motion (user's choices, 2026-12-10/11):**
+- **Silk background** (`components/motion/silk.ts`, WebGL, behind the landing hero and the whole dashboard): the
+  original soft Persimmon wisps, mostly on the right, three layers (original, a bigger slower one upper right, a smaller
+  thinner one lower right). The flow clock starts 30 s in, so the wisps are there from the first second (from 0 they
+  took 15-20 s to form). The cursor gently pushes the silk away (it bends around the cursor) and it flows back ~2 s
+  after the cursor stops; no darkened hole (it read as a "brown spot"). The canvas is drawn at most ~0.9 MP and
+  stretched by CSS: at 1.5x on a Retina screen it drew ~4 MP every frame and slowed the dashboard. Rejected on the way:
+  a glow spot, a noise cloud, contour lines, sine ribbons, an aurora curtain, a cursor-path trail (it drew boxes).
+  No `backdrop-filter` over the silk (re-blurring a moving WebGL layer every frame is expensive).
+- **Headline entrances** (`#heroH` in `landing-runtime.js`, `components/motion/Cinematic.tsx`): scale + opacity + a
+  light blur only. Never animate `letter-spacing`: it re-lays out the text every frame and stuttered.
+- **Hero headline** `clamp(48px, 7vw, 104px)` with `max-width: 7.9em`, which keeps the old stacked line breaks
+  (STOP SEARCHING / FOR CREATORS / START GROWING / WITH THEM) at the smaller size; a two-line version was rejected.
+- **Intro** decode ends in ~1.3 s, `[ENTER]` fades in over 0.3 s, Enter works even before the decode ends, the
+  curtain lifts in 0.8 s.
+- **No full stop at the end of headings or titles anywhere** (user, 2026-12-11); sentences in paragraphs keep theirs.
+- **Dashboard:** heading "Tell us what you do, spill it all" (highlight on "spill it all"), a "Start a new search"
+  button (`components/NewSearchButton.tsx`) that creates the search and opens `/find/<id>` directly (no chat box on
+  the dashboard, no `/find` hop). The chat's first question is "What's your brand? What do you do? Spill it all."
+  A new chat's opening lines type in one by one with short pauses (`Chat.tsx`, ~2 s for all three; was ~4 s).
+- **Chat looks like ChatGPT** (user, 2026-12-11): `/find/<id>` covers the whole window (no app header).
+  `components/ChatFrame.tsx`: Espresso sidebar with the wordmark, New search (`NewChatLink.tsx`), Dashboard / Check a
+  creator / Add a creator, the brand's searches (Today / Earlier; done ones open results) and the account at the
+  bottom (`AccountMenu` with `up showName`); on phones a top bar with a menu button opens it as a drawer. `Chat.tsx`:
+  768 px column, Kindred's lines without a bubble, the brand's in a light Oats bubble, ONE message box pinned at the
+  bottom (grows with the text, round Persimmon send); tap answers (chips, slider, Yes/No) sit in the conversation under
+  the question and typed answers go through the bottom box. The sidebar name updates after each answer (`router.refresh`).
+- **Results are creator cards again** (user, 2026-12-11: the 2026-12-09 table was "achhe form mein nahi"):
+  `MatchResults.tsx` / `RankedResults.tsx` are back to the pre-redesign cards (three groups, full details via
+  `CreatorStats`). Clicking anywhere on a card opens the creator's Instagram (`instagramCard`); links inside the card
+  keep their own target and selecting text does not open it. `CreatorTable.tsx` is unused now.
+- **"Get access" on the landing** (user, 2026-12-11): the three "Find creators" buttons (nav, hero, final) are "Get
+  access" buttons that open a `<dialog id="access">` chooser: As a brand → `/dashboard` (Google sign-in first when
+  signed out), As a creator → `/creators`. Closes on ✕, Esc or a backdrop click; Lenis stops while it is open. They are
+  `<button>`s, not `#` links, because the runtime turns every `a[href^="#"]` into a smooth scroll. `.kl` has
+  `overflow-x: clip`: the `.sglow` glows made the page 441 px wide on a 390 px phone (nav button cut off).
+- **Back link** (`components/BackLink.tsx`) on every page a signed-out visitor sees (login, for creators, legal,
+  opt-out): previous Kindred page, or home when the visitor came from outside.

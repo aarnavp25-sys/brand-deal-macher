@@ -38,6 +38,14 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
     $$('a[href^="#"]').forEach((a) => on(a, "click", (e) => { const t = root.querySelector(a.getAttribute("href")); if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -10 }); } }));
   }
 
+  /* ---------- "Get access": as a brand (/dashboard) or as a creator (/creators) (user, 2026-12-11) ---------- */
+  const access = $("#access");
+  if (access) {
+    $$("[data-access]").forEach((btn) => on(btn, "click", () => { if (!access.open) { access.showModal(); if (lenis) lenis.stop(); } }));
+    on(access, "close", () => { if (lenis) lenis.start(); });
+    on(access, "click", (e) => { if (e.target === access || e.target.closest("[data-access-close]")) access.close(); }); // backdrop or the close button
+  }
+
   /* ---------- intro: KINDRED decodes out of glitch glyphs -> [Enter] ---------- */
   const wordEl = $("#word"), TARGET = "KINDRED";
   const SHARDS = ["I", "|", "<", ">", "❮", "❯", "[", "]", "*", "+", "/", "\\", "=", "·", "K", "N", "D", "R", "E", "M", "V", "Λ"];
@@ -252,6 +260,7 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
 
   return function cleanup() {
     dead = true;
+    if (access && access.open) access.close();
     if (silk) silk.destroy();
     loops.forEach((tl) => tl.kill());
     offs.forEach((off) => off());
