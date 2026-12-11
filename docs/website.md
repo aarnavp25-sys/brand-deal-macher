@@ -715,5 +715,9 @@ reel idea, do not say "we watch reels" in the hero, the sample profile card is l
   The landing's "Sign in" opens the same card (`data-access="Sign in"`), and `/login`
   shows both ways in: As a brand → Continue with Google, or As a creator → Continue with Instagram
   (`/api/creator/instagram/start`, the same Meta login as `/creators`).
+- **Landing nav** (user's reference screenshot, 2026-12-11): wordmark | numbered uppercase links in the middle (01 How it
+  works, 02 For creators, 03 Sign in) | a thin outlined rectangular "Get access →" (`.ncta`, Oats outline, fills with
+  Oats on hover or while its card is open). See-through while it sits over the top of the hero (`.nav.top`, scrollY < 40),
+  solid Espresso below that; on phones only the wordmark and the button show.
 - **Back link** (`components/BackLink.tsx`) on every page a signed-out visitor sees (login, for creators, legal,
   opt-out): previous Kindred page, or home when the visitor came from outside.
