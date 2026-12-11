@@ -8,7 +8,8 @@ const dev = process.env.NODE_ENV !== "production";
 const csp = [
   "default-src 'self'",
   // Next.js injects small inline bootstrap scripts; dev mode also needs eval for fast refresh.
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  // 'wasm-unsafe-eval' = WebAssembly only (the home gate's MeshoptDecoder unpacks the model with it); JS eval stays off
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   // lh3.googleusercontent.com = the brand's Google profile photo; Instagram's CDN = a signed-in creator's own photo;
   // images.unsplash.com = the search-loading photo tunnel (Unsplash requires hotlinking)
