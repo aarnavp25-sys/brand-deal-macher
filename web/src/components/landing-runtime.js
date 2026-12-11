@@ -279,11 +279,11 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
     });
   });
 
-  /* ---------- nav hides while scrolling down, comes back on scroll up ---------- */
-  // and is see-through while it sits over the top of the hero (user's reference, 2026-12-11)
-  const navEl = $(".nav"); let ny = scrollY;
+  /* ---------- nav: always on screen while scrolling (user, 2026-12-11: "har page pe scrolling ke waqt header hona
+     chaiye"; it used to hide on scroll down); see-through while it sits over the top of the hero ---------- */
+  const navEl = $(".nav");
   navEl.classList.toggle("top", scrollY < 40);
-  on(window, "scroll", () => { const y = scrollY; navEl.classList.toggle("hide", y > ny && y > 200); navEl.classList.toggle("top", y < 40); ny = y; }, { passive: true });
+  on(window, "scroll", () => navEl.classList.toggle("top", scrollY < 40), { passive: true });
 
   /* ---------- hero background: the WebGL "silk" (components/motion/silk.ts; user picked demo 01 on 2026-12-09) ----------
      Runs only while the hero is on screen; a still frame with reduced motion; plain Espresso without WebGL. */

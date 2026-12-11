@@ -7,7 +7,8 @@ import { BackLink } from "@/components/BackLink";
 export function CreatorShell({ children, right, back = true }: { children: React.ReactNode; right?: React.ReactNode; back?: boolean }) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <header className="border-b border-line">
+      {/* stays on screen while scrolling, like the brand pages' header (user, 2026-12-11) */}
+      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
           <Logo href="/" />
           <nav className="flex items-center gap-2 text-[15px]">
