@@ -38,19 +38,67 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
     $$('a[href^="#"]').forEach((a) => on(a, "click", (e) => { const t = root.querySelector(a.getAttribute("href")); if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -10 }); } }));
   }
 
-  /* ---------- "Get access": as a brand (/dashboard) or as a creator (/creators) (user, 2026-12-11) ---------- */
+  /* ---------- "Get access" / "Sign in": a small cream card under the button with For brands (/dashboard) and
+     For creators (/creators) (user, 2026-12-11: no big pop-up, "sirf itna chhota sa card"; then "click bhi na karun ...
+     to bhi khul jaaye": with a mouse it opens on hover, on touch screens on tap) ---------- */
   const access = $("#access");
+  let accessBtn = null;
+  let accessTimer = 0;
+  const closeAccess = () => {
+    clearTimeout(accessTimer);
+    if (!accessBtn) return;
+    access.hidden = true;
+    accessBtn.setAttribute("aria-expanded", "false");
+    accessBtn = null;
+  };
   if (access) {
-    // "Sign in" opens the same chooser; its small label says which button opened it
-    const label = $("#accessE");
-    $$("[data-access]").forEach((btn) => on(btn, "click", () => {
-      if (access.open) return;
-      if (label) label.textContent = btn.getAttribute("data-access") || "Get access";
-      access.showModal();
-      if (lenis) lenis.stop();
-    }));
-    on(access, "close", () => { if (lenis) lenis.start(); });
-    on(access, "click", (e) => { if (e.target === access || e.target.closest("[data-access-close]")) access.close(); }); // backdrop or the close button
+    const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const place = () => {
+      const r = accessBtn.getBoundingClientRect();
+      const w = access.offsetWidth, h = access.offsetHeight, vw = document.documentElement.clientWidth;
+      // under the button, right-aligned to it when it sits on the right half of the screen, kept inside the screen
+      let left = r.left + r.width / 2 > vw / 2 ? r.right - w : r.left;
+      left = Math.max(12, Math.min(left, vw - w - 12));
+      // above the button when there is no room below it (the hero button sits low on short screens)
+      const up = r.bottom + 12 + h > window.innerHeight - 12;
+      access.style.left = left + "px";
+      access.style.top = (up ? r.top - 12 - h : r.bottom + 12) + "px";
+      access.classList.toggle("up", up);
+      // the little notch points at the middle of the button
+      access.style.setProperty("--cx", Math.max(18, Math.min(r.left + r.width / 2 - left, w - 18)) + "px");
+    };
+    const openAccess = (btn) => {
+      clearTimeout(accessTimer);
+      if (accessBtn === btn) return;
+      closeAccess();
+      accessBtn = btn;
+      access.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      place();
+    };
+    // a short grace period, so the pointer can travel from the button down to the card
+    const closeSoon = () => { clearTimeout(accessTimer); accessTimer = setTimeout(closeAccess, 220); };
+    $$("[data-access]").forEach((btn) => {
+      on(btn, "click", (e) => {
+        e.stopPropagation();
+        // a tap toggles; with a mouse the card is already open from the hover, so a click keeps it open
+        if (accessBtn === btn && !canHover) return closeAccess();
+        openAccess(btn);
+        if (e.detail === 0) access.querySelector("a").focus({ preventScroll: true }); // opened from the keyboard
+      });
+      if (canHover) {
+        on(btn, "mouseenter", () => openAccess(btn));
+        on(btn, "mouseleave", closeSoon);
+      }
+    });
+    if (canHover) {
+      on(access, "mouseenter", () => clearTimeout(accessTimer));
+      on(access, "mouseleave", closeSoon);
+    }
+    on(document, "click", (e) => { if (accessBtn && !access.contains(e.target)) closeAccess(); });
+    on(document, "keydown", (e) => { if (e.key === "Escape" && accessBtn) { const b = accessBtn; closeAccess(); b.focus(); } });
+    on(window, "scroll", closeAccess, { passive: true });
+    on(window, "resize", closeAccess);
   }
 
   /* ---------- intro: KINDRED decodes out of glitch glyphs -> [Enter] ---------- */
@@ -267,7 +315,7 @@ export function initLanding(root, { gsap, ScrollTrigger, Lenis, createSilk }) {
 
   return function cleanup() {
     dead = true;
-    if (access && access.open) access.close();
+    if (access) closeAccess();
     if (silk) silk.destroy();
     loops.forEach((tl) => tl.kill());
     offs.forEach((off) => off());
