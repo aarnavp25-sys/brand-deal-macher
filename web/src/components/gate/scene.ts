@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /*
@@ -11,7 +12,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     the mouse and on its own; the tops of the trees sway.
   - With the pointer over the gate, the two door leaves try to open a little and stop, as if locked. Nothing opens
     them but the "Enter experience" button: enter() swings them open and takes the camera through the doorway.
-  - Files: /gate/model.glb (the user's Rodin model, 79 MB, local only until compressed), /symphony/sky.jpg (free
+  - Files: /gate/model.glb (the user's Rodin model, packed for the web with gltfpack: meshopt geometry, 2K WebP textures), /symphony/sky.jpg (free
     photo by Lucas van Oort, Unsplash licence; the trees are cut out of it, the sky is rebuilt from its haze).
 */
 
@@ -354,7 +355,7 @@ export function createKindredGate(canvas: HTMLCanvasElement, opts: Opts): Kindre
     g.putImageData(d, 0, 0);
     treeSheet = c;
 
-    const gltf = await new GLTFLoader().loadAsync("/gate/model.glb");
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/gate/model.glb");
     if (!alive) return;
     const model = gltf.scene;
     model.traverse((o) => {

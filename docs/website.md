@@ -652,7 +652,7 @@ by `admin_db_stats()` are accepted).
 - **Home:** the 3D gate (`components/gate/`: `scene.ts` WebGL scene, `GateIntro.tsx`, `gate.css`) in front of the
   thread world (`components/landing/`). Only "Enter experience" goes on (clicks, taps and scrolls on the gate nudge
   the button instead); the doors open onto a light that becomes the thread world's mist. The gate model is the user's
-  Rodin model at `web/public/gate/model.glb` (79 MB, gitignored, local only until compressed for the web). CSP
+  Rodin model at `web/public/gate/model.glb` (7.9 MB: the 79 MB Rodin original packed with gltfpack 1.0, `-cc -si 0.3 -tw -tl 2048` after its WebP textures were turned into PNG so gltfpack could resize them; loaded with three's MeshoptDecoder; si 0.2 left jagged door stubs in the Enter light; the original stays outside git at `~/Documents/ojt/model.glb`). CSP
   `connect-src` allows `blob:` because GLTFLoader reads the model's textures through blob URLs.
 - **Colour:** Ash `#E1D9D1` (ground), Umber `#332F22` (ink, dark surfaces), Gold `#C99A6E` (the one accent; as text on
   Ash it is Bronze `#85592F`). The app takes them from the tokens in `app/globals.css` (names such as `--espresso`
