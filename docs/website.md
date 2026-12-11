@@ -706,7 +706,7 @@ reel idea, do not say "we watch reels" in the hero, the sample profile card is l
   `CreatorStats`). Clicking anywhere on a card opens the creator's Instagram (`instagramCard`); links inside the card
   keep their own target and selecting text does not open it. `CreatorTable.tsx` is unused now.
 - **"Get access" on the landing** (user, 2026-12-11): the three "Find creators" buttons (nav, hero, final) are "Get
-  access" buttons that open a small cream card (`#access.amenu`, 200 px, a notch pointing at the button; cream and ink
+  access" buttons that open a small Oats card (`#access.amenu`, 200 px, `--c1` like the theme, a notch pointing at the button; Oats and ink
   only, user: "itna bada pop-up na dikhe"): For brands → `/dashboard` (Google sign-in first when signed out), For
   creators → `/creators`. With a mouse it opens on hover (220 ms grace so the pointer can reach the card), on touch on
   tap; it opens above the button when there is no room below; closes on an outside click, Esc, scroll or resize. They

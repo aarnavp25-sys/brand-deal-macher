@@ -155,10 +155,10 @@ body.locked { overflow: hidden; }
 .kl button.btn { border: 0; cursor: pointer; font-family: inherit; }
 .kl button.nl { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
 /* a small cream card under the button: cream and ink only, no other colour (user, 2026-12-11); narrower and more
-   "premium": a notch pointing at the button, a soft cream gradient, a light top edge, a layered shadow */
+   "premium": a notch pointing at the button, Oats (--c1) like the theme, a light top edge, a layered shadow */
 .kl .amenu { --cx: 50%; position: fixed; z-index: 60; width: 200px; padding: 5px; border-radius: 18px; color: var(--c1-fg);
-  background: linear-gradient(180deg, #FAF6EE 0%, #F3ECDF 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .75), 0 0 0 1px rgb(44 31 24 / .09), 0 2px 6px rgb(44 31 24 / .07), 0 24px 48px -20px rgb(44 31 24 / .5);
+  background: var(--c1); /* Oats, the theme colour (user, 2026-12-11) */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 1px rgb(44 31 24 / .09), 0 2px 6px rgb(44 31 24 / .07), 0 24px 48px -20px rgb(44 31 24 / .5);
   transform-origin: var(--cx) 0; animation: amenuIn .22s cubic-bezier(.2,.8,.2,1); }
 .kl .amenu.up { transform-origin: var(--cx) 100%; }
 .kl .amenu[hidden] { display: none; }
@@ -166,8 +166,8 @@ body.locked { overflow: hidden; }
 .kl .amenu.up { animation-name: amenuUp; }
 @keyframes amenuUp { from { opacity: 0; transform: translateY(6px) scale(.96); } }
 /* the notch */
-.kl .amenu::before { content: ""; position: absolute; left: calc(var(--cx) - 6px); top: -6px; width: 12px; height: 12px; background: #FAF6EE; border-radius: 3px 0 0 0; transform: rotate(45deg); box-shadow: -1px -1px 0 rgb(44 31 24 / .09); }
-.kl .amenu.up::before { top: auto; bottom: -6px; background: #F3ECDF; border-radius: 0 0 3px 0; box-shadow: 1px 1px 0 rgb(44 31 24 / .09); }
+.kl .amenu::before { content: ""; position: absolute; left: calc(var(--cx) - 6px); top: -6px; width: 12px; height: 12px; background: var(--c1); border-radius: 3px 0 0 0; transform: rotate(45deg); box-shadow: -1px -1px 0 rgb(44 31 24 / .09); }
+.kl .amenu.up::before { top: auto; bottom: -6px; background: var(--c1); border-radius: 0 0 3px 0; box-shadow: 1px 1px 0 rgb(44 31 24 / .09); }
 .kl .amenu a { position: relative; display: grid; grid-template-columns: 1fr auto; column-gap: 8px; row-gap: 1px; align-items: center; padding: 11px 13px; border-radius: 13px; text-decoration: none; color: var(--c1-fg); transition: background-color .18s; }
 .kl .amenu a + a::before { content: ""; position: absolute; top: 0; left: 13px; right: 13px; height: 1px; background: rgb(44 31 24 / .08); }
 .kl .amenu a:hover, .kl .amenu a:focus-visible { background: rgb(44 31 24 / .055); outline: none; }
