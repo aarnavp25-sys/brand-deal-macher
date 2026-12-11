@@ -3,9 +3,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Archivo:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: a 1600x900 stage scaled to fit the window; one slide at a time, told as a story:
-   India is starting up -> India is creating -> deals stay at the top -> so we built Kindred -> no scraper fit, so we
-   built our own -> the whole system as a clickable architecture -> what's next. Kindred's colours (Oats 45 /
+/* Layout: a 1600x900 stage scaled to fit the window; one slide at a time, told as a story in 7 slides (user,
+   2026-12-11): India is starting up (2026) -> 40 lakh+ creators, most without deals -> no bridge -> we built Kindred,
+   an end-to-end product for startups -> our own data and scrapers -> live demo (clickable link) ->
+   the whole system as a clickable architecture (creator side, creator login + dashboard, brand side, automation). Kindred's colours (Oats 45 /
    Espresso 35 / Persimmon 20), editorial serif headlines, mono labels. One committed look (no dark theme).
    Speaker notes: press N (or the Notes button) to show what to say on each slide. */
 :root {
@@ -92,7 +93,7 @@ p, h1, h2, h3 { margin: 0; }
 .tool { border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: var(--oats2); }
 
 /* architecture (slide 7): boxes are buttons; a click lights up the whole flow through that box */
-.arch { position: absolute; left: 104px; top: 236px; width: 1392px; height: 430px; }
+.arch { position: absolute; left: 104px; top: 204px; width: 1392px; height: 470px; }
 .arch svg { position: absolute; inset: 0; overflow: visible; }
 .edge { stroke: rgba(236,227,210,.28); stroke-width: 2; fill: none; transition: stroke .3s ease, opacity .3s ease; }
 .edge.hot { stroke: var(--per); stroke-width: 3; stroke-dasharray: 9 7; animation: flow .9s linear infinite; }
@@ -109,7 +110,7 @@ p, h1, h2, h3 { margin: 0; }
 .node.sel span { color: var(--per-fg); }
 .node.dim { opacity: .35; }
 .lane { position: absolute; font-family: var(--mono); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--per-lt); }
-.panel { position: absolute; left: 104px; right: 104px; top: 690px; min-height: 104px; border-top: 1px solid rgba(236,227,210,.25); padding-top: 14px; display: grid; grid-template-columns: 300px 1fr; column-gap: 40px; }
+.panel { position: absolute; left: 104px; right: 104px; top: 694px; min-height: 104px; border-top: 1px solid rgba(236,227,210,.25); padding-top: 14px; display: grid; grid-template-columns: 300px 1fr; column-gap: 40px; }
 .panel h3 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.05; color: var(--per-lt); }
 .panel p { font-size: 20px; line-height: 1.4; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px 4px; margin-top: 10px; font-family: var(--mono); font-size: 13px; color: var(--soft); }
@@ -145,6 +146,28 @@ p, h1, h2, h3 { margin: 0; }
 .kreveal::after { content: ""; display: block; height: 3px; margin-top: 18px; background: var(--oats); opacity: .5; transform: scaleX(0); transform-origin: 0 50%; }
 .on .kreveal::after { transition: transform 1s cubic-bezier(.6,0,.2,1) 1.05s; transform: scaleX(1); }
 
+/* 7-slide deck (2026-12-11) */
+.kmark { position: absolute; right: 104px; top: 74px; font-family: var(--serif); font-size: 44px; line-height: 1; color: var(--per-ink); }
+.pain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.pain li { display: grid; grid-template-columns: 46px 1fr; align-items: baseline; font-size: 23px; line-height: 1.3; }
+.pain li span { font-family: var(--mono); font-size: 15px; letter-spacing: .1em; color: var(--per-lt); }
+.flow5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.fstep { border: 1px solid rgba(236,227,210,.22); border-radius: 18px; padding: 26px 24px 28px; background: var(--esp2); min-height: 240px; }
+.fstep h3 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.04; }
+.fstep p { margin-top: 14px; font-size: 19px; line-height: 1.45; color: var(--soft); }
+.fstep.hot { background: var(--per); border-color: var(--per); color: var(--per-fg); }
+.fstep.hot p { color: var(--per-fg); }
+.demo-link { display: inline-flex; align-items: center; gap: 18px; align-self: flex-start; background: var(--esp); color: var(--oats); text-decoration: none; font-family: var(--mono); font-size: 40px; letter-spacing: -.01em; padding: 26px 40px; border-radius: 999px; box-shadow: 0 24px 50px -24px rgb(36 21 16 / .6); transition: transform .25s cubic-bezier(.2,.8,.2,1), background-color .25s ease; }
+.demo-link:hover, .demo-link:focus-visible { transform: translateY(-3px); background: var(--night); outline: none; }
+.demo-link span { color: var(--per-lt); }
+.demo-alt { color: var(--per-fg); font-family: var(--mono); text-underline-offset: 4px; }
+.demo-steps { list-style: none; margin: 0; padding: 30px 34px; border-radius: 22px; background: rgb(36 21 16 / .12); display: flex; flex-direction: column; gap: 18px; }
+.demo-steps li { display: grid; grid-template-columns: 50px 1fr; align-items: baseline; font-size: 24px; line-height: 1.35; }
+.demo-steps li span { font-family: var(--mono); font-size: 16px; letter-spacing: .1em; }
+.dgrid { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 64px; row-gap: 44px; }
+.dgrid > div { border-top: 2px solid var(--ink); padding-top: 22px; }
+.dgrid .sm { margin-top: 12px; font-size: 21px; max-width: 360px; }
+
 /* chrome: progress, counter, notes, prev/next */
 .chrome { position: absolute; left: 104px; right: 104px; bottom: 30px; display: flex; align-items: center; gap: 24px; font-family: var(--mono); font-size: 15px; letter-spacing: .1em; z-index: 5; }
 .bar { flex: 1; height: 2px; background: currentColor; opacity: .2; position: relative; }
@@ -169,46 +192,19 @@ p, h1, h2, h3 { margin: 0; }
 
 <div class="viewport" id="vp"><div class="stage" id="stage">
 
-<!-- 1 · COVER -->
-<section class="slide esp" data-n="1">
-  <div style="position:absolute; left:104px; top:150px; width:860px; display:flex; flex-direction:column; gap:30px">
-    <h1 class="big kreveal" aria-label="Kindred" style="font-size:210px; line-height:.9; letter-spacing:-.03em; color:var(--per)"><span aria-hidden="true"><i style="--k:0">K</i><i style="--k:1">i</i><i style="--k:2">n</i><i style="--k:3">d</i><i style="--k:4">r</i><i style="--k:5">e</i><i style="--k:6">d</i></span></h1>
-    <p class="h a" style="--d:2; font-size:64px">Stop searching for creators.<br><em style="color:var(--oats)">Start growing with them.</em></p>
-    <p class="txt mute a" style="--d:3; max-width:680px">We connect India’s growing brands with India’s growing creators: the ones who can actually sell for them.</p>
-    <p class="sm mono a" style="--d:4; color:var(--per-lt)">kindred-eta-black.vercel.app</p>
-  </div>
-  <div class="cv" aria-label="Example: a new clothing brand describes itself and Kindred shows three growing creators who fit, each with a Kindred Score and the reels that prove it">
-    <p class="cv-label a" style="--d:3">A brand writes</p>
-    <p class="cv-msg a" style="--d:4">We just started a clothing brand for college students.</p>
-    <p class="cv-label a" style="--d:5">Kindred finds who fits</p>
-      <div class="cv-card a" style="--d:6">
-        <span class="cv-av" aria-hidden="true"></span>
-        <div><p class="cv-t">Fashion creator</p><p class="cv-m">24K followers · Hindi + English</p><div class="cv-reels"><i class="cv-reel"></i><i class="cv-reel"></i><i class="cv-reel"></i><span>proof reels</span></div></div>
-        <div class="cv-s"><b>92</b><span>Kindred Score</span></div>
-      </div>
-      <div class="cv-card a" style="--d:7">
-        <span class="cv-av" aria-hidden="true"></span>
-        <div><p class="cv-t">Campus lifestyle vlogger</p><p class="cv-m">58K followers · English</p><div class="cv-reels"><i class="cv-reel"></i><i class="cv-reel"></i><i class="cv-reel"></i><span>proof reels</span></div></div>
-        <div class="cv-s"><b>88</b><span>Kindred Score</span></div>
-      </div>
-      <div class="cv-card a" style="--d:8">
-        <span class="cv-av" aria-hidden="true"></span>
-        <div><p class="cv-t">Streetwear stylist</p><p class="cv-m">12K followers · Hindi</p><div class="cv-reels"><i class="cv-reel"></i><i class="cv-reel"></i><i class="cv-reel"></i><span>proof reels</span></div></div>
-        <div class="cv-s"><b>85</b><span>Kindred Score</span></div>
-      </div>
-  </div>
-  <template class="say"><p class="cue">[Stand still, smile, look at the room. Speak slowly.]</p><p>Good morning everyone. I’m [Your name].</p><p>I want to start with one question. If you launched a small brand tomorrow, how would anyone find out about it?</p><p class="cue">[Pause for two seconds.]</p><p>That question is the reason we built Kindred. Kindred connects India’s growing brands with India’s growing creators: the ones who can actually sell for them.</p></template>
-</section>
-
-<!-- 2 · INDIA IS STARTING UP -->
-<section class="slide oats" data-n="2">
+<!-- 1 · INDIA IS STARTING UP (2026) -->
+<section class="slide oats" data-n="1">
+  <p class="kmark a" style="--d:0">Kindred</p>
   <p class="label a" style="--d:0">India is starting up</p>
-  <h2 class="h a" style="--d:1; margin-top:26px; max-width:860px">A new startup almost <em>every ten minutes.</em></h2>
-  <div style="position:absolute; left:104px; top:410px; width:780px; display:grid; grid-template-columns: 1fr 1fr; gap:40px; border-top:2px solid var(--ink); padding-top:22px">
-    <div class="a" style="--d:2"><p class="stat" data-count="197692">1,97,692</p><p class="sm mute" style="margin-top:10px">startups recognised by the government, October 2025</p></div>
-    <div class="a" style="--d:3"><p class="stat" style="color:var(--per-ink)">~<span data-count="130">130</span></p><p class="sm mute" style="margin-top:10px">new startups every day in 2025</p></div>
+  <h2 class="h a" style="--d:1; margin-top:26px; max-width:800px; font-size:66px">India is leaning towards startups. <em>Everyone is starting their own brand.</em></h2>
+  <p class="txt a" style="--d:2; margin-top:22px; max-width:780px">Whether it’s a clothing brand, a candle brand or a tech startup, more Indians than ever are building something of their own.</p>
+  <div class="a" style="--d:3; position:absolute; left:104px; top:540px; width:780px">
+    <p class="mid" style="font-size:40px">A new startup almost <em style="font-style:italic; color:var(--per-ink)">every eight minutes.</em></p>
+    <div style="margin-top:22px; display:grid; grid-template-columns: 1fr 1fr; gap:40px; border-top:2px solid var(--ink); padding-top:18px">
+      <div><p class="stat"><span data-count="262000">2,62,000</span>+</p><p class="sm mute" style="margin-top:8px">startups recognised by the government, November 2026</p></div>
+      <div><p class="stat" style="color:var(--per-ink)">~<span data-count="170">170</span></p><p class="sm mute" style="margin-top:8px">new startups every day in 2026</p></div>
+    </div>
   </div>
-  <p class="txt a" style="--d:5; position:absolute; left:104px; top:630px; width:780px">And since AI arrived, solo founders have grown a lot: working professionals and students are building their own startups alongside work and college.</p>
   <div class="a" style="--d:4; position:absolute; right:104px; top:180px; width:540px; height:560px; background:var(--esp); color:var(--oats); border-radius:22px; padding:48px 46px; display:flex; flex-direction:column; justify-content:space-between">
     <p class="label" style="color:var(--per-lt)">Since AI</p>
     <p class="big" style="font-size:84px; line-height:.98">Solo founders are <em style="color:var(--per-lt)">everywhere.</em></p>
@@ -220,52 +216,27 @@ p, h1, h2, h3 { margin: 0; }
       </div>
     </div>
   </div>
-  <template class="say"><p>First, look at how fast India is starting up.</p><p>1,97,692 startups are recognised by the government. Almost two lakh. That is around 130 new startups every day. One every ten minutes.</p><p>And since AI arrived, you don’t need a big team any more. A working professional can run a startup alongside the job. A student can build a project alongside college. Solo founders are everywhere.</p><p>But every one of them hits the same wall.</p></template>
+  <template class="say"><p class="cue">[Stand still, smile, look at the room. Speak slowly.]</p><p>Good morning everyone. I’m [Your name], and this is Kindred.</p><p>India is leaning towards startups. Everyone is starting their own brand. Whether it’s a clothing brand, a candle brand or a tech startup, more Indians than ever are building something of their own.</p><p>And since AI arrived, you don’t need a big team any more. A working professional can run a startup alongside the job. A student can build a project alongside college. Solo founders are everywhere.</p><p class="cue">[Point at the numbers.]</p><p>By November 2026, more than 2.6 lakh startups are recognised by the government. That is around 170 new startups every day: one almost every eight minutes.</p><p>But every new brand hits the same wall: nobody knows it exists, and there is very little money to change that.</p></template>
 </section>
 
-<!-- 3 · THE FOUNDER'S WALL -->
-<section class="slide esp" data-n="3">
-  <p class="label a" style="--d:0">The founder’s wall</p>
-  <h2 class="h a" style="--d:1; margin-top:26px; max-width:1300px">They built the product. <em>Now nobody knows it exists.</em></h2>
-  <div class="wall ix" style="position:absolute; left:104px; right:104px; top:372px; display:grid; grid-template-columns: repeat(3, 1fr); gap:28px">
-    <div class="wallc brick" style="--d:1; border:1px solid rgba(236,227,210,.22); border-radius:18px; padding:30px 30px 34px; background:var(--esp2)">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M8 24 V34 H16 L36 44 V14 L16 24 Z" fill="none" stroke="#F2A07E" stroke-width="3" stroke-linejoin="round"/><path d="M42 22 Q47 29 42 36" fill="none" stroke="#F2A07E" stroke-width="3" stroke-linecap="round"/><path d="M6 50 L50 6" stroke="#ECE3D2" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></svg>
-      <p class="mid" style="margin-top:20px; font-size:38px">No way to promote</p>
-      <p class="sm" style="margin-top:12px; font-size:20px; color:var(--soft)">No ad team, no PR, no followers yet. Buyers find new brands on Instagram, and a new brand starts at zero there.</p>
-    </div>
-    <div class="wallc brick" style="--d:2; border:1px solid rgba(236,227,210,.22); border-radius:18px; padding:30px 30px 34px; background:var(--esp2)">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="14" width="44" height="32" rx="6" fill="none" stroke="#F2A07E" stroke-width="3"/><path d="M6 22 H50" stroke="#F2A07E" stroke-width="3"/><rect x="34" y="29" width="16" height="10" rx="3" fill="none" stroke="#F2A07E" stroke-width="3"/><circle cx="40" cy="34" r="1.8" fill="#F2A07E"/></svg>
-      <p class="mid" style="margin-top:20px; font-size:38px">No marketing budget</p>
-      <p class="sm" style="margin-top:12px; font-size:20px; color:var(--soft)">The money goes into the product. What’s left for marketing is a few thousand rupees, so every rupee has to bring a sale.</p>
-    </div>
-    <div class="wallc brick" style="--d:3; border:1px solid rgba(236,227,210,.22); border-radius:18px; padding:30px 30px 34px; background:var(--esp2)">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="#F2A07E" stroke-width="3"/><path d="M35 35 L50 50" stroke="#F2A07E" stroke-width="3.5" stroke-linecap="round"/><text x="24" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="17" font-weight="700" fill="#ECE3D2">?</text></svg>
-      <p class="mid" style="margin-top:20px; font-size:38px">Finding the right creator</p>
-      <p class="sm" style="margin-top:12px; font-size:20px; color:var(--soft)">Big creators cost too much. Small ones who fit the product, the buyers and the budget are almost impossible to find.</p>
-    </div>
-  </div>
-  <p class="txt a" style="--d:12; position:absolute; left:104px; right:104px; top:742px">So most new brands either pay the wrong creator, <span class="wallline" style="color:var(--per-lt)">or never promote at all.</span></p>
-  <template class="say"><p>Imagine Riya. She works in an office in Pune, and on weekends she makes handmade jhumkas. Her product is ready, and it’s beautiful. But nobody knows it exists.</p><p>Riya has three problems.</p><p>One: no way to promote. No ad team, no PR, no followers yet.</p><p>Two: no marketing budget. Her money went into the product. She has a few thousand rupees left, so every rupee has to bring a sale.</p><p>Three, the hardest one: finding the right creator. Big creators cost far more than she has. The small creators who would be perfect for her are out there, but finding them means scrolling Instagram for days.</p><p>So founders like Riya either pay the wrong creator and get nothing, or they never promote at all.</p></template>
-</section>
-
-<!-- 4 · INDIA IS CREATING -->
-<section class="slide esp" data-n="4">
-  <p class="label a" style="--d:0">India is creating</p>
-  <h2 class="h a" style="--d:1; margin-top:26px; max-width:900px">41 lakh creators. <em>Most of them are still growing.</em></h2>
+<!-- 2 · INDIA IS CREATING (2026) -->
+<section class="slide esp" data-n="2">
+  <p class="label a" style="--d:0">On the other hand</p>
+  <h2 class="h a" style="--d:1; margin-top:26px; max-width:920px">40 lakh+ creators. <em>Most never get a brand deal.</em></h2>
   <div class="wrows ix" style="position:absolute; left:104px; top:410px; width:820px; display:flex; flex-direction:column; gap:28px">
-    <div class="a wrow" data-hl="all" style="--d:2; display:flex; align-items:baseline; gap:24px"><p class="stat" style="width:240px; flex:none"><span data-count="41">41</span> lakh</p><p class="txt">creators in India in 2025, up from about 10 lakh in 2020</p></div>
-    <div class="a wrow" data-hl="growing" style="--d:3; display:flex; align-items:baseline; gap:24px"><p class="stat" style="width:240px; flex:none"><span data-count="8">8</span> in 10</p><p class="txt">creators outside the metros have 1K–100K followers: still growing</p></div>
-    <div class="a wrow" data-hl="zero" style="--d:4; display:flex; align-items:baseline; gap:24px"><p class="stat" style="width:240px; flex:none; color:var(--per-lt)"><span data-count="85">85</span>%</p><p class="txt">of them got <span style="color:var(--per-lt)">zero</span> brand campaigns in a whole year</p></div>
+    <div class="a wrow" data-hl="all" style="--d:2; display:flex; align-items:baseline; gap:24px"><p class="stat" style="width:260px; flex:none"><span data-count="40">40</span> lakh+</p><p class="txt">active creators in India in 2026, about four times 2020</p></div>
+    <div class="a wrow" data-hl="growing" style="--d:3; display:flex; align-items:baseline; gap:24px"><p class="stat" style="width:260px; flex:none"><span data-count="8">8</span> in 10</p><p class="txt">creators outside the metros have 1K–100K followers: still growing</p></div>
+    <div class="a wrow" data-hl="zero" style="--d:4; display:flex; align-items:baseline; gap:24px"><p class="stat" style="width:260px; flex:none; color:var(--per-lt)"><span data-count="85">85</span>%</p><p class="txt">of them got <span style="color:var(--per-lt)">zero</span> brand campaigns in a whole year</p></div>
   </div>
   <svg viewBox="0 0 400 400" width="400" height="400" style="position:absolute; right:130px; top:320px" aria-label="Of 100 growing creators outside the metros, 85 got no brand campaign in a year">
     <g id="waffle"></g>
   </svg>
   <p class="sm mono a" style="--d:6; position:absolute; right:130px; top:732px; width:400px; color:var(--soft)">each dot = 1 of 100 creators · <span style="color:var(--per-lt)">●</span> got a campaign</p>
-  <template class="say"><p>Now look at the other side. India had about 41 lakh creators in 2025, four times more than in 2020.</p><p>Most of them are still growing. Outside the metros, eight out of ten creators have between one thousand and one lakh followers. Their audience is smaller, but it trusts them. When they recommend something, people actually buy.</p><p>And still, 85 percent of them did not get a single brand campaign in a whole year.</p><p class="cue">[Point at the dots.]</p><p>Each orange dot is a creator who got a campaign. Look how few there are.</p></template>
+  <template class="say"><p>Now look at the other side. India has more than 40 lakh active creators in 2026, about four times more than in 2020.</p><p>Most of them are still growing. Outside the metros, eight out of ten creators have between one thousand and one lakh followers. Their audience is smaller, but it trusts them. When they recommend something, people actually buy.</p><p>And still, 85 percent of them did not get a single brand campaign in a whole year.</p><p class="cue">[Point at the dots.]</p><p>Each orange dot is a creator who got a campaign. Look how few there are.</p></template>
 </section>
 
-<!-- 4 · NO BRIDGE -->
-<section class="slide oats" data-n="5">
+<!-- 3 · THE PROBLEM: NO BRIDGE -->
+<section class="slide oats" data-n="3">
   <p class="label a" style="--d:0">The problem</p>
   <h2 class="h a" style="--d:1; margin-top:26px">Brand deals happen at the top. <em>The middle never meets.</em></h2>
   <svg viewBox="0 0 1392 380" width="1392" height="380" style="position:absolute; left:104px; top:300px" aria-label="Big brands are connected to big creators; growing brands and growing creators are not connected">
@@ -297,94 +268,95 @@ p, h1, h2, h3 { margin: 0; }
     <p class="txt a" style="--d:10">A growing brand has a small budget and no idea which creator can sell for it.</p>
     <p class="txt a" style="--d:11">A growing creator has a real, trusting audience, and no one bringing deals.</p>
   </div>
-  <template class="say"><p>So this is the real problem.</p><p>Brand deals happen at the top. Big brands work with big creators, through agencies and big budgets.</p><p>Below that, on one side there is Riya: a small budget, and no idea who can sell for her. On the other side, a growing creator: a real, trusting audience, and no one bringing deals.</p><p>They need each other. But there is no bridge between them.</p><p class="cue">[Pause, then go to the next slide.]</p></template>
+  <template class="say"><p>So this is the real problem.</p><p>Brand deals happen at the top. Big brands work with big creators, through agencies and big budgets.</p><p>Below that, there is a growing brand with a small budget and no idea who can sell for it. And there is a growing creator with a trusting audience, and no one bringing deals.</p><p>And even when a founder finds a few good creators, every message, every follow-up and every reply has to be handled by hand.</p><p>They need each other. But there is no bridge between them.</p></template>
 </section>
 
-<!-- 5 · SO WE BUILT KINDRED -->
-<section class="slide esp" data-n="6">
+<!-- 4 · WE BUILT KINDRED: END TO END -->
+<section class="slide esp" data-n="4">
   <p class="label a" style="--d:0">Our project</p>
-  <h2 class="big a" style="--d:1; margin-top:18px">So we built <em>Kindred.</em></h2>
-  <p class="mid a" style="--d:2; margin-top:12px; color:var(--soft)">A bridge between growing brands and growing creators.</p>
-  <svg viewBox="0 0 1392 120" width="1392" height="120" style="position:absolute; left:104px; top:356px" aria-hidden="true">
-    <path class="draw" style="--d:3" pathLength="1" d="M70 60 L700 60" stroke="#D8CCBA" stroke-opacity=".45" stroke-width="2" fill="none"/>
-    <path class="draw" style="--d:6" pathLength="1" d="M700 60 L1322 60" stroke="#E4643A" stroke-width="3" fill="none"/>
-    <circle class="pop" style="--d:2" cx="70" cy="60" r="34" fill="#ECE3D2"/>
-    <circle class="pop" style="--d:5" cx="700" cy="60" r="34" fill="#4A372C" stroke="#ECE3D2" stroke-width="2"/>
-    <circle class="pop" style="--d:8" cx="1322" cy="60" r="34" fill="#E4643A"/>
-    <circle r="6" fill="#F2A07E"><animateMotion dur="3.6s" repeatCount="indefinite" path="M70 60 L1322 60"/></circle>
-    <text class="fade" style="--d:2" x="70" y="67" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" fill="#2C1F18">1</text>
-    <text class="fade" style="--d:5" x="700" y="67" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" fill="#ECE3D2">2</text>
-    <text class="fade" style="--d:8" x="1322" y="67" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" fill="#241510">3</text>
+  <h2 class="big a" style="--d:1; margin-top:18px">We built <em>Kindred.</em></h2>
+  <p class="mid a" style="--d:2; margin-top:12px; color:var(--soft)">An <em style="color:var(--per-lt)">end-to-end</em> product for startups.</p>
+  <svg viewBox="0 0 1392 80" width="1392" height="80" style="position:absolute; left:104px; top:392px" aria-hidden="true">
+    <path class="draw" style="--d:3" pathLength="1" d="M131 40 L1261 40" stroke="#D8CCBA" stroke-opacity=".4" stroke-width="2" fill="none"/>
+    <circle r="6" fill="#F2A07E"><animateMotion dur="4s" repeatCount="indefinite" path="M131 40 L1261 40"/></circle>
+    <circle class="pop" style="--d:3" cx="131" cy="40" r="26" fill="#ECE3D2"/>
+    <circle class="pop" style="--d:4" cx="414" cy="40" r="26" fill="#ECE3D2"/>
+    <circle class="pop" style="--d:5" cx="696" cy="40" r="26" fill="#ECE3D2"/>
+    <circle class="pop" style="--d:6" cx="979" cy="40" r="26" fill="#ECE3D2"/>
+    <circle class="pop" style="--d:7" cx="1261" cy="40" r="26" fill="#E4643A"/>
+    <g font-family="JetBrains Mono, monospace" font-size="18" text-anchor="middle">
+      <text class="fade" style="--d:3" x="131" y="46" fill="#2C1F18">1</text><text class="fade" style="--d:4" x="414" y="46" fill="#2C1F18">2</text>
+      <text class="fade" style="--d:5" x="696" y="46" fill="#2C1F18">3</text><text class="fade" style="--d:6" x="979" y="46" fill="#2C1F18">4</text>
+      <text class="fade" style="--d:7" x="1261" y="46" fill="#241510">5</text>
+    </g>
   </svg>
-  <div style="position:absolute; left:104px; right:104px; top:506px; display:grid; grid-template-columns: repeat(3, 1fr); gap:56px">
-    <div class="a" style="--d:3"><p class="mid">Tell us about it.</p><p class="txt mute" style="margin-top:14px">The brand describes itself in its own words. No forms to fill.</p></div>
-    <div class="a" style="--d:6"><p class="mid">Kindred asks back.</p><p class="txt mute" style="margin-top:14px">It understands the product and asks a few follow-ups: buyers, follower range, language.</p></div>
-    <div class="a" style="--d:9"><p class="mid" style="color:var(--per-lt)">Meet your fit.</p><p class="txt mute" style="margin-top:14px">Growing creators who already make content where the product belongs, with the reels that prove it.</p></div>
+  <div class="flow5" style="position:absolute; left:104px; right:104px; top:490px">
+    <div class="fstep a" style="--d:3"><h3>Tell us about your brand</h3><p>In your own words, typed or spoken. No forms.</p></div>
+    <div class="fstep a" style="--d:4"><h3>Kindred asks back</h3><p>Buyers, follower range, language: a few quick questions.</p></div>
+    <div class="fstep a" style="--d:5"><h3>Meet creators who fit</h3><p>Ranked by Kindred Score, with the reels that prove it.</p></div>
+    <div class="fstep a" style="--d:6"><h3>Reach them all in one click</h3><p>A personal email to each, from your own Gmail.</p></div>
+    <div class="fstep hot a" style="--d:7"><h3>Follow-ups on their own</h3><p>One reminder after 3 days. You just answer the replies.</p></div>
   </div>
-  <p class="sm mono a" style="--d:11; position:absolute; left:104px; bottom:96px; color:var(--soft); letter-spacing:.06em">WE ONLY LIST &nbsp;·&nbsp; India-based &nbsp;·&nbsp; 5K–100K followers &nbsp;·&nbsp; a reel in the last 45 days &nbsp;·&nbsp; real creator accounts</p>
-  <template class="say"><p>So we built Kindred.</p><p>Here is how Riya uses it, in three steps.</p><p>One: she tells Kindred about her brand in her own words, like chatting with a friend. No long forms.</p><p>Two: Kindred understands the product and asks back: who buys it, what follower range, which language.</p><p>Three: she meets her fit. Growing creators who already make content where her product belongs, and for each one, we show the reels that prove it.</p><p>We only list real creators based in India, with five thousand to one lakh followers, who posted in the last 45 days. And if only a few creators truly fit, we say so honestly. We never fill the list just to make it look full.</p><p class="cue">[Optional live demo, about one minute (sign in before the talk). Open kindred-eta-black.vercel.app and type: “I sell handmade oxidised jhumkas for college girls.” Show two creator cards and their reels, then come back with →.]</p></template>
+  <p class="sm mono a" style="--d:9; position:absolute; left:104px; right:104px; top:776px; color:var(--soft); letter-spacing:.06em">NO AGENCY &nbsp;·&nbsp; NO FORMS &nbsp;·&nbsp; NO SPREADSHEETS &nbsp;·&nbsp; NO MESSAGING ONE BY ONE</p>
+  <template class="say"><p>So we built Kindred: an end-to-end product for startups. It takes a founder from one line about their brand all the way to creators in their inbox.</p><p>One: tell us about your brand in your own words, typed or spoken. No long forms.</p><p>Two: Kindred understands the product and asks a few quick questions: who buys it, what follower range, which language.</p><p>Three: meet creators who fit, ranked by the Kindred Score, and for each one, the reels that prove it.</p><p>Four: reach all of them in one click. Kindred writes a personal email to each creator, with a link to their own reel that fits, and sends it from the founder’s own Gmail.</p><p>Five: follow-ups go out on their own after three days, and every email has a one-click opt-out, so nobody gets spammed. The founder only answers the replies.</p><p>No agency, no forms, no spreadsheets, no messaging creators one by one.</p><p>Let me show you.</p></template>
 </section>
 
-<!-- 6 · BUILDING IT: NO SCRAPER FIT -->
-<section class="slide oats" data-n="7">
-  <p class="label a" style="--d:0">Building it</p>
-  <h2 class="h a" style="--d:1; margin-top:26px; max-width:1320px">We tried scraper after scraper. <em>None gave us the right data.</em></h2>
-  <div style="position:absolute; left:104px; top:400px; width:820px; display:grid; grid-template-columns: repeat(3, 1fr); gap:20px">
-    <div class="tool a" style="--d:2"><p class="label" style="color:var(--mute)">Tool 1</p><p class="sm" style="margin-top:10px; position:relative; display:inline-block">Charged on every run<span class="strike" style="--d:3"></span></p></div>
-    <div class="tool a" style="--d:3"><p class="label" style="color:var(--mute)">Tool 2</p><p class="sm" style="margin-top:10px; position:relative; display:inline-block">Couldn’t find 5K–100K creators<span class="strike" style="--d:4"></span></p></div>
-    <div class="tool a" style="--d:4"><p class="label" style="color:var(--mute)">Tool 3</p><p class="sm" style="margin-top:10px; position:relative; display:inline-block">No reel videos to watch<span class="strike" style="--d:5"></span></p></div>
-    <div class="tool a" style="--d:5; grid-column: 1 / -1"><p class="sm" style="position:relative; display:inline-block">Their category tags were wrong for 42% of the creators we checked<span class="strike" style="--d:6"></span></p></div>
+<!-- 5 · LIVE DEMO -->
+<section class="slide per" data-n="5">
+  <p class="label a" style="--d:0">Live demo</p>
+  <h2 class="big a" style="--d:1; margin-top:18px">Let’s see it <em style="color:var(--oats)">live.</em></h2>
+  <div class="a" style="--d:3; position:absolute; left:104px; top:430px; display:flex; flex-direction:column; gap:18px">
+    <a class="demo-link" href="https://trykindred.duckdns.org" target="_blank" rel="noopener noreferrer">trykindred.duckdns.org <span aria-hidden="true">↗</span></a>
+    <p class="sm" style="font-size:19px">Click to open Kindred. &nbsp;Backup: <a class="demo-alt" href="https://kindred-eta-black.vercel.app" target="_blank" rel="noopener noreferrer">kindred-eta-black.vercel.app ↗</a></p>
   </div>
-  <div class="a" style="--d:8; position:absolute; right:104px; top:400px; width:470px; height:252px; background:var(--esp); color:var(--oats); border-radius:18px; padding:30px 32px; display:flex; flex-direction:column; justify-content:space-between">
-    <p class="label" style="color:var(--per-lt)">So</p>
-    <p class="mid">We built our own scraper.</p>
-    <p class="sm" style="color:var(--soft)">It collects exactly the data we need, for free.</p>
-  </div>
-  <div class="a" style="--d:10; position:absolute; left:104px; right:104px; top:722px; display:flex; gap:64px; border-top:2px solid var(--ink); padding-top:16px">
-    <p class="sm"><span class="num" data-count="848" style="font-size:34px; font-weight:700">848</span> &nbsp;creators collected</p>
-    <p class="sm"><span class="num" data-count="15750" style="font-size:34px; font-weight:700">15,750</span> &nbsp;reels with views, video and audio</p>
-    <p class="sm"><span class="num" data-count="8016" style="font-size:34px; font-weight:700; color:var(--per-ink)">8,016</span> &nbsp;reels understood by AI</p>
-  </div>
-  <template class="say"><p>Building this was not easy. The first wall was data.</p><p>We tried scraping tool after scraping tool. One charged us on every run. One couldn’t find creators in our range. One didn’t give us the reel videos, and without the videos you can’t know what a creator really makes. And their category tags were wrong for 42 percent of the creators we checked. A fashion creator was tagged as biking.</p><p>So we built our own scraper. It collects exactly the data we need, at no cost.</p><p>With it we collected 848 creators and 15,750 reels, and our AI has watched and understood more than 8,000 of them.</p></template>
+  <ol class="demo-steps a" style="--d:4; position:absolute; right:104px; top:250px; width:560px">
+    <li><span>01</span>Sign in with Google</li>
+    <li><span>02</span>Tell Kindred: “We sell handmade cotton kurtas for women.”</li>
+    <li><span>03</span>Answer a few quick questions</li>
+    <li><span>04</span>Open the creators and the reels that prove the fit</li>
+    <li><span>05</span>Contact them in one click</li>
+  </ol>
+  <template class="say"><p class="cue">[Sign in before the talk. Click the link; it opens in a new tab. If the first link is slow, use the backup link.]</p><p>Let’s see it live.</p><p class="cue">[Type: “We sell handmade cotton kurtas for women.” Answer the questions. Open two creator cards and one of their reels. Open “Contact these creators” and show the personal email with the reel link. Then come back to this tab and press →.]</p><p>So that’s it: a few lines from the brand, and it meets creators whose audience is already its buyers, and can reach all of them in one click.</p></template>
 </section>
 
-<!-- 7 · ARCHITECTURE (interactive) -->
-<section class="slide esp" data-n="8">
+<!-- 6 · ARCHITECTURE (interactive) -->
+<section class="slide esp" data-n="6">
   <p class="label a" style="--d:0">How Kindred works</p>
-  <h2 class="h a" style="--d:1; margin-top:20px; font-size:60px">Click any box to see <em>its whole flow.</em></h2>
-  <div class="quick a" style="--d:2"><button type="button" id="qCreator">Creator flow</button><button type="button" id="qBrand">Brand flow</button><button type="button" id="qAll">Clear</button></div>
+  <h2 class="h a" style="--d:1; margin-top:16px; font-size:52px">Click any box to see <em>its whole flow.</em></h2>
+  <div class="quick a" style="--d:2"><button type="button" id="qCreator">Creator flow</button><button type="button" id="qBrand">Brand flow</button><button type="button" id="qAuto">Automation</button><button type="button" id="qAll">Clear</button></div>
   <div class="arch a" style="--d:2" id="arch">
-    <svg id="archSvg" width="1392" height="430" viewBox="0 0 1392 430" aria-hidden="true"></svg>
-    <p class="lane" style="left:410px; top:22px">Creator side · how we find and study creators, in the background</p>
-    <p class="lane" style="left:0; top:304px">Brand side · live, in seconds</p>
+    <svg id="archSvg" width="1392" height="470" viewBox="0 0 1392 470" aria-hidden="true"></svg>
+    <p class="lane" style="left:405px; top:22px">Creator side · found and studied in the background</p>
+    <p class="lane" style="left:0; top:218px">Brand side · live, in seconds</p>
+    <p class="lane" style="left:0; top:400px">Automation · outreach on its own</p>
   </div>
   <div class="panel a" style="--d:3" id="panel" aria-live="polite">
     <h3 id="pTitle">The whole system</h3>
-    <div><p id="pText">Two sides meet in the middle: creators are studied in the background, and a brand’s search ranks them live. Click any box.</p><div class="chips" id="pChips"></div></div>
+    <div><p id="pText">Creators are found and studied in the background, a brand’s search ranks them live, and outreach runs on its own. Click any box.</p><div class="chips" id="pChips"></div></div>
   </div>
-  <template class="say"><p>This is the whole system. It has two sides.</p><p class="cue">[Click “Creator flow”.]</p><p>On top is the creator side. It runs in the background. We find creators niche by niche across India, and anyone can also suggest a creator on Kindred. Our scraper collects each creator’s profile and latest reels. We calculate real numbers like views and engagement. Then the AI watches twelve reels of every creator. Only real, India-based creators who pass our checks get a full profile: category, niche, language, audience and past brand deals.</p><p class="cue">[Click “Brand flow”.]</p><p>Below is the brand side. It runs live, in seconds. The brand signs in and chats. The AI understands the product. The brand’s choices become filters. Then the Kindred Score ranks the creators.</p><p>One important choice here: the AI does not decide the score. The Kindred Score is a fixed formula, so it is fair and the same every time. The AI only checks the shortlist, and it must point to real reels as proof.</p></template>
+  <template class="say"><p>This is the whole system. It has three parts.</p><p class="cue">[Click “Creator flow”.]</p><p>On top is the creator side. It runs in the background. We find creators niche by niche across India, and anyone can also suggest a creator. Our scraper collects each creator’s profile and latest reels. We calculate real numbers like views and engagement. The AI watches twelve reels of every creator, and only real, India-based creators who pass our checks get a full profile. Creators can also log in with Instagram and get their own dashboard: a verified badge, the contact they want brands to use, and whether they are open to barter.</p><p class="cue">[Click “Brand flow”.]</p><p>In the middle is the brand side. It runs live, in seconds. The brand signs in and chats, the AI understands the product, the brand’s choices become filters, and the Kindred Score ranks the creators. The AI does not decide the score: it is a fixed formula, so it is fair and the same every time. The AI only checks the shortlist, and it must point to real reels as proof.</p><p class="cue">[Click “Automation”.]</p><p>At the bottom is the automation: one offer becomes a personal email for each creator, sent from the brand’s own Gmail, with a follow-up after three days and a one-click opt-out.</p><p>And all of this runs on data we collected ourselves.</p></template>
 </section>
 
-<!-- 8 · CLOSING -->
-<section class="slide per" data-n="9">
-  <div style="position:absolute; left:104px; right:104px; top:40px; bottom:110px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:26px">
-    <h2 class="big a" style="--d:1; font-size:124px; white-space:nowrap">Every niche. <em style="color:var(--oats)">One search.</em></h2>
-    <svg class="a" style="--d:2" width="1100" height="18" viewBox="0 0 1100 18" aria-hidden="true">
-      <path class="draw" style="--d:2" pathLength="1" d="M0 9 L520 9" stroke="#241510" stroke-opacity=".45" stroke-width="2" fill="none"/>
-      <circle class="pop" style="--d:3" cx="550" cy="9" r="8" fill="#ECE3D2"/>
-      <path class="draw" style="--d:2" pathLength="1" d="M1100 9 L580 9" stroke="#241510" stroke-opacity=".45" stroke-width="2" fill="none"/>
-    </svg>
-    <p class="big a" style="--d:3; font-size:300px; line-height:.86; letter-spacing:-.035em">Kindred</p>
-    <p class="mid a" style="--d:5; font-size:52px">Thank you.</p>
+<!-- 7 · OUR OWN DATA AND SCRAPERS -->
+<section class="slide oats" data-n="7">
+  <p class="label a" style="--d:0">Our own data</p>
+  <h2 class="h a" style="--d:1; margin-top:26px; max-width:1300px">No tool gave us the right data. <em>So we built our own scrapers.</em></h2>
+  <div class="dgrid" style="position:absolute; left:104px; right:104px; top:350px">
+    <div class="a" style="--d:2"><p class="stat"><span data-count="848">848</span></p><p class="sm mute">creators collected, in 9 categories</p></div>
+    <div class="a" style="--d:3"><p class="stat"><span data-count="15750">15,750</span></p><p class="sm mute">reels with views, video and audio</p></div>
+    <div class="a" style="--d:4"><p class="stat" style="color:var(--per-ink)"><span data-count="8016">8,016</span></p><p class="sm mute">reels watched and understood by AI</p></div>
+    <div class="a" style="--d:5"><p class="stat"><span data-count="21">21</span> GB</p><p class="sm mute">of our own data: every reel’s video and audio, profiles and numbers</p></div>
+    <div class="a" style="--d:6"><p class="stat"><span data-count="12">12</span></p><p class="sm mute">scrapers running in parallel, each from its own IP address</p></div>
+    <div class="a" style="--d:7"><p class="stat">₹<span data-count="0">0</span></p><p class="sm mute">paid to scraping tools for this data</p></div>
   </div>
-  <template class="say"><p class="cue">[Slow down for the ending.]</p><p>Remember Riya? She doesn’t need an agency or a big budget any more. She writes a few lines, and she meets creators whose audience is already her buyers.</p><p>Every niche. One search. That’s Kindred.</p><p>Thank you. I’m happy to take your questions.</p></template>
+  <template class="say"><p>One last thing: the data. Building this was not easy, and the first wall was data.</p><p>We tried scraping tool after scraping tool. One charged us on every run. One couldn’t find creators in our range. One didn’t give us the reel videos, and without the videos you can’t know what a creator really makes. And their category tags were wrong for 42 percent of the creators we checked.</p><p>So we built our own scrapers. Twelve of them run in parallel, each from its own IP address.</p><p>With them we collected 848 creators in nine categories and 15,750 reels with views, video and audio. That is 21 gigabytes of our own data, and we paid nothing to scraping tools for it. Our AI has watched and understood more than 8,000 of those reels.</p><p class="cue">[Slow down for the ending.]</p><p>Every niche, one search, and the outreach done for you. That’s Kindred. Thank you, I’m happy to take your questions.</p></template>
 </section>
 
 </div>
 <div class="notes" id="notes" hidden></div>
 <div class="chrome" id="chrome">
-  <span class="hint num" id="cnt" style="letter-spacing:.04em">01 / 09</span>
-  <div class="bar"><i id="prog" style="transform:scaleX(.125)"></i></div>
+  <span class="hint num" id="cnt" style="letter-spacing:.04em">01 / 07</span>
+  <div class="bar"><i id="prog" style="transform:scaleX(.143)"></i></div>
   <span class="hint">← → present · N notes</span>
   <div class="nav"><button type="button" id="notesBtn" aria-pressed="false">Notes</button><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button></div>
 </div>
@@ -448,7 +420,7 @@ p, h1, h2, h3 { margin: 0; }
       r.addEventListener("click", function () { pinned = pinned === r ? null : r; hl(pinned); });
     });
     var wall = document.querySelector(".wall");
-    [].forEach.call(wall.querySelectorAll(".wallc"), function (c) {
+    if (wall) [].forEach.call(wall.querySelectorAll(".wallc"), function (c) {
       c.addEventListener("click", function () {
         var was = c.classList.contains("sel");
         [].forEach.call(wall.querySelectorAll(".wallc"), function (x) { x.classList.remove("sel"); });
@@ -464,23 +436,32 @@ p, h1, h2, h3 { margin: 0; }
   var NODES = [
     { id: "find", t: "Category search", s: "finds creators by niche", x: X(0), y: 0, h: 64, d: "We search creator lists niche by niche across India (food, beauty, fashion, tech, travel, parenting and more) and keep creators with 5K–100K followers." },
     { id: "add", t: "Add a creator", s: "anyone can suggest one", x: X(1), y: 0, h: 64, d: "Anyone signed in on Kindred can suggest an Instagram handle. It goes through the same steps and checks as every other creator." },
-    { id: "handles", t: "Creator handles", s: "database of usernames", x: X(0), y: 120, d: "Our database of Indian creator usernames to study. It grows from the category search and from “Add a creator”." },
-    { id: "scraper", t: "Our scraper", s: "profile + latest reels", x: X(1), y: 120, d: "Takes each username and collects the public profile and the latest reels, with views, likes, comments, video and audio." },
-    { id: "raw", t: "Raw data", s: "saved once, reused", x: X(2), y: 120, d: "Everything the scraper collects is saved once, so the same data is never collected twice." },
-    { id: "metrics", t: "Real metrics", s: "views · reach · engagement", x: X(3), y: 120, d: "Real numbers: typical views, reach beyond followers, engagement, how often they post, and whether they are still active." },
-    { id: "ai", t: "AI profiling", s: "watches 12 reels", x: X(4), y: 120, d: "AI watches each creator’s latest 12 reels: what is on screen and what is said, in any Indian language. Captions are never trusted." },
-    { id: "checks", t: "Our checks", s: "India · 5K–100K · active · real", x: X(5), y: 120, d: "Only real creators get listed: based in India, 5K–100K followers, a reel in the last 45 days, not a shop or a meme page, and brand-safe." },
-    { id: "profile", t: "Creator profile", s: "category · niche · audience", x: X(6), y: 120, d: "Category, niche, language, estimated audience, past brand deals, and a note on every reel. Every search uses this." },
-    { id: "signin", t: "Brand signs in", s: "Google account", x: X(0), y: 330, d: "The brand signs in with Google. Its searches are saved to its own account, and nobody else can see them." },
-    { id: "chat", t: "Chat", s: "in their own words", x: X(1), y: 330, d: "The brand describes itself in its own words, and Kindred asks a few follow-up questions." },
-    { id: "brandai", t: "AI reads the brand", s: "what the product is", x: X(2), y: 330, d: "AI understands the product: what it is, who it is for, its category, and what its reels would show." },
-    { id: "choices", t: "Brand’s choices", s: "buyers · followers · language", x: X(3), y: 330, d: "Who buys it, the follower range, language and creator type become filters." },
-    { id: "score", t: "Kindred Score", s: "fixed formula", x: X(4), y: 330, d: "A fixed formula ranks every creator profile that passes the filters, product fit first. The AI never changes the number." },
-    { id: "check", t: "AI check", s: "must cite real reels", x: X(5), y: 330, d: "AI reviews the shortlist and must point to the creator’s real reels. No proof, no place on the list." },
-    { id: "results", t: "Results", s: "ranked, with proof", x: X(6), y: 330, d: "Ranked creators, the reels that prove the fit (with links), their past brand deals and real numbers." }
+    { id: "login", t: "Creator login", s: "with Instagram", x: X(5), y: 0, h: 64, d: "Creators sign in with Instagram through Meta’s official login. Kindred reads only their profile and audience insights; it never posts or messages." },
+    { id: "dash", t: "Dashboard", s: "verified · barter", x: X(6), y: 0, h: 64, d: "Their own dashboard: a Verified badge, listing status and numbers, the contact they want brands to use, whether they want offers by email, and “Open to barter”. Real audience insights reach brands only with their consent." },
+    { id: "handles", t: "Creator handles", s: "database of usernames", x: X(0), y: 100, d: "Our database of Indian creator usernames to study. It grows from the category search and from “Add a creator”." },
+    { id: "scraper", t: "Our scraper", s: "profile + latest reels", x: X(1), y: 100, d: "Takes each username and collects the public profile and the latest reels, with views, likes, comments, video and audio." },
+    { id: "raw", t: "Raw data", s: "saved once, reused", x: X(2), y: 100, d: "Everything the scraper collects is saved once, so the same data is never collected twice." },
+    { id: "metrics", t: "Real metrics", s: "views · reach · engagement", x: X(3), y: 100, d: "Real numbers: typical views, reach beyond followers, engagement, how often they post, and whether they are still active." },
+    { id: "ai", t: "AI profiling", s: "watches 12 reels", x: X(4), y: 100, d: "AI watches each creator’s latest 12 reels: what is on screen and what is said, in any Indian language. Captions are never trusted." },
+    { id: "checks", t: "Our checks", s: "India · 5K–100K · active · real", x: X(5), y: 100, d: "Only real creators get listed: based in India, 5K–100K followers, a reel in the last 45 days, not a shop or a meme page, and brand-safe." },
+    { id: "profile", t: "Creator profile", s: "category · niche · audience", x: X(6), y: 100, d: "Category, niche, language, estimated audience, past brand deals, and a note on every reel, plus what the creator set on their dashboard. Every search uses this." },
+    { id: "signin", t: "Brand signs in", s: "Google account", x: X(0), y: 270, d: "The brand signs in with Google. Its searches are saved to its own account, and nobody else can see them." },
+    { id: "chat", t: "Chat", s: "in their own words", x: X(1), y: 270, d: "The brand describes itself in its own words, typed or spoken, and Kindred asks a few follow-up questions." },
+    { id: "brandai", t: "AI reads the brand", s: "what the product is", x: X(2), y: 270, d: "AI understands the product: what it is, who it is for, its category, and what its reels would show." },
+    { id: "choices", t: "Brand’s choices", s: "buyers · followers · language", x: X(3), y: 270, d: "Who buys it, the follower range, language and creator type become filters." },
+    { id: "score", t: "Kindred Score", s: "fixed formula", x: X(4), y: 270, d: "A fixed formula ranks every creator profile that passes the filters, product fit first. The AI never changes the number." },
+    { id: "check", t: "AI check", s: "must cite real reels", x: X(5), y: 270, d: "AI reviews the shortlist and must point to the creator’s real reels. No proof, no place on the list." },
+    { id: "results", t: "Results", s: "ranked, with proof", x: X(6), y: 270, d: "Ranked creator cards: the reels that prove the fit (with links), past brand deals and real numbers. A click on a card opens the creator’s Instagram." },
+    { id: "contact", t: "Contact creators", s: "write the offer once", x: X(6), y: 376, d: "From the results, the brand writes its offer once: the product, paid or barter, what it wants them to make, and a timeline." },
+    { id: "personal", t: "Personal emails", s: "a reel link for each", x: X(5), y: 376, d: "Kindred writes one email per creator in proper English, with a link to one of their own reels that fits. The brand can edit any of them; creators who said no to email offers are skipped." },
+    { id: "gmail", t: "From your Gmail", s: "sent for you", x: X(4), y: 376, d: "The emails go from the brand’s own Gmail, up to 50 a day, so replies land straight in the brand’s inbox. Kindred can only send; it never reads the inbox." },
+    { id: "follow", t: "Auto follow-up", s: "after 3 days", x: X(3), y: 376, d: "If a creator hasn’t replied, one follow-up goes out in the same email thread after 3 days. It stops once the brand marks “They replied”." },
+    { id: "optout", t: "One-click opt-out", s: "creators stay in control", x: X(2), y: 376, d: "Every email has a one-click unsubscribe. Once a creator opts out, no brand on Kindred can email them again." }
   ];
   var EDGES = [["find", "handles"], ["add", "handles"], ["handles", "scraper"], ["scraper", "raw"], ["raw", "metrics"], ["metrics", "ai"], ["ai", "checks"], ["checks", "profile"],
-    ["signin", "chat"], ["chat", "brandai"], ["brandai", "choices"], ["choices", "score"], ["score", "check"], ["check", "results"], ["profile", "score"]];
+    ["login", "dash"], ["dash", "profile"],
+    ["signin", "chat"], ["chat", "brandai"], ["brandai", "choices"], ["choices", "score"], ["score", "check"], ["check", "results"], ["profile", "score"],
+    ["results", "contact"], ["contact", "personal"], ["personal", "gmail"], ["gmail", "follow"], ["follow", "optout"]];
   var ORDER = NODES.map(function (n) { return n.id; });
   var byId = {}; NODES.forEach(function (n) { byId[n.id] = n; });
   var arch = document.getElementById("arch"), svg = document.getElementById("archSvg");
@@ -488,7 +469,8 @@ p, h1, h2, h3 { margin: 0; }
 
   EDGES.forEach(function (e) {
     var a = byId[e[0]], b = byId[e[1]], d, ah = a.h || H;
-    if (a.y === b.y) d = "M" + (a.x + W) + " " + (a.y + H / 2) + " L" + b.x + " " + (b.y + H / 2);
+    if (a.y === b.y) d = a.x < b.x ? "M" + (a.x + W) + " " + (a.y + ah / 2) + " L" + b.x + " " + (b.y + ah / 2)
+      : "M" + a.x + " " + (a.y + ah / 2) + " L" + (b.x + W) + " " + (b.y + ah / 2);
     else if (a.x === b.x) d = "M" + (a.x + W / 2) + " " + (a.y + ah) + " L" + (b.x + W / 2) + " " + b.y;
     else { var mid = Math.round((a.y + ah + b.y) / 2); d = "M" + (a.x + W / 2) + " " + (a.y + ah) + " L" + (a.x + W / 2) + " " + mid + " L" + (b.x + W / 2) + " " + mid + " L" + (b.x + W / 2) + " " + b.y; }
     var p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("class", "edge");
@@ -518,9 +500,10 @@ p, h1, h2, h3 { margin: 0; }
     return seen;
   }
   var pTitle = document.getElementById("pTitle"), pText = document.getElementById("pText"), pChips = document.getElementById("pChips");
-  function select(id, title, text) {
+  function select(id, title, text, only) {
     var on = {};
-    if (id) {
+    if (only) only.forEach(function (k) { on[k] = 1; });
+    else if (id) {
       on[id] = 1;
       var up = walk(id, -1), down = walk(id, 1);
       Object.keys(up).forEach(function (k) { on[k] = 1; });
@@ -541,20 +524,22 @@ p, h1, h2, h3 { margin: 0; }
     pChips.innerHTML = "";
     if (!id) {
       pTitle.textContent = "The whole system";
-      pText.textContent = "Two sides meet in the middle: creators are studied in the background, and a brand’s search ranks them live. Click any box.";
+      pText.textContent = "Creators are found and studied in the background, a brand’s search ranks them live, and outreach runs on its own. Click any box.";
       return;
     }
     pTitle.textContent = title || byId[id].t;
     pText.textContent = text || byId[id].d;
-    var list = ORDER.filter(function (k) { return on[k]; });
+    var all = ORDER.filter(function (k) { return on[k]; }), list = all.slice(0, 12);
     list.forEach(function (k, i) {
       var c = document.createElement("i"); c.textContent = byId[k].t; if (k === id && !title) c.className = "me";
       pChips.appendChild(c);
       if (i < list.length - 1) { var arrow = document.createElement("span"); arrow.textContent = "→"; pChips.appendChild(arrow); }
     });
+    if (all.length > list.length) { var more = document.createElement("span"); more.textContent = "→ +" + (all.length - list.length) + " more"; pChips.appendChild(more); }
   }
-  document.getElementById("qCreator").addEventListener("click", function () { select("profile", "Creator flow", "How creators come in: found by category search or suggested by anyone, then collected, measured, understood by AI and checked, before any brand searches."); });
-  document.getElementById("qBrand").addEventListener("click", function () { select("results", "Brand flow", "From a brand’s sign-in to its ranked creators: its words become filters, the Kindred Score ranks creator profiles, and AI checks every pick against real reels."); });
+  document.getElementById("qCreator").addEventListener("click", function () { select("profile", "Creator flow", "How creators come in: found by category search, suggested by anyone, or signed in with Instagram, then collected, measured, understood by AI and checked, before any brand searches.", ["find", "add", "login", "dash", "handles", "scraper", "raw", "metrics", "ai", "checks", "profile"]); });
+  document.getElementById("qAuto").addEventListener("click", function () { select("contact", "Automation", "From the results to every creator’s inbox: one offer becomes a personal email each, sent from the brand’s own Gmail, with one follow-up after 3 days and a one-click opt-out.", ["results", "contact", "personal", "gmail", "follow", "optout"]); });
+  document.getElementById("qBrand").addEventListener("click", function () { select("results", "Brand flow", "From a brand’s sign-in to its ranked creators: its words become filters, the Kindred Score ranks creator profiles, and AI checks every pick against real reels.", ["signin", "chat", "brandai", "choices", "profile", "score", "check", "results"]); });
   document.getElementById("qAll").addEventListener("click", function () { select(null); });
 
   /* deck navigation */
@@ -602,7 +587,7 @@ p, h1, h2, h3 { margin: 0; }
   });
   // tap the right two thirds of the stage to go on, the left third to go back (not on the architecture or notes)
   stage.addEventListener("click", function (e) {
-    if (e.target.closest("button") || e.target.closest("#notes") || e.target.closest("#arch") || e.target.closest("#panel") || e.target.closest(".ix")) return;
+    if (e.target.closest("button") || e.target.closest("a") || e.target.closest("#notes") || e.target.closest("#arch") || e.target.closest("#panel") || e.target.closest(".ix")) return;
     var r = stage.getBoundingClientRect();
     (e.clientX - r.left) / r.width > 0.33 ? next() : prev();
   });
