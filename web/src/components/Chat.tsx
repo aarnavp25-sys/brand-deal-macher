@@ -80,7 +80,7 @@ export function Chat({ initial, facets, agent }: Props) {
     const opening = !view.messages.some((m) => m.role === "user");
     const delay = next.role === "user" || reduceMotion() ? 0
       : opening ? Math.min(300 + next.text.length * 4, 650)
-      : Math.min(500 + next.text.length * 11, 1400);
+      : Math.min(250 + next.text.length * 5, 650); // 2026-12-11: was up to 1.4 s a line; with a slow answer it felt stuck
     const t = setTimeout(() => setShown((n) => n + 1), delay);
     return () => clearTimeout(t);
   }, [revealing, shown, view.messages]);
@@ -271,6 +271,11 @@ export function Chat({ initial, facets, agent }: Props) {
         )}
       </ol>
 
+      {/* A typed question has no buttons under it, so say where the answer goes (user, 2026-12-11: the chat looked
+          stuck on "Which product should creators hype first?"). */}
+      {ready && !agent && step?.kind === "text" && (
+        <p className="rise mt-5 text-[15px] font-semibold text-accent-text">Type your answer in the box below ↓</p>
+      )}
       {ready && step && step.kind !== "text" && (
         <div className="rise mt-5">
           <Answer

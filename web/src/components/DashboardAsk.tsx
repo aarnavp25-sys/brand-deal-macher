@@ -18,7 +18,7 @@ export function DashboardAsk() {
   };
   return (
     <form
-      className="mt-7 flex h-16 max-w-2xl items-center gap-3 rounded-[20px] bg-[#ECE3D2] pl-5 pr-2 text-[#2C1F18] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+      className="mt-7 flex h-16 max-w-2xl items-center gap-3 rounded-[20px] bg-[#EEE9E3] pl-5 pr-2 text-[#332F22] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
       onSubmit={(e) => {
         e.preventDefault();
         go();
@@ -33,7 +33,7 @@ export function DashboardAsk() {
         onChange={(e) => setText(e.target.value)}
         maxLength={1500}
         placeholder="Tell Kindred about your brand…"
-        className="min-w-0 flex-1 bg-transparent text-[17px] placeholder:text-[#7A6858] focus:outline-none"
+        className="min-w-0 flex-1 bg-transparent text-[17px] placeholder:text-[#7A7263] focus:outline-none"
       />
       <button type="submit" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-lg font-extrabold text-accent-ink transition-transform hover:scale-105 active:scale-95" aria-label="Start the search">
         →

@@ -21,7 +21,7 @@ export type TunnelPhoto = { id: string; raw: string; color: string; by: string; 
 
 const MIN_MS = 4200; // always plays at least this long, so it never just flashes
 const WARP_MS = 950;
-const TILES = ["#4a352a", "#5b4031", "#e4643a", "#3a2920", "#b5431d", "#6e5444", "#d9c8ae", "#2c1f18"];
+const TILES = ["#3a3527", "#4a4332", "#c99a6e", "#332f22", "#85592f", "#5b5340", "#e1d9d1", "#26221a"];
 const Z_NEAR = 0.32;
 const Z_FAR = 7;
 

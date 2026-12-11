@@ -1,14 +1,29 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { BackLink } from "@/components/BackLink";
+import { ThreadWorld } from "@/components/world/ThreadWorld";
 
-/** Page frame for the creator side and the legal pages: quiet Oats header with a hairline (redesign 2026-12-09),
- *  Oats page, quiet footer. "← Back" on top of every page except the signed-in creator's own dashboard (back=false). */
-export function CreatorShell({ children, right, back = true }: { children: React.ReactNode; right?: React.ReactNode; back?: boolean }) {
+/** Page frame for the creator side and the legal pages: quiet Ivory header with a hairline, quiet footer. "← Back" on
+ *  top of every page except the signed-in creator's own dashboard (back=false). `world` puts the home page's thread
+ *  world behind the page at that place (creator pages stand in the clearing, where the creators are). */
+export function CreatorShell({
+  children,
+  right,
+  back = true,
+  world,
+  veil = 0.6,
+}: {
+  children: React.ReactNode;
+  right?: React.ReactNode;
+  back?: boolean;
+  world?: number;
+  veil?: number;
+}) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
+      {world !== undefined && <ThreadWorld chapter={world} veil={veil} />}
       {/* stays on screen while scrolling, like the brand pages' header (user, 2026-12-11) */}
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-line bg-bg/75 backdrop-blur-md">
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
           <Logo href="/" />
           <nav className="flex items-center gap-2 text-[15px]">
@@ -24,7 +39,7 @@ export function CreatorShell({ children, right, back = true }: { children: React
         {back && <BackLink className="mb-6 md:mb-8" />}
         {children}
       </main>
-      <footer className="border-t border-line">
+      <footer className="border-t border-line bg-bg/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-x-5 gap-y-2 px-5 py-6 text-sm text-muted md:px-8">
           <span>Kindred · Made for India’s rising brands and growing creators</span>
           <Link href="/privacy" className="hover:text-ink">Privacy</Link>

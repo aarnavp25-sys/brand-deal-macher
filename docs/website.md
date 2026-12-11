@@ -648,6 +648,20 @@ by `admin_db_stats()` are accepted).
 
 ## Design
 
+**Current look (since 2026-12-12): one design system for the whole product.**
+- **Home:** the 3D gate (`components/gate/`: `scene.ts` WebGL scene, `GateIntro.tsx`, `gate.css`) in front of the
+  thread world (`components/landing/`). Only "Enter experience" goes on (clicks, taps and scrolls on the gate nudge
+  the button instead); the doors open onto a light that becomes the thread world's mist. The gate model is the user's
+  Rodin model at `web/public/gate/model.glb` (79 MB, gitignored, local only until compressed for the web). CSP
+  `connect-src` allows `blob:` because GLTFLoader reads the model's textures through blob URLs.
+- **Colour:** Ash `#E1D9D1` (ground), Umber `#332F22` (ink, dark surfaces), Gold `#C99A6E` (the one accent; as text on
+  Ash it is Bronze `#85592F`). The app takes them from the tokens in `app/globals.css` (names such as `--espresso`
+  and `--accent` are kept, so every component follows); `.dash-dark` is the dark Umber variant (dashboard).
+- **Type:** Bodoni Moda (display) + Instrument Sans (text) across the thread world and the app; the gate's first
+  screen alone uses Noto Serif Display condensed (closest free face to the reference's licensed Palace), Bellefair and
+  Manrope.
+- Older looks below (Oats / Espresso / Persimmon, then Ivory / Neel / Kesar) are history.
+
 Since 2026-12-01 the site uses the look of the approved landing concept (`~/Documents/ojt/kindred-design/
 landing-immersive.html`, artifact 3nGw43QGqFp1tJpAeBtnbC), chosen by the user over several palettes and intros.
 
@@ -706,6 +720,10 @@ reel idea, do not say "we watch reels" in the hero, the sample profile card is l
   and the chat looked stuck (user, 2026-12-11, after "My brand in general"). **Catch-up:** an answer request has a time
   limit (35 s, 75 s for the last one); when it fails or times out the chat reads `GET /api/searches/:id` and carries on
   if the server saved the next question (a dropped reply during a deploy restart), else it says "try again".
+  Kindred's lines after an answer wait at most ~0.65 s each (was up to 1.4 s; with a slow AI answer the chat felt
+  stuck), and a typed question (no buttons under it) shows "Type your answer in the box below ↓" (2026-12-11, three
+  real searches had stopped at typed questions). Never deploy while someone is mid-search or presenting: a container
+  restart drops in-flight answers.
 - **Results are creator cards again** (user, 2026-12-11: the 2026-12-09 table was "achhe form mein nahi"):
   `MatchResults.tsx` / `RankedResults.tsx` are back to the pre-redesign cards (three groups, full details via
   `CreatorStats`). Clicking anywhere on a card opens the creator's Instagram (`instagramCard`); links inside the card

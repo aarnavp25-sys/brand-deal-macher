@@ -20,7 +20,7 @@ export function KMark({ size = 28, ink = "currentColor", dot = "var(--accent)" }
   );
 }
 
-/** The "KINDRED" wordmark (Archivo condensed). tone="light" for Espresso surfaces. */
+/** The "Kindred" wordmark (Bodoni Moda, as on the home page since 2026-12-11). tone="light" for Neel surfaces. */
 // No logo mark anywhere (user, 2026-12-09: "jahan pe bhi logo hai, wo sab jagah logo hata dein. Logo nahi chahiye"):
 // `mark` is ignored and only the KINDRED wordmark shows.
 export function Logo({ href = "/", tone = "dark" }: { href?: string; tone?: "dark" | "light"; mark?: boolean }) {
@@ -30,7 +30,7 @@ export function Logo({ href = "/", tone = "dark" }: { href?: string; tone?: "dar
       className={`inline-flex items-center gap-2.5 ${tone === "light" ? "text-espresso-ink" : "text-ink"}`}
       aria-label="Kindred home"
     >
-      <span className="display text-[1.55rem] tracking-[0.04em]">Kindred</span>
+      <span className="font-display text-[1.6rem] font-medium leading-none">Kindred</span>
     </Link>
   );
 }

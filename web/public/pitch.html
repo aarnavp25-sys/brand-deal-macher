@@ -99,11 +99,12 @@ p, h1, h2, h3 { margin: 0; }
 .edge.hot { stroke: var(--per); stroke-width: 3; stroke-dasharray: 9 7; animation: flow .9s linear infinite; }
 .edge.dim { opacity: .25; }
 @keyframes flow { to { stroke-dashoffset: -16; } }
-.node { position: absolute; width: 300px; min-height: 96px; padding: 18px 22px; border-radius: 12px; border: 1px solid rgba(236,227,210,.3); background: var(--esp2); color: var(--oats); text-align: left; cursor: pointer; font: inherit; transition: background .3s ease, color .3s ease, opacity .3s ease, border-color .3s ease, transform .2s ease; }
-.node b { display: block; font-size: 23px; font-weight: 600; line-height: 1.2; }
-.node span { display: block; margin-top: 6px; font-family: var(--mono); font-size: 15px; line-height: 1.35; color: var(--soft); }
+.node { position: absolute; width: 248px; min-height: 90px; padding: 16px 18px; border-radius: 12px; border: 1px solid rgba(236,227,210,.3); background: var(--esp2); color: var(--oats); text-align: left; cursor: pointer; font: inherit; transition: background .3s ease, color .3s ease, opacity .3s ease, border-color .3s ease, transform .2s ease; }
+.node b { display: block; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.node span { display: block; margin-top: 5px; font-family: var(--mono); font-size: 13.5px; line-height: 1.35; color: var(--soft); }
 .node:hover { border-color: var(--per-lt); transform: translateY(-2px); }
 .node:focus-visible { outline: 3px solid var(--per-lt); outline-offset: 3px; }
+.node.loop { border-style: dashed; padding-top: 10px; padding-bottom: 10px; }
 .node.hot { background: var(--oats); color: var(--ink); border-color: var(--oats); }
 .node.hot span { color: var(--mute); }
 .node.sel { background: var(--per); color: var(--per-fg); border-color: var(--per); }
@@ -306,14 +307,14 @@ p, h1, h2, h3 { margin: 0; }
   <p class="label a" style="--d:0">Our own data</p>
   <h2 class="h a" style="--d:1; margin-top:26px; max-width:1300px">No tool gave us the right data. <em>So we built our own scrapers.</em></h2>
   <div class="dgrid" style="position:absolute; left:104px; right:104px; top:350px">
-    <div class="a" style="--d:2"><p class="stat"><span data-count="848">848</span></p><p class="sm mute">creators collected, in 9 categories</p></div>
-    <div class="a" style="--d:3"><p class="stat"><span data-count="15750">15,750</span></p><p class="sm mute">reels with views, video and audio</p></div>
-    <div class="a" style="--d:4"><p class="stat" style="color:var(--per-ink)"><span data-count="8016">8,016</span></p><p class="sm mute">reels watched and understood by AI</p></div>
-    <div class="a" style="--d:5"><p class="stat"><span data-count="21">21</span> GB</p><p class="sm mute">of our own data: every reel’s video and audio, profiles and numbers</p></div>
-    <div class="a" style="--d:6"><p class="stat"><span data-count="12">12</span></p><p class="sm mute">scrapers running in parallel, each from its own IP address</p></div>
-    <div class="a" style="--d:7"><p class="stat">₹<span data-count="0">0</span></p><p class="sm mute">paid to scraping tools for this data</p></div>
+    <div class="a" style="--d:2"><p class="stat"><span data-count="848">848</span></p><p class="sm mute">creators in 9 categories, studied reel by reel</p></div>
+    <div class="a" style="--d:3"><p class="stat"><span data-count="15750">15,750</span></p><p class="sm mute">reels collected, with views, video and audio</p></div>
+    <div class="a" style="--d:4"><p class="stat" style="color:var(--per-ink)"><span data-count="8016">8,016</span></p><p class="sm mute">reels deeply analysed by our own AI</p></div>
+    <div class="a" style="--d:5"><p class="stat"><span data-count="21">21</span> GB</p><p class="sm mute">of creator data: videos, audio, profiles and numbers</p></div>
+    <div class="a" style="--d:6"><p class="stat"><span data-count="12">12</span></p><p class="sm mute">scrapers running in parallel</p></div>
+    <div class="a" style="--d:7"><p class="stat">₹<span data-count="0">0</span></p><p class="sm mute">spent on scraping tools</p></div>
   </div>
-  <template class="say"><p>Building this was not easy, and the first wall was data.</p><p>We tried scraping tool after scraping tool. One charged us on every run. One couldn’t find creators in our range. One didn’t give us the reel videos, and without the videos you can’t know what a creator really makes. And their category tags were wrong for 42 percent of the creators we checked.</p><p>So we built our own scrapers. Twelve of them run in parallel, each from its own IP address.</p><p>With them we collected 848 creators in nine categories and 15,750 reels with views, video and audio. That is 21 gigabytes of our own data, and we paid nothing to scraping tools for it. Our AI has watched and understood more than 8,000 of those reels.</p><p>Now let me show you Kindred live.</p></template>
+  <template class="say"><p>Building this was not easy, and the first wall was data.</p><p>We tried scraping tool after scraping tool. One charged us on every run. One couldn’t find creators in our range. One didn’t give us the reel videos, and without the videos you can’t know what a creator really makes. And their category tags were wrong for 42 percent of the creators we checked.</p><p>So we built our own: twelve scrapers running in parallel. They collected 848 creators in nine categories and 15,750 reels with views, video and audio: 21 gigabytes of creator data, and zero rupees spent on scraping tools. And our own AI has deeply analysed more than 8,000 of those reels.</p><p>Now let me show you Kindred live.</p></template>
 </section>
 
 <!-- 6 · LIVE DEMO -->
@@ -338,18 +339,19 @@ p, h1, h2, h3 { margin: 0; }
 <section class="slide esp" data-n="7">
   <p class="label a" style="--d:0">How Kindred works</p>
   <h2 class="h a" style="--d:1; margin-top:16px; font-size:52px">Click any box to see <em>its whole flow.</em></h2>
-  <div class="quick a" style="--d:2"><button type="button" id="qCreator">Creators</button><button type="button" id="qBrand">Brands</button><button type="button" id="qAuto">Automation</button><button type="button" id="qAll">Clear</button></div>
+  <div class="quick a" style="--d:2"><button type="button" id="qCreator">Creators</button><button type="button" id="qBrand">Brands</button><button type="button" id="qAuto">Outreach</button><button type="button" id="qAll">Clear</button></div>
   <div class="arch a" style="--d:2" id="arch">
     <svg id="archSvg" width="1392" height="470" viewBox="0 0 1392 470" aria-hidden="true"></svg>
-    <p class="lane" style="left:0; top:0">1 · Creators · studied in the background</p>
-    <p class="lane" style="left:0; top:160px">2 · Brands · live, in seconds</p>
-    <p class="lane" style="left:0; top:320px">3 · Automation · outreach on its own</p>
+    <p class="lane" style="left:868px; top:22px">← Kept fresh on a schedule</p>
+    <p class="lane" style="left:300px; top:70px">1 · Creators · in the background</p>
+    <p class="lane" style="left:0; top:208px">2 · Brands · live, in seconds</p>
+    <p class="lane" style="left:0; top:342px">3 · Outreach</p>
   </div>
   <div class="panel a" style="--d:3" id="panel" aria-live="polite">
     <h3 id="pTitle">The whole system</h3>
     <div><p id="pText">Creators are found and studied in the background, a brand’s search ranks them live, and outreach runs on its own. Click any box.</p><div class="chips" id="pChips"></div></div>
   </div>
-  <template class="say"><p>Here’s how it works, in three parts.</p><p class="cue">[Click “Creators”.]</p><p>One, creators. In the background we find creators across India, our scrapers collect their reels, and AI watches them to build a profile of each creator.</p><p class="cue">[Click “Brands”.]</p><p>Two, brands. A brand chats with Kindred, AI reads the brand, and the Kindred Score, a fixed formula, ranks the creators who fit. So it’s fair and the same every time.</p><p class="cue">[Click “Automation”.]</p><p>Three, automation. From the results, the brand’s offer goes out as a personal email to each creator from the brand’s own Gmail, with a follow-up on its own.</p><p class="cue">[Slow down for the ending.]</p><p>So no more doom-scrolling for the right creator. Kindred is the bridge: every niche, one search, and the outreach done for you. Thank you.</p></template>
+  <template class="say"><p>Here’s the whole workflow, in three parts.</p><p class="cue">[Click “Creators”.]</p><p>One, creators. We find creators niche by niche across India and keep their usernames. Our scrapers fetch every creator’s data, our AI analyses their reels deeply, and each creator gets a profile. Every 15 days we look for new creators, and every 30 days every creator is refreshed through the same pipeline, so the data stays fresh.</p><p class="cue">[Click “Brands”.]</p><p>Two, brands. A brand chats with us, and Kindred analyses its product and requirements. The Kindred Score isn’t fixed: it’s built for each brand’s requirements, and it ranks the creators who fit. Then the results.</p><p class="cue">[Click “Outreach”.]</p><p>Three, outreach. The brand contacts creators by email, from its own Gmail with a follow-up on its own, or by Instagram DM.</p><p class="cue">[Slow down for the ending.]</p><p>So no more doom-scrolling for the right creator. Kindred is the bridge: every niche, one search, and the outreach done for you. Thank you.</p></template>
 </section>
 
 </div>
@@ -431,24 +433,28 @@ p, h1, h2, h3 { margin: 0; }
   })();
 
   /* slide 7: the architecture. Two lanes; a click lights up every box and line upstream and downstream. */
-  var W = 300, H = 96, COL = (1392 - 4 * W) / 3;
+  var W = 248, H = 90, COL = (1392 - 5 * W) / 4;
   function X(col) { return Math.round(col * (W + COL)); }
   var NODES = [
-    { id: "find", t: "Find creators", s: "niche by niche, or suggested", x: X(0), y: 30, d: "We find creators across India niche by niche (food, beauty, fashion, tech, travel and more). Anyone can also suggest a creator, and creators can sign in with Instagram." },
-    { id: "scraper", t: "Our scrapers", s: "profiles and latest reels", x: X(1), y: 30, d: "Twelve of our own scrapers collect each creator’s public profile and latest reels, with views, likes, comments, video and audio." },
-    { id: "ai", t: "AI watches reels", s: "12 reels per creator", x: X(2), y: 30, d: "AI watches each creator’s latest 12 reels, in any Indian language, and only real India-based creators with 5K–100K followers pass." },
-    { id: "profile", t: "Creator profiles", s: "category · audience", x: X(3), y: 30, d: "Every creator gets a profile: category, niche, language, audience, past brand deals and real numbers. Every search uses these." },
-    { id: "chat", t: "Brand chats", s: "brand and requirements", x: X(0), y: 190, d: "The brand signs in with Google and tells Kindred about its brand and requirements, typed or spoken." },
-    { id: "brandai", t: "AI reads the brand", s: "what the product is", x: X(1), y: 190, d: "AI understands the product: what it is, who it is for, and what its reels would show." },
-    { id: "score", t: "Kindred Score", s: "a fixed, fair formula", x: X(2), y: 190, d: "A fixed formula ranks the creator profiles that fit, product fit first. The AI never changes the number; it only checks the shortlist against real reels." },
-    { id: "results", t: "Results", s: "with the reels as proof", x: X(3), y: 190, d: "Ranked creator cards with the reels that prove the fit, past brand deals and real numbers. A click on a card opens the creator’s Instagram." },
-    { id: "contact", t: "Contact creators", s: "write the offer once", x: X(3), y: 350, d: "From the results, the brand writes its offer once: paid or barter, and what it wants the creators to make." },
-    { id: "gmail", t: "Emails from your Gmail", s: "a personal email each", x: X(2), y: 350, d: "Kindred writes a personal email for every creator, with a link to their own reel that fits, and sends it from the brand’s own Gmail. Replies land in the brand’s inbox." },
-    { id: "follow", t: "Auto follow-up", s: "after 3 days", x: X(1), y: 350, d: "One follow-up goes out on its own after 3 days and stops once they reply. Every email has a one-click opt-out." }
+    { id: "newc", t: "Every 15 days", s: "find new creators", x: X(0), y: 0, h: 56, loop: 1, d: "Every 15 days Kindred searches again, niche by niche, for new creators across India. Anyone can also suggest a creator." },
+    { id: "refresh", t: "Every 30 days", s: "refresh every creator", x: X(2), y: 0, h: 56, loop: 1, d: "Every 30 days every listed creator goes back through the scrapers and the AI, so their numbers, reels and profile stay fresh." },
+    { id: "find", t: "Find creators", s: "niche by niche, India", x: X(0), y: 96, d: "We search creator lists niche by niche across India: food, beauty, fashion, tech, travel and more. Creators can also sign in with Instagram." },
+    { id: "usernames", t: "Creator usernames", s: "the list to collect", x: X(1), y: 96, d: "Every creator we find becomes a username in our list, ready for the scrapers." },
+    { id: "scraper", t: "Our scrapers", s: "fetch all creator data", x: X(2), y: 96, d: "Twelve of our own scrapers run in parallel and fetch each creator’s public profile and latest reels: views, likes, comments, video and audio." },
+    { id: "ai", t: "Deep AI analysis", s: "every reel, any language", x: X(3), y: 96, d: "Our AI deeply analyses each creator’s reels, what is shown and what is said, in any Indian language, and keeps only real India-based creators with 5K–100K followers." },
+    { id: "profile", t: "Creator profiles", s: "category · audience", x: X(4), y: 96, d: "Every creator gets a profile: category, niche, language, audience, past brand deals and real numbers. Every search reads these." },
+    { id: "chat", t: "Brand chats", s: "brand and requirements", x: X(0), y: 236, d: "The brand signs in with Google and tells Kindred about its brand and requirements, typed or spoken." },
+    { id: "brandai", t: "Kindred analyses it", s: "product, buyers, needs", x: X(1), y: 236, d: "Kindred’s AI understands the product, who buys it, and what the brand needs from its creators." },
+    { id: "score", t: "Kindred Score", s: "built for this brand", x: X(2), y: 236, d: "There is no fixed score. Kindred scores every creator against this brand’s requirements: product fit, audience, language, size and engagement. The AI only checks the shortlist against real reels." },
+    { id: "results", t: "Results", s: "with the reels as proof", x: X(3), y: 236, d: "Ranked creator cards with the reels that prove the fit, past brand deals and real numbers. A click on a card opens the creator’s Instagram." },
+    { id: "contact", t: "Contact creators", s: "write the offer once", x: X(3), y: 370, d: "From the results, the brand writes its offer once: paid or barter, and what it wants the creators to make." },
+    { id: "email", t: "Email from Gmail", s: "personal, with their reel", x: X(2), y: 370, d: "Kindred writes a personal email for every creator, linking to their own reel that fits, and sends it from the brand’s own Gmail. Replies land in the brand’s inbox." },
+    { id: "follow", t: "Auto follow-up", s: "after 3 days", x: X(1), y: 370, d: "One follow-up goes out on its own after 3 days and stops once they reply. Every email has a one-click opt-out." },
+    { id: "insta", t: "Instagram DM", s: "DM ready, profile opens", x: X(4), y: 370, d: "For Instagram, Kindred writes a short DM, copies it and opens the creator’s profile, so the brand sends it in one paste." }
   ];
-  var EDGES = [["find", "scraper"], ["scraper", "ai"], ["ai", "profile"],
+  var EDGES = [["newc", "find"], ["refresh", "scraper"], ["find", "usernames"], ["usernames", "scraper"], ["scraper", "ai"], ["ai", "profile"],
     ["chat", "brandai"], ["brandai", "score"], ["score", "results"], ["profile", "score"],
-    ["results", "contact"], ["contact", "gmail"], ["gmail", "follow"]];
+    ["results", "contact"], ["contact", "email"], ["email", "follow"], ["contact", "insta"]];
   var ORDER = NODES.map(function (n) { return n.id; });
   var byId = {}; NODES.forEach(function (n) { byId[n.id] = n; });
   var arch = document.getElementById("arch"), svg = document.getElementById("archSvg");
@@ -465,7 +471,7 @@ p, h1, h2, h3 { margin: 0; }
   });
   NODES.forEach(function (n) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "node"; b.style.left = n.x + "px"; b.style.top = n.y + "px";
+    b.type = "button"; b.className = "node" + (n.loop ? " loop" : ""); b.style.left = n.x + "px"; b.style.top = n.y + "px";
     if (n.h) b.style.minHeight = n.h + "px";
     b.setAttribute("aria-pressed", "false");
     var t = document.createElement("b"); t.textContent = n.t;
@@ -524,9 +530,9 @@ p, h1, h2, h3 { margin: 0; }
     });
     if (all.length > list.length) { var more = document.createElement("span"); more.textContent = "→ +" + (all.length - list.length) + " more"; pChips.appendChild(more); }
   }
-  document.getElementById("qCreator").addEventListener("click", function () { select("profile", "Creators", "In the background: creators are found across India, our scrapers collect their reels, and AI watches them to build a profile of each one.", ["find", "scraper", "ai", "profile"]); });
-  document.getElementById("qAuto").addEventListener("click", function () { select("contact", "Automation", "From the results to every creator’s inbox: one offer becomes a personal email each, from the brand’s own Gmail, with a follow-up after 3 days and a one-click opt-out.", ["results", "contact", "gmail", "follow"]); });
-  document.getElementById("qBrand").addEventListener("click", function () { select("results", "Brands", "Live, in seconds: the brand chats, AI reads the brand, and the Kindred Score ranks the creators who fit, with their reels as proof.", ["chat", "brandai", "score", "results"]); });
+  document.getElementById("qCreator").addEventListener("click", function () { select("profile", "Creators", "In the background: creators are found niche by niche, their usernames go to our scrapers, every creator’s data is fetched and deeply analysed by our AI into a profile. New creators every 15 days, a refresh every 30 days.", ["newc", "refresh", "find", "usernames", "scraper", "ai", "profile"]); });
+  document.getElementById("qAuto").addEventListener("click", function () { select("contact", "Outreach", "From the results: one offer becomes a personal email to each creator from the brand’s own Gmail, with a follow-up on its own, or an Instagram DM ready to paste.", ["results", "contact", "email", "follow", "insta"]); });
+  document.getElementById("qBrand").addEventListener("click", function () { select("results", "Brands", "Live, in seconds: the brand chats, Kindred analyses its product and requirements, and a Kindred Score built for this brand ranks the creators who fit.", ["chat", "brandai", "score", "results"]); });
   document.getElementById("qAll").addEventListener("click", function () { select(null); });
 
   /* deck navigation */

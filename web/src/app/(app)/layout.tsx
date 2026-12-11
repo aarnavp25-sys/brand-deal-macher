@@ -3,14 +3,16 @@ import { Logo } from "@/components/Logo";
 import { AccountMenu } from "@/components/AccountMenu";
 import { NamePopup } from "@/components/NamePopup";
 import { requireBrand } from "@/lib/auth";
+import { AppWorld } from "@/components/world/AppWorld";
 
 /** Shell for every signed-in page (Google sign-in required). Checks the login with Supabase Auth before rendering. */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const brand = await requireBrand();
   return (
     <div className="min-h-[100dvh]">
-      {/* Redesign 2026-12-09: a light, quiet header (Oats + hairline); Espresso lives in the big blocks below. */}
-      <header className="apphead sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
+      <AppWorld />
+      {/* A light, quiet header (Ivory + hairline) over the thread world. */}
+      <header className="apphead sticky top-0 z-20 border-b border-line bg-bg/75 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
           <Logo href="/dashboard" />
           <nav className="flex items-center gap-1 text-[15px] text-muted">

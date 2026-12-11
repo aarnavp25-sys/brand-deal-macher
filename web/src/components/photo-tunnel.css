@@ -10,7 +10,7 @@
   z-index: 60;
   overflow: hidden;
   /* the deep: dark Espresso, warmer towards the throat (static, so the canvas never repaints it) */
-  background: radial-gradient(circle at 50% 50%, #2a1810 0%, #1a110c 34%, #0e0806 100%);
+  background: radial-gradient(circle at 50% 50%, #3a3527 0%, #26221a 34%, #14130e 100%);
   color: var(--espresso-ink);
   opacity: 0;
   animation: tunnel-enter 500ms cubic-bezier(0.23, 1, 0.32, 1) forwards;

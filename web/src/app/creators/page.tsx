@@ -33,7 +33,7 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
   const facebookHelp = sp.error === "cancelled" || sp.error === "no_account";
 
   return (
-    <CreatorShell>
+    <CreatorShell world={6} veil={0.45}>
       <section className="grid items-center gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         <div>
           <p className="eyebrow">For creators</p>
@@ -72,9 +72,9 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
           <p className="mono mb-4 text-[11px] uppercase tracking-[0.1em] text-espresso-ink/70">Sample creator dashboard</p>
           <div className="rounded-[22px] bg-bg p-6">
             <div className="flex items-center gap-3">
-              <span className="grid size-12 place-items-center rounded-2xl bg-[#8A6A52] font-bold text-espresso-ink">RS</span>
+              <span className="grid size-12 place-items-center rounded-2xl bg-[#85592F] font-bold text-espresso-ink">YH</span>
               <div>
-                <p className="font-semibold">@riya.sharma</p>
+                <p className="font-semibold">@your.handle</p>
                 <p className="text-sm font-semibold text-ok">● Verified on Kindred</p>
               </div>
             </div>

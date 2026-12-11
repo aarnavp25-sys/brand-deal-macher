@@ -19,7 +19,7 @@ const FRAG = `precision highp float;uniform vec2 r;uniform float t;uniform vec2 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
-const vec3 ESP=vec3(.227,.161,.125);const vec3 ESP2=vec3(.15,.1,.08);const vec3 PER=vec3(.894,.392,.227);const vec3 PEACH=vec3(.945,.69,.56);
+const vec3 ESP=vec3(.2,.184,.133);const vec3 ESP2=vec3(.149,.133,.102);const vec3 PER=vec3(.788,.604,.431);const vec3 PEACH=vec3(.92,.82,.66);
 void main(){vec2 uv=gl_FragCoord.xy/r;float asp=r.x/r.y;vec2 p=uv*vec2(asp,1.)*1.4;
  vec2 d=(uv-m)*vec2(asp,1.);float dl=length(d);const float R=.22;
  float f=a*exp(-dl*dl/(R*R));

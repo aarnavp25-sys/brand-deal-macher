@@ -14,7 +14,8 @@ const csp = [
   // images.unsplash.com = the search-loading photo tunnel (Unsplash requires hotlinking)
   `img-src 'self' data: blob: ${supabase} https://lh3.googleusercontent.com https://*.cdninstagram.com https://*.fbcdn.net https://images.unsplash.com`,
   "font-src 'self'",
-  `connect-src 'self' ${supabase}${dev ? " ws:" : ""}`,
+  // blob: = the home gate's 3D model (GLTFLoader reads the textures inside the .glb through blob: URLs it makes itself)
+  `connect-src 'self' blob: ${supabase}${dev ? " ws:" : ""}`,
   `form-action 'self' ${supabase}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -122,7 +122,7 @@ export function MatchResults({
   const order: GroupId[] = ["specialists", "category", "lifestyle"];
 
   return (
-    <div className="mt-8 grid gap-12">
+    <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-12">
       <p className="text-sm text-muted">
         We checked {results.checked} creators against their last 12 reels for
         your {results.product.product_type}
@@ -152,7 +152,7 @@ export function MatchResults({
             <p className="mt-1 text-sm text-muted">
               {groupTitle(id, results).sub}
             </p>
-            <ul className="mt-5 grid gap-4 md:grid-cols-2">
+            <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
               {groups[id].map((m, i) => (
                 <MatchCard
                   key={m.username}

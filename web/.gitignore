@@ -43,3 +43,6 @@ next-env.d.ts
 
 # keep the example (names only, no values)
 !.env.example
+
+# the home gate model (79 MB, Rodin): local only until it is compressed for the web
+/public/gate/*.glb

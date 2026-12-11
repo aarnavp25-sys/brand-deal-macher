@@ -4,6 +4,7 @@ import { BackLink } from "@/components/BackLink";
 import { GoogleButton } from "@/components/GoogleButton";
 import { safeNext } from "@/lib/auth";
 import { Highlight } from "@/components/motion/Highlight";
+import { ThreadWorld } from "@/components/world/ThreadWorld";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -65,13 +66,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </p>
         </div>
       </div>
-      {/* Redesign 2026-12-09: an Espresso panel (Persimmon only as a small accent), no "small brands" wording. */}
-      <aside className="relative hidden overflow-hidden bg-espresso text-espresso-ink md:block" aria-hidden>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(640px_320px_at_100%_0%,rgb(228_100_58/0.2),transparent_65%)]" />
-        <div className="absolute inset-0 flex flex-col justify-end p-12">
-          <p className="eyebrow text-espresso-ink/70">Built for India&rsquo;s rising brands</p>
+      {/* The home page's world at the edge of the forest (redesign 2026-12-11); no "small brands" wording. */}
+      <aside className="relative hidden overflow-hidden border-l border-line md:block" aria-hidden>
+        <ThreadWorld chapter={0.15} contained />
+        <div className="absolute inset-0 z-10 flex flex-col justify-end bg-[linear-gradient(to_top,rgb(225_217_209/0.9),rgb(225_217_209/0)_55%)] p-12">
+          <p className="eyebrow">Built for India&rsquo;s growing brands</p>
           <p className="display mt-5 max-w-[12ch] text-[56px] lg:text-[80px]">
-            Creators who <span className="text-accent">fit</span> your brand
+            Creators who are <em>your kind</em>
           </p>
         </div>
       </aside>

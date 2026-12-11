@@ -1,0 +1,3 @@
+gate.jpg: photo by Nhan Hoang on Unsplash (https://unsplash.com/photos/ornate-wrought-iron-gates-under-an-arched-ceiling-QPeEPd0hZ6o), Unsplash License. Downloaded 2026-12-11.
+sky.jpg: photo by Lucas van Oort on Unsplash (https://unsplash.com/photos/green-trees-under-white-sky-during-daytime-ZeGwlq5HdlY), Unsplash License. Downloaded 2026-12-11.
+wall.jpg: photo by Ivan Aleksic on Unsplash (https://unsplash.com/photos/brown-brick-arch-near-body-of-water-during-daytime-16YxCJSoAek), Unsplash License. Downloaded 2026-12-11.

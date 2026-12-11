@@ -1,30 +1,33 @@
 @import "tailwindcss";
 
 /*
-  Kindred design tokens (2026-12-01, from the landing page).
-  Palette Oats 45 / Espresso 35 / Persimmon 20, the user's final choice. One committed light look: no dark theme
-  (user, 2026-12-01). Shape rule: cards 16px, inputs 12px, buttons and chips full pill.
+  Kindred design tokens. Since 2026-12-12 the whole product wears the home page's colours (the gate and the thread world):
+  Ash #E1D9D1 (ground), Umber #332F22 (ink and the dark surfaces), Gold #C99A6E (the one accent; as text on Ash it
+  darkens to Bronze #85592F so it stays readable). Bodoni Moda (display) + Instrument Sans (everything else), as on the
+  thread world. Was Ash / Umber / Gold (2026-12-11), Oats / Espresso / Gold before that. One light look; dark Umber
+  only where a page asks for it (.dash-dark). Shape rule: cards 16-22px, inputs 12px, buttons and chips full pill.
+  Token names (espresso, accent...) are kept so every component follows.
 */
 :root {
   color-scheme: light;
-  --bg: #ECE3D2;              /* Oats */
-  --surface: #F6F0E4;         /* light oats card */
-  --surface-2: #E2D7C3;       /* darker oats */
-  --ink: #2C1F18;
-  --muted: #66564B;           /* ~5:1 on Oats */
-  --line: #D3C6B0;
-  --espresso: #3A2920;
-  --espresso-ink: #ECE3D2;
-  --accent: #E4643A;          /* Persimmon: fills, rings, dots */
-  --accent-ink: #241510;      /* text on Persimmon */
-  --accent-text: #B5431D;     /* Persimmon as text on Oats (~4.3:1) */
-  --accent-soft: #F1D2C0;
-  --ring-a: #E4643A;          /* the photo ring is solid Persimmon now (no Instagram gradient) */
-  --ring-b: #E4643A;
-  --ring-c: #E4643A;
-  --ok: #1F6B45;
+  --bg: #E1D9D1;              /* Ash */
+  --surface: #EEE9E3;         /* light ash card */
+  --surface-2: #D7CEC4;       /* deeper ash */
+  --ink: #332F22;             /* Umber */
+  --muted: #625B4D;           /* Umber, softened (~5:1 on Ash) */
+  --line: #CBC1B4;
+  --espresso: #332F22;        /* the dark surface: Umber */
+  --espresso-ink: #EEE9E3;
+  --accent: #C99A6E;          /* Gold: fills, rings, dots */
+  --accent-ink: #2A2519;      /* text on Gold */
+  --accent-text: #85592F;     /* Gold as text on Ash (Bronze, darkened to read) */
+  --accent-soft: #E6D6C1;
+  --ring-a: #C99A6E;
+  --ring-b: #C99A6E;
+  --ring-c: #C99A6E;
+  --ok: #3F6B3A;
   --warn: #8A5200;
-  --shadow: 0 1px 0 rgb(44 31 24 / 0.05), 0 18px 40px -24px rgb(44 31 24 / 0.35);
+  --shadow: 0 1px 0 rgb(51 47 34 / 0.05), 0 18px 40px -24px rgb(51 47 34 / 0.38);
 }
 
 @theme inline {
@@ -42,8 +45,9 @@
   --color-warn: var(--warn);
   --color-espresso: var(--espresso);
   --color-espresso-ink: var(--espresso-ink);
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jbmono), ui-monospace, Menlo, monospace;
+  --font-sans: var(--font-isans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-isans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bodoni), Georgia, serif;
   --radius-card: 16px;
   --radius-field: 12px;
 }
@@ -56,18 +60,17 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-variation-settings: "wdth" 100;
 }
 
 
 
-/* Labels, numbers and meta text, as on the landing page. */
-.mono { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; letter-spacing: -0.01em; }
-.label { font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
-.serif { font-family: var(--font-kserif), "Iowan Old Style", Georgia, serif; font-weight: 400; }
-.hand { font-family: var(--font-hand), "Bradley Hand", cursive; color: var(--accent-text); font-weight: 400; }
+/* Labels, numbers and meta text: Instrument Sans with even-width figures (two fonts only since 2026-12-11). */
+.mono { font-family: var(--font-isans), ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.label { font-family: var(--font-isans), ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.serif { font-family: var(--font-bodoni), Georgia, serif; font-weight: 400; }
+.hand { font-family: var(--font-bodoni), Georgia, serif; font-style: italic; color: var(--accent-text); font-weight: 400; }
 
-/* Ring around creator photos and the logo mark: solid Persimmon. */
+/* Ring around creator photos and the logo mark: solid Gold. */
 .story-ring {
   background: var(--accent);
   border-radius: 9999px;
@@ -80,25 +83,25 @@ body {
 
 /* Component classes sit in the components layer so Tailwind utilities can still override them. */
 @layer components {
-/* Headings (redesign 2026-12-09, inspired by modash.io): Archivo at its narrowest width, black weight, upper case.
-   Big and few: one idea per section. Smaller headings use .title (Archivo semibold, sentence case). */
+/* Headings (redesign 2026-12-11): Bodoni Moda, sentence case, one italic Gold phrase where it helps (<em>).
+   Big and few: one idea per section. Smaller headings use .title (Instrument Sans semibold). */
 .display {
-  font-family: var(--font-archivo), system-ui, sans-serif;
-  font-variation-settings: "wdth" 62;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-  line-height: 0.9;
+  font-family: var(--font-bodoni), Georgia, serif;
+  font-weight: 400 !important; /* Bodoni is drawn for one weight here; bold utilities on old headings must not thicken it */
+  letter-spacing: -0.015em;
+  line-height: 1.02;
   text-wrap: balance;
 }
-.title { font-family: var(--font-archivo), system-ui, sans-serif; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
-/* Small mono label with a Persimmon dot in front ("• HOW IT WORKS"). */
-.eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--font-jbmono), ui-monospace, Menlo, monospace; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 9999px; background: var(--accent); }
-/* Panels (redesign 2026-12-09): a soft lighter-oats surface, no border, no shadow; hierarchy comes from space. */
+.display em { font-style: italic; color: var(--accent-text); }
+.title { font-family: var(--font-isans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+/* Small label with a short Gold thread in front ("— HOW IT WORKS"), as on the home page. */
+.eyebrow { display: inline-flex; align-items: center; gap: 0.7rem; font-family: var(--font-isans), system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow::before { content: ""; width: 22px; height: 1.5px; border-radius: 2px; background: var(--accent); }
+/* Panels: a light ivory surface with a hairline; hierarchy comes from space. */
 .card {
   background: var(--surface);
   border-radius: 22px;
+  box-shadow: 0 0 0 1px rgb(51 47 34 / 0.07);
 }
 
 .btn {
@@ -113,10 +116,10 @@ body {
 }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-/* Main actions are Persimmon (user, 2026-12-09: "Continue with Instagram, aur jo main cheez hai ... orange mein").
-   .btn-dark = Espresso fill, .btn-ghost = Espresso outline for second actions. */
+/* Main actions are Gold (the one accent; user, 2026-12-09: the main thing in the accent colour).
+   .btn-dark = Umber fill, .btn-ghost = Umber outline for second actions. */
 .btn-primary, .btn-accent { background: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover, .btn-accent:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
+.btn-primary:hover, .btn-accent:hover { background: #D6AE86; }
 .btn-dark { background: var(--espresso); color: var(--espresso-ink); }
 .btn-dark:hover { background: color-mix(in oklab, var(--espresso) 82%, black); }
 .btn-ghost { border: 1.5px solid var(--espresso); color: var(--espresso); background: transparent; }
@@ -181,8 +184,8 @@ body {
    apple wale karde"): Kindred Score, card metrics, rank, counts. Same stack as the admin; non-Apple systems fall back
    to their own UI font. Tabular figures keep the metric grid aligned. */
 .num-apple {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
-  letter-spacing: -0.03em;
+  font-family: var(--font-isans), system-ui, sans-serif;
+  letter-spacing: -0.02em;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -222,9 +225,9 @@ body {
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 }
 
-/* "Finding your best creators" card (Chat.tsx FindingCreators): an indeterminate Persimmon bar sweeping across an
+/* "Finding your best creators" card (Chat.tsx FindingCreators): an indeterminate Gold bar sweeping across an
    Oats track, a pulsing dot, the step line fading in when it changes. When the results are in, the bar fills. */
-.finding-bar { position: relative; height: 4px; overflow: hidden; border-radius: 999px; background: rgb(236 227 210 / 0.16); }
+.finding-bar { position: relative; height: 4px; overflow: hidden; border-radius: 999px; background: rgb(238 233 227 / 0.16); }
 .finding-bar i { position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: inherit; background: var(--accent); }
 .finding-bar.is-done i { width: 100%; transform: none; transition: width 420ms cubic-bezier(0.23, 1, 0.32, 1); }
 @media (prefers-reduced-motion: no-preference) {
@@ -238,16 +241,16 @@ body {
   .finding-bar:not(.is-done) i { width: 55%; opacity: 0.85; }
 }
 
-/* Voice typing mic (Chat.tsx Composer): while recording a soft Persimmon ring breathes around the button; a small
+/* Voice typing mic (Chat.tsx Composer): while recording a soft Gold ring breathes around the button; a small
    spinner while Gemini writes the words down. */
 @media (prefers-reduced-motion: no-preference) {
   .mic-btn.is-on { animation: mic-ring 1.4s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
   .mic-spin { animation: mic-spin 0.8s linear infinite; }
   @keyframes mic-spin { to { transform: rotate(360deg); } }
-  @keyframes mic-ring { 0% { box-shadow: 0 0 0 0 rgb(228 100 58 / 0.45); } 100% { box-shadow: 0 0 0 10px rgb(228 100 58 / 0); } }
+  @keyframes mic-ring { 0% { box-shadow: 0 0 0 0 rgb(201 154 110 / 0.45); } 100% { box-shadow: 0 0 0 10px rgb(201 154 110 / 0); } }
 }
 
-/* Live voice level while recording: four Persimmon bars scaled by the mic level (set from JS, transform only). */
+/* Live voice level while recording: four Gold bars scaled by the mic level (set from JS, transform only). */
 .mic-level { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
 .mic-level i { display: block; width: 3px; height: 18px; border-radius: 2px; background: var(--accent); transform: scaleY(0.18); transform-origin: center; transition: transform 80ms linear; }
 
@@ -312,31 +315,47 @@ body {
 @keyframes cine-fallback { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cine { opacity: 1; animation: none; } }
 
-/* Dashboard on Espresso with the silk background (user, 2026-12-09: "dashboard ko background mai expresso karde aur
-   ye animation"). Inside .dash-dark the theme colours flip (light text on Espresso); the page and the shared header
-   turn Espresso only while the dashboard is open (:has). */
+/* Dashboard on Umber (was Espresso; user, 2026-12-09: a dark dashboard with the silk background). Inside .dash-dark the
+   theme colours flip (Ash text on Umber); the page and the shared header turn Umber only while it is open (:has). */
 .dash-dark {
-  --ink: #ECE3D2; --muted: #BFAF97; --line: rgb(236 227 210 / 0.12); --surface: rgb(236 227 210 / 0.06); --surface-2: rgb(236 227 210 / 0.1);
-  --accent-text: #F08A62; --accent-soft: rgb(228 100 58 / 0.18);
-  --color-ink: #ECE3D2; --color-muted: #BFAF97; --color-line: rgb(236 227 210 / 0.12); --color-surface: rgb(236 227 210 / 0.06);
-  --color-surface-2: rgb(236 227 210 / 0.1); --color-accent-text: #F08A62; --color-accent-soft: rgb(228 100 58 / 0.18);
+  --ink: #EEE9E3; --muted: #B7AE9F; --line: rgb(238 233 227 / 0.12); --surface: rgb(238 233 227 / 0.06); --surface-2: rgb(238 233 227 / 0.1);
+  --accent-text: #DDB384; --accent-soft: rgb(201 154 110 / 0.2);
+  --color-ink: #EEE9E3; --color-muted: #B7AE9F; --color-line: rgb(238 233 227 / 0.12); --color-surface: rgb(238 233 227 / 0.06);
+  --color-surface-2: rgb(238 233 227 / 0.1); --color-accent-text: #DDB384; --color-accent-soft: rgb(201 154 110 / 0.2);
   color: var(--ink);
 }
-html:has(.dash-dark) { background: #3A2920; }
+html:has(.dash-dark) { background: #26221A; }
 /* the body (bg-bg) goes transparent here, or its background would paint over the fixed silk layer */
 body:has(.dash-dark) { background: transparent; }
-body:has(.dash-dark) header.apphead { background: rgb(42 29 22 / 0.55); border-color: rgb(236 227 210 / 0.1); color: #ECE3D2; }
-body:has(.dash-dark) header.apphead nav { color: #BFAF97; }
-body:has(.dash-dark) header.apphead a:hover { color: #ECE3D2; }
-body:has(.dash-dark) header.apphead > div > a { color: #ECE3D2; }
+body:has(.dash-dark) header.apphead { background: rgb(38 34 26 / 0.6); border-color: rgb(238 233 227 / 0.1); color: #EEE9E3; }
+body:has(.dash-dark) header.apphead nav { color: #B7AE9F; }
+body:has(.dash-dark) header.apphead a:hover { color: #EEE9E3; }
+body:has(.dash-dark) header.apphead > div > a { color: #EEE9E3; }
 
-/* Highlighter (components/motion/Highlight.tsx; text animation 26): a Persimmon marker behind a word, swept in by
-   GSAP through --s (0 -> 1). */
-.mark-hl { position: relative; z-index: 0; display: inline-block; padding: 0 0.06em; }
-.mark-hl::before { content: ""; position: absolute; z-index: -1; inset: 0.1em -0.04em 0.02em; border-radius: 0.04em; background: var(--accent);
-  transform: scaleX(var(--s, 0)); transform-origin: 0 50%; }
-/* Word roll (components/motion/WordRoll.tsx; text animation 21): one Persimmon word rolling like a slot machine. The box
+/* Highlighter (components/motion/Highlight.tsx): since the 2026-12-11 redesign the marked words are Bodoni italic in
+   Gold, as on the home page, with a thin Gold thread drawn under them by GSAP through --s (0 -> 1). */
+.mark-hl { position: relative; display: inline-block; font-style: italic; color: var(--accent-text); }
+.mark-hl::before { content: ""; position: absolute; left: 0.02em; right: 0.02em; bottom: 0.04em; height: 1.5px; border-radius: 2px;
+  background: var(--accent); transform: scaleX(var(--s, 0)); transform-origin: 0 50%; }
+/* Word roll (components/motion/WordRoll.tsx; text animation 21): one Gold word rolling like a slot machine. The box
    is exactly one line tall (1lh) and its width follows the current word. */
 .word-roll { display: inline-block; vertical-align: top; height: 1lh; overflow: hidden; white-space: nowrap; color: var(--accent-text); }
 .word-roll-track { display: flex; flex-direction: column; }
 .word-roll-track > span { display: block; width: max-content; height: 1lh; }
+
+/* Page transition (redesign 2026-12-11): app/template.tsx wraps every page; opacity only (see template.tsx). */
+@keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
+.page-enter { animation: page-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation-duration: 150ms; } }
+
+/* Film grain over the thread world on app pages (components/world/ThreadWorld.tsx), as on the home page. */
+.world-grain {
+  position: absolute; inset: -50%; pointer-events: none; opacity: 0.07; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.18  0 0 0 0 0.13  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-grain { animation: world-grain 0.9s steps(5) infinite; }
+  @keyframes world-grain { 0% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-3%, 2%, 0); } 50% { transform: translate3d(2%, -3%, 0); } 75% { transform: translate3d(3%, 3%, 0); } 100% { transform: translate3d(0, 0, 0); } }
+}
+/* a page that shows the thread world lets it through the body's own background */
+body:has(.world-on.fixed) { background: transparent; }

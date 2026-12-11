@@ -1,0 +1,83 @@
+/* The home page's first screen (GateIntro, 2026-12-12). Sizes are in design pixels of a 1440-wide screen (--u), read
+   from The Symphony of Vines' stylesheet and halved. Never animate letter-spacing. */
+.kg { --u: calc(100vw / 1440); position: fixed; inset: 0; overflow: hidden; background: #0E0B08; }
+.kg :where(h1, p) { margin: 0; }
+
+/* the 3D scene, with one photographic grade over gate, trees and sky */
+.kg-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: sepia(.28) saturate(.9) contrast(1.04); }
+
+/* sun rays from the top right corner, breathing slowly */
+.kg-rays { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 1.6s ease; }
+.kg.is-ready .kg-rays { opacity: 1; animation: kg-breathe 7s ease-in-out 1.6s infinite alternate; }
+@keyframes kg-breathe { from { opacity: 1; } to { opacity: .78; } }
+
+/* the words: 131px in from the left, centred top to bottom (a little lower), everything centred */
+.kg-copy { position: absolute; z-index: 2; top: 0; bottom: 0; left: calc(131 * var(--u)); width: calc(400 * var(--u)); box-sizing: border-box; padding-top: 16vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #F5F0E9; }
+.kg-title { margin: 0 0 calc(26 * var(--u)); font-weight: 400; line-height: .8; letter-spacing: -.03em; }
+.kg-the { display: block; margin-bottom: calc(14 * var(--u)); font: italic 400 calc(68 * var(--u)) / .8 var(--font-noto-display), Georgia, serif; font-stretch: 80%; }
+.kg-caps { display: block; font: 400 calc(96 * var(--u)) / .8 var(--font-noto-display), Georgia, serif; font-stretch: 75%; text-transform: uppercase; white-space: nowrap; }
+.kg-sub { max-width: calc(320 * var(--u)); margin: 0 0 calc(26 * var(--u)) !important; font: 400 calc(24 * var(--u)) / 1.15 var(--font-bellefair), Georgia, serif; letter-spacing: -.02em; color: #F5F0E9;
+  text-shadow: 0 1px 2px rgba(20, 14, 8, .55), 0 0 18px rgba(20, 14, 8, .6); }
+.kg-enter { position: relative; width: calc(200 * var(--u)); height: calc(48 * var(--u)); min-width: 168px; min-height: 42px; border: 1px solid rgba(245, 240, 233, .9); border-radius: 999px;
+  background: rgba(28, 20, 12, .42); color: #F5F0E9; font: 500 max(12px, calc(14 * var(--u))) / 1.4 var(--font-manrope), system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; cursor: pointer;
+  opacity: 0; transition: opacity 1s ease, background-color .4s ease, color .4s ease; }
+.kg-enter:hover, .kg-enter:focus-visible { background: #F5F0E9; color: #2A2119; outline: none; }
+.kg.is-ready .kg-enter { opacity: 1; transition-delay: 1.2s, 0s, 0s; }
+
+/* KINDRED in antique gold, with a soft shadow and a faint sheen where a ray falls on it */
+.kg-gold { font-weight: 500; filter: drop-shadow(0 1px 1px rgba(20, 14, 8, .35)) drop-shadow(0 2px 14px rgba(20, 14, 8, .4)); }
+.kg-gold .kg-ch { color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(118deg, transparent 40%, rgba(255, 236, 196, .28) 47%, rgba(255, 236, 196, .28) 50%, transparent 57%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .25  0 0 0 1.2 -.1'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    linear-gradient(100deg, #4A3016 0%, #7E5729 20%, #A57A41 34%, #8A6232 48%, #553717 62%, #9A6F3A 78%, #5E3F1C 100%);
+  background-size: var(--gw, 400px) 100%, 160px 160px, var(--gw, 400px) 100%; background-blend-mode: normal, overlay, normal; }
+
+/* the words arrive once the scene is ready (no blur): letters one after another, then the line wiped in on a slant */
+@property --kg-wipe { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
+.kg-ch { display: inline-block; opacity: 0; transform: translateX(calc(-10 * var(--u))); }
+.kg.is-ready .kg-ch { animation: kg-ch-in 1.1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: var(--d); }
+@keyframes kg-ch-in { to { opacity: 1; transform: none; } }
+.kg-sub { -webkit-mask-image: linear-gradient(161deg, #000 var(--kg-wipe), transparent calc(var(--kg-wipe) + 35%)); mask-image: linear-gradient(161deg, #000 var(--kg-wipe), transparent calc(var(--kg-wipe) + 35%)); }
+.kg.is-ready .kg-sub { animation: kg-wipe 1.8s cubic-bezier(.45, 0, .2, 1) both; animation-delay: var(--sub-d); }
+@keyframes kg-wipe { to { --kg-wipe: 100%; } }
+
+/* the button gives a small jump when someone keeps trying the gate */
+.kg-enter::after { content: ""; position: absolute; inset: 0; border-radius: 999px; border: 1px solid rgba(245, 240, 233, .9); opacity: 0; pointer-events: none; }
+.kg-enter.is-nudge { animation: kg-nudge .9s cubic-bezier(.16, 1, .3, 1); }
+.kg-enter.is-nudge::after { animation: kg-ring 1.1s ease-out; }
+@keyframes kg-nudge { 0% { transform: scale(1); } 30% { transform: scale(1.12); } 60% { transform: scale(.97); } 100% { transform: scale(1); } }
+@keyframes kg-ring { 0% { inset: 0; opacity: .9; } 100% { inset: calc(-16 * var(--u)); opacity: 0; } }
+
+/* loader: the name and a thin line drawing itself, until the gate is placed */
+.kg-loader { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 10px; background: #0E0B08; pointer-events: none; transition: opacity .9s ease, visibility 0s .9s; }
+.kg-loader span { font: 400 15px var(--font-bellefair), Georgia, serif; letter-spacing: .3em; text-transform: uppercase; color: #E1D9D1; }
+.kg-loader path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kg-draw 1.1s cubic-bezier(.65, 0, .35, 1) .15s forwards; }
+@keyframes kg-draw { to { stroke-dashoffset: 0; } }
+.kg.is-ready .kg-loader { opacity: 0; visibility: hidden; }
+
+/* entering: the words and rays leave at once; the camera goes through the doorway; the whole scene fades into the
+   thread world behind it */
+.kg.is-opening .kg-copy { opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+.kg.is-opening .kg-rays { opacity: 0; transition: opacity 1.2s ease; animation: none; }
+/* the light: from the doorway it grows over everything, warm white at its heart and the thread world's Ash mist at its
+   edge, then the whole gate fades away into that mist (3.0 s to 3.9 s) */
+.kg-light { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--lx, 65%) var(--ly, 60%), #FFF8EC 0%, #F6EEE2 28%, #E9E1D7 60%, #E1D9D1 100%); }
+.kg.is-opening .kg-light { animation: kg-flood 3s cubic-bezier(.5, 0, .3, 1) forwards; }
+@keyframes kg-flood { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
+.kg.is-opening { animation: kg-through 3.9s linear forwards; }
+@keyframes kg-through { 0%, 77% { opacity: 1; } 100% { opacity: 0; } }
+
+/* tall screens (phones): the words in the top part, the gate below them */
+@media (max-aspect-ratio: 9/10) {
+  .kg { --u: calc(100vw / 520); }
+  .kg-copy { left: 0; right: 0; width: auto; top: 9vh; bottom: auto; padding: 0 20px; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kg-ch { opacity: 1; transform: none; }
+  .kg-sub { -webkit-mask-image: none; mask-image: none; }
+  .kg *, .kg *::after { animation: none !important; }
+  .kg.is-opening { animation: none; }
+}
