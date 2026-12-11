@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { AccountMenu } from "@/components/AccountMenu";
 import { NewChatLink } from "@/components/NewChatLink";
+import { SEARCH_NAME_EVENT } from "@/components/Chat";
 
 type Item = { id: string; title: string | null; status: string; categories: string | null; created_at: string };
 type Me = { name: string; email: string; avatar: string | null };
@@ -18,6 +19,16 @@ export function ChatFrame({ items, active, me, children }: { items: Item[]; acti
   // the drawer remembers the page it was opened on, so moving to another page closes it (as AccountMenu does)
   const path = usePathname();
   const [openOn, setOpenOn] = useState<string | null>(null);
+  // a search's name, as the chat learns it (Chat.tsx announceName), shown without refreshing the page
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const onName = (e: Event) => {
+      const { id, name } = (e as CustomEvent<{ id: string; name: string }>).detail ?? {};
+      if (id && name) setNames((n) => (n[id] === name ? n : { ...n, [id]: name }));
+    };
+    window.addEventListener(SEARCH_NAME_EVENT, onName);
+    return () => window.removeEventListener(SEARCH_NAME_EVENT, onName);
+  }, []);
   const open = openOn === path;
   const setOpen = (v: boolean) => setOpenOn(v ? path : null);
   useEffect(() => {
@@ -45,14 +56,14 @@ export function ChatFrame({ items, active, me, children }: { items: Item[]; acti
           <SideLink href="/add-creator" icon="plus">Add a creator</SideLink>
         </div>
         <nav className="mt-3 min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Your searches">
-          <Searches items={items} active={active} />
+          <Searches items={items.map((s) => (names[s.id] ? { ...s, title: names[s.id] } : s))} active={active} />
         </nav>
         <div className="border-t border-white/10 p-3">
           <AccountMenu {...me} up showName />
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex h-14 shrink-0 items-center justify-between px-2 md:hidden">
           <button type="button" onClick={() => setOpen(true)} aria-label="Open the menu" aria-expanded={open} className="grid size-11 place-items-center rounded-lg text-ink hover:bg-surface-2">
             <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>

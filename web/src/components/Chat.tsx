@@ -21,6 +21,16 @@ type Send = (value: unknown, label: string) => void;
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Tells the sidebar (ChatFrame) the search's name as soon as an answer gives it one: the product, else the brand's
+ *  name (the same rule as the saved title in lib/searches.ts). No server round trip: a page refresh after every
+ *  answer could clash with a deploy and leave the chat stuck. */
+export const SEARCH_NAME_EVENT = "kindred:search-name";
+function announceName(v: ChatView) {
+  const b = v.brief as { product?: string; brand?: { name?: string } };
+  const name = b?.product || b?.brand?.name;
+  if (name && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SEARCH_NAME_EVENT, { detail: { id: v.id, name } }));
+}
+
 export function Chat({ initial, facets, agent }: Props) {
   const router = useRouter();
   const [view, setView] = useState(initial);
@@ -119,6 +129,27 @@ export function Chat({ initial, facets, agent }: Props) {
     }
   };
 
+  /* The chat must never sit stuck (user, 2026-12-11: "search karte hai tab bheech mai chat atak raha hai"). When an
+     answer request fails or takes too long (a slow network, a server restart during a deploy, a dropped connection),
+     the server may still have saved the answer and the next question. So the chat asks for the saved chat
+     (GET /api/searches/:id) and carries on from there; only if the server did not move on does it say "try again". */
+  const catchUp = async (before: number): Promise<boolean> => {
+    try {
+      const r = await fetch(`/api/searches/${view.id}`, { cache: "no-store" });
+      if (!r.ok) return false;
+      const j = (await r.json()) as ChatView;
+      if (!Array.isArray(j.messages) || (j.messages.length <= before && j.status === view.status)) return false;
+      setView(j);
+      setShown(Math.min(before + 1, j.messages.length));
+      setPrefill(null);
+      setFinding(j.status === "done");
+      announceName(j);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const send: Send = async (value, label) => {
     if (!step || busy) return;
     setBusy(true);
@@ -126,26 +157,32 @@ export function Chat({ initial, facets, agent }: Props) {
     setPending(label);
     const last = step.id === "creator";
     if (last) setFinding(true);
+    const before = view.messages.length;
+    // the last answer runs the AI review (up to ~60 s on the server); the others take a few seconds
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), last ? 75_000 : 35_000);
     try {
       const r = await fetch(`/api/searches/${view.id}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ step: step.id, value }),
+        signal: ctrl.signal,
       });
       const j = await r.json().catch(() => ({}));
       if (r.status === 401) return router.replace(`/login?next=/find/${view.id}`);
       if (!r.ok) throw new Error(j.error ?? "Hmm, that didn't go through. Try again?");
-      const before = view.messages.length;
       setView(j as ChatView);
       setShown(before + 1); // the brand's own message shows at once; Kindred's lines follow one by one
       setPrefill(null);
-      if ((j as ChatView).status !== "done") router.refresh(); // the sidebar picks up the search's new name
+      announceName(j as ChatView);
       // the card stays until the results open; any other outcome closes it
       if (last && (j as ChatView).status !== "done") setFinding(false);
     } catch (e) {
+      if (await catchUp(before)) return;
       setFinding(false);
-      setNote((e as Error).message);
+      setNote(ctrl.signal.aborted ? "That took longer than it should. Please try again." : (e as Error).message);
     } finally {
+      clearTimeout(timer);
       setPending(null);
       setBusy(false);
     }
@@ -198,8 +235,10 @@ export function Chat({ initial, facets, agent }: Props) {
     else send({ text: t }, t);
   };
 
+  // min-h-0: without it this column grows as tall as the conversation, so the message box and the tap answers slide
+  // below the screen and the chat looks stuck (user, 2026-12-11). The list above the box scrolls instead.
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[768px] px-4 pb-6 pt-8 md:px-6">
       <ol className="grid gap-2" aria-live="polite">

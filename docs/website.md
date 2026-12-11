@@ -700,7 +700,12 @@ reel idea, do not say "we watch reels" in the hero, the sample profile card is l
   bottom (`AccountMenu` with `up showName`); on phones a top bar with a menu button opens it as a drawer. `Chat.tsx`:
   768 px column, Kindred's lines without a bubble, the brand's in a light Oats bubble, ONE message box pinned at the
   bottom (grows with the text, round Persimmon send); tap answers (chips, slider, Yes/No) sit in the conversation under
-  the question and typed answers go through the bottom box. The sidebar name updates after each answer (`router.refresh`).
+  the question and typed answers go through the bottom box. The sidebar name updates after each answer without a page
+  refresh (`Chat.tsx` `announceName` → a `kindred:search-name` window event → `ChatFrame`). **Both flex columns need
+  `min-h-0`:** without it a long chat grew taller than the screen, the message box and the tap answers slid below it
+  and the chat looked stuck (user, 2026-12-11, after "My brand in general"). **Catch-up:** an answer request has a time
+  limit (35 s, 75 s for the last one); when it fails or times out the chat reads `GET /api/searches/:id` and carries on
+  if the server saved the next question (a dropped reply during a deploy restart), else it says "try again".
 - **Results are creator cards again** (user, 2026-12-11: the 2026-12-09 table was "achhe form mein nahi"):
   `MatchResults.tsx` / `RankedResults.tsx` are back to the pre-redesign cards (three groups, full details via
   `CreatorStats`). Clicking anywhere on a card opens the creator's Instagram (`instagramCard`); links inside the card
