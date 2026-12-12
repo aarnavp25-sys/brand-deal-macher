@@ -128,8 +128,8 @@ export function MatchResults({
           ? ` (made for ${results.product.made_for})`
           : ""}
         .{" "}
-        {results.hidden_weak > 0 &&
-          `${results.hidden_weak} had no natural spot for it and are hidden. `}
+        {/* since 2026-12-12 the list is capped at 10, so "hidden" also counts creators past the top 10 */}
+        {results.hidden_weak > 0 && `Here are the best ${total} for you. `}
         Kindred Score mixes how well they can sell it with their engagement and
         reach.
       </p>

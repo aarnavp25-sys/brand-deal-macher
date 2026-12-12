@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { CreatorShell } from "@/components/creator/CreatorShell";
 import { CreatorDashboard } from "@/components/creator/CreatorDashboard";
 import { Avatar } from "@/components/Avatar";
-import { brandInterest, getAccount, latestAudience, listing } from "@/lib/creator/accounts";
+import { brandInterest, creatorProfile, getAccount, latestAudience, listing } from "@/lib/creator/accounts";
 import { sessionAccountId } from "@/lib/creator/secure";
 import { CATEGORIES, LANGUAGES } from "@/lib/brief";
 import { type Audience, GENDER_LABEL, shares } from "@/lib/creator/types";
-import { compact } from "@/lib/format";
+import { compact, percent } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Your creator dashboard" };
 
@@ -16,7 +16,8 @@ const STATUS: Record<string, { text: string; tone: string }> = {
   adding: { text: "Adding you to Kindred (about 10 minutes)", tone: "text-accent-text" },
   checking: { text: "Being checked by our team", tone: "text-accent-text" },
   paused: { text: "Paused: hidden from brands", tone: "text-muted" },
-  not_listed: { text: "Not listed on Kindred", tone: "text-muted" },
+  // no verdict on the creator here (user, 2026-12-12: do not write that they are "not valid")
+  not_listed: { text: "Not in brand searches right now", tone: "text-muted" },
 };
 
 /** The signed-in creator's dashboard (creator session cookie, Instagram sign-in only). */
@@ -26,11 +27,14 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
   if (!acc) redirect("/creators");
   const sp = await searchParams;
 
-  const [list, interest, aud] = await Promise.all([
+  const [list, interest, aud, prof] = await Promise.all([
     listing(acc.username, acc.followers),
     brandInterest(acc.username),
     latestAudience(acc.id),
+    creatorProfile(acc.username),
   ]);
+  const langLabel = (id: string) => LANGUAGES.find((l) => l.id === id)?.label ?? id.charAt(0).toUpperCase() + id.slice(1);
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const status = acc.paused ? STATUS.paused : STATUS[list.kind];
   const a: Audience = aud?.audience ?? {};
   const age = shares(a.age, 6);
@@ -55,9 +59,6 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
           </p>
         </div>
       </section>
-      {list.kind === "not_listed" && !acc.paused && (
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">{list.reason}</p>
-      )}
       {acc.status === "disconnected" && (
         <p role="alert" className="mt-4 max-w-xl rounded-xl bg-accent-soft p-3.5 text-sm text-accent-text">
           Instagram access was removed. <a href="/api/creator/instagram/start" className="font-semibold underline">Sign in with Instagram again</a> to update your numbers.
@@ -95,6 +96,57 @@ export default async function CreatorPage({ searchParams }: PageProps<"/creator"
           {acc.last_sync_at ? `Updated from Instagram ${new Date(acc.last_sync_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : "Not updated yet"}
         </p>
       </section>
+
+      {/* What Kindred knows about you, as brands see it, and the brand searches you came up in (user, 2026-12-12) */}
+      <div className="mt-5 grid gap-5 md:grid-cols-[1.4fr_1fr]">
+        <section className="card p-6">
+          <h2 className="label">Your profile on Kindred</h2>
+          {prof ? (
+            <dl className="mt-4 grid gap-x-6 gap-y-4 text-[15px] sm:grid-cols-2">
+              <div><dt className="text-sm text-muted">Category</dt><dd className="mt-0.5 font-semibold">{[prof.category, prof.secondary_category].filter(Boolean).join(" · ") || <span className="font-normal text-muted">Filled in after we read your reels</span>}</dd></div>
+              {prof.niche && <div><dt className="text-sm text-muted">Niche</dt><dd className="mt-0.5 font-semibold capitalize">{prof.niche}</dd></div>}
+              {prof.what_they_do && <div className="sm:col-span-2"><dt className="text-sm text-muted">What you make</dt><dd className="mt-0.5 leading-relaxed">{prof.what_they_do}</dd></div>}
+              {prof.languages.length > 0 && <div><dt className="text-sm text-muted">Languages</dt><dd className="mt-0.5 font-semibold">{prof.languages.map(langLabel).join(", ")}</dd></div>}
+              {(prof.audience_gender_est || prof.audience_age_est) && (
+                <div><dt className="text-sm text-muted">Audience (estimated)</dt><dd className="mt-0.5 font-semibold capitalize">{[prof.audience_gender_est, prof.audience_age_est].filter(Boolean).join(" · ")}</dd></div>
+              )}
+              <div><dt className="text-sm text-muted">Typical views</dt><dd className="num-apple mt-0.5 font-semibold">{compact(prof.median_views)}</dd></div>
+              <div><dt className="text-sm text-muted">Engagement</dt><dd className="num-apple mt-0.5 font-semibold">{percent(prof.engagement_rate)}</dd></div>
+              {prof.reels_per_week != null && <div><dt className="text-sm text-muted">Reels a week</dt><dd className="num-apple mt-0.5 font-semibold">{prof.reels_per_week < 1 ? prof.reels_per_week.toFixed(1) : Math.round(prof.reels_per_week)}</dd></div>}
+              <div className="sm:col-span-2">
+                <dt className="text-sm text-muted">Past brands</dt>
+                {prof.collab_brands.length > 0 ? (
+                  <dd className="mt-1.5 flex flex-wrap gap-2">{prof.collab_brands.map((b) => <span key={b} className="chip">{b}</span>)}</dd>
+                ) : prof.brand_collabs === "yes" ? (
+                  <dd className="mt-0.5"><span className="font-semibold">Yes</span> <span className="text-muted">· your reels show brand work, but the brands aren&rsquo;t named in them.</span></dd>
+                ) : prof.read ? (
+                  <dd className="mt-0.5"><span className="font-semibold">None yet</span> <span className="text-muted">· no brand tags, paid partnerships or sponsored reels in your last 12 reels.</span></dd>
+                ) : (
+                  <dd className="mt-0.5"><span className="font-semibold">None yet</span> <span className="text-muted">· Kindred finds brand work by reading your reels. It does this after your next reel.</span></dd>
+                )}
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-4 text-sm leading-relaxed text-muted">Kindred hasn&rsquo;t studied your reels yet. Your profile shows up here once it has.</p>
+          )}
+        </section>
+        <section className="card p-6">
+          <h2 className="label">Brand searches you appeared in · last 30 days</h2>
+          {interest.searches.length > 0 ? (
+            <ul className="mt-3">
+              {interest.searches.map((x, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-4 border-b border-line py-3 last:border-0">
+                  <span className="min-w-0"><span className="block truncate font-semibold capitalize">{x.product}</span><span className="text-sm text-muted">{x.category}</span></span>
+                  <span className="num-apple shrink-0 text-sm text-muted">{day(x.at)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm leading-relaxed text-muted">None yet. When a brand&rsquo;s search shows you, the kind of brand appears here.</p>
+          )}
+          <p className="mt-3 text-xs text-muted">Only the kind of brand is shown, never its name.</p>
+        </section>
+      </div>
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <section className="card p-6 md:col-span-2">

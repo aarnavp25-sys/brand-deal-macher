@@ -169,26 +169,87 @@ function usernamesOf(r: AnyResults | null): string[] {
   return (r.creators ?? []).map((c) => c.username);
 }
 
-/** Brand searches of the last 30 days that showed this creator, counted by the brand's product category. */
-export async function brandInterest(username: string): Promise<{ total: number; byCategory: [string, number][] }> {
+/** One brand search that showed the creator: only the kind of product and its category, never the brand's name or
+ *  the search title (titles can carry the brand's name; brands are told their searches stay private). */
+export type InterestSearch = { product: string; category: string; at: string };
+
+/** Brand searches of the last 30 days that showed this creator, counted by the brand's product category, plus the
+ *  latest 10 of them (user, 2026-12-12: "kaun-kaun se brand ke search mein tu aaya hai"). */
+export async function brandInterest(username: string): Promise<{ total: number; byCategory: [string, number][]; searches: InterestSearch[] }> {
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const { data, error } = await admin()
     .from("brand_searches")
-    .select("results,brief")
+    .select("results,brief,created_at")
     .eq("status", "done")
     .gte("created_at", since)
+    .order("created_at", { ascending: false })
     .limit(2000);
   if (error) throw new Error(error.message);
   const counts = new Map<string, number>();
+  const searches: InterestSearch[] = [];
   let total = 0;
   for (const row of data ?? []) {
     if (!usernamesOf(row.results as AnyResults).includes(username)) continue;
     total++;
-    const b = (row.brief ?? {}) as { product_info?: { category?: string }; categories?: string[] };
-    const cat = b.product_info?.category || b.categories?.[0] || "Other";
+    const b = (row.brief ?? {}) as { product_info?: { category?: string; product_type?: string }; categories?: string[] };
+    const r = (row.results ?? {}) as { product?: { product_type?: string; category?: string } };
+    const cat = b.product_info?.category || r.product?.category || b.categories?.[0] || "Other";
     counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    const product = (r.product?.product_type || b.product_info?.product_type || "").trim();
+    if (searches.length < 10) searches.push({ product: product || cat, category: cat, at: row.created_at as string });
   }
-  return { total, byCategory: [...counts.entries()].sort((a, b) => b[1] - a[1]) };
+  return { total, byCategory: [...counts.entries()].sort((a, b) => b[1] - a[1]), searches };
+}
+
+/* ---------------- what Kindred knows about the creator (its AI profile) ---------------- */
+
+export type CreatorProfile = {
+  /** false = Kindred has the creator's numbers but has not read their reels yet (no category, collabs, audience) */
+  read: boolean;
+  category: string | null;
+  secondary_category: string | null;
+  niche: string | null;
+  what_they_do: string | null;
+  languages: string[];
+  content_format: string | null;
+  audience_gender_est: string | null;
+  audience_age_est: string | null;
+  brand_collabs: string | null;
+  collab_brands: string[];
+  median_views: number | null;
+  engagement_rate: number | null;
+  reels_per_week: number | null;
+};
+
+/** The creator's profile as brands see it (creator_overview): the numbers always, the reel-reading part once the AI
+ *  has read their reels. null when Kindred has nothing on them yet. */
+export async function creatorProfile(username: string): Promise<CreatorProfile | null> {
+  const { data } = await admin()
+    .from("creator_overview")
+    .select("category,secondary_category,niche,niche_status,what_they_do,languages,content_format,audience_gender_est,audience_age_est,brand_collabs,collab_brands,median_views,engagement_rate,reels_per_week,ai_status")
+    .eq("username", username)
+    .maybeSingle();
+  if (!data) return null;
+  const d = data as Record<string, unknown>;
+  const read = d.ai_status === "done";
+  const str = (k: string) => (typeof d[k] === "string" && (d[k] as string).trim() ? (d[k] as string).trim() : null);
+  const num = (k: string) => (typeof d[k] === "number" ? (d[k] as number) : null);
+  return {
+    read,
+    category: str("category"),
+    secondary_category: str("secondary_category"),
+    niche: d.niche_status === "niche" || d.niche_status === "near_niche" ? str("niche") : null,
+    what_they_do: str("what_they_do"),
+    languages: Array.isArray(d.languages) ? (d.languages as string[]) : [],
+    content_format: str("content_format"),
+    audience_gender_est: str("audience_gender_est"),
+    audience_age_est: str("audience_age_est"),
+    brand_collabs: str("brand_collabs"),
+    collab_brands: Array.isArray(d.collab_brands) ? (d.collab_brands as string[]).filter(Boolean) : [],
+    median_views: num("median_views"),
+    engagement_rate: num("engagement_rate"),
+    reels_per_week: num("reels_per_week"),
+  };
 }
 
 /* ---------------- settings ---------------- */

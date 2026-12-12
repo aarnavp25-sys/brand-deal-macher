@@ -22,16 +22,27 @@ const URL_RE = /\b((?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{
 const SKIP = /(^|\.)(instagram|facebook|fb|youtube|youtu|wa|whatsapp|linkedin|twitter|x|threads|t|amazon|flipkart|meesho|myntra|gmail|google)\.(com|in|me|be|net|co)$/i;
 const MAX_BYTES = 1_500_000;
 
-/** The first website link in the brand's words (social and marketplace links are not the brand's own site). */
+// endings a brand's own site really uses; anything else after a dot is a sentence ("women.Our", "wash.Made"), not a link
+const TLDS = new Set("com in co org net store shop online site io ai app me xyz info biz live world club design studio fashion boutique beauty life tech art cafe bio global co.in org.in net.in firm.in gen.in ind.in co.uk uk us ca au".split(" "));
+
+/** The first website link in the brand's words (social and marketplace links are not the brand's own site). A word
+ *  counts as a link only with http(s):// or www., or when it ends in a real lowercase site ending (user, 2026-12-12:
+ *  "women.Our brand" was read as a link and the chat said it could not open it). */
 export function findSiteUrl(text: string): URL | null {
   for (const m of text.matchAll(new RegExp(URL_RE, "gi"))) {
     const raw = m[1].replace(/[),.;!?]+$/, "");
-    if (/@/.test(text.slice(Math.max(0, (m.index ?? 0) - 1), m.index ?? 0))) continue; // an email address
+    const at = m.index ?? 0;
+    if (at > 0 && !/[\s(<"'“]/.test(text[at - 1])) continue; // inside another word, or an email address
+    const explicit = /^(https?:\/\/|www\.)/i.test(raw);
+    const host = raw.replace(/^https?:\/\//i, "").split(/[/?#]/)[0];
+    const labels = host.split(".");
+    const tld2 = labels.slice(-2).join(".").toLowerCase(), tld1 = labels[labels.length - 1];
+    if (!explicit && (tld1 !== tld1.toLowerCase() || !(TLDS.has(tld2) || TLDS.has(tld1.toLowerCase())))) continue;
     try {
-      const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      const u = new URL(explicit && /^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
       if (!/^https?:$/.test(u.protocol) || u.username || u.password) continue;
-      const host = u.hostname.replace(/^www\./, "");
-      if (SKIP.test(host) || isIP(u.hostname)) continue;
+      const h = u.hostname.replace(/^www\./, "");
+      if (SKIP.test(h) || isIP(u.hostname)) continue;
       return u;
     } catch {
       continue;
