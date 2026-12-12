@@ -119,7 +119,6 @@ export function LandingPage({ gate: withGate = false }: { gate?: boolean }) {
   useEffect(() => {
     if (gate !== "opening") return;
     entered.current();
-    document.cookie = "k_entered=1; path=/; samesite=lax"; // home links skip the gate for the rest of this session
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t = setTimeout(() => {
       setGate("open");

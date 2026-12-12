@@ -4,6 +4,6 @@
 "use client";
 import { LandingPage } from "./landing/LandingPage";
 
-export function Landing({ gate = true }: { gate?: boolean }) {
-  return <LandingPage gate={gate} />;
+export function Landing() {
+  return <LandingPage gate />;
 }
