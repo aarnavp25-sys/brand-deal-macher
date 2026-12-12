@@ -1,7 +1,10 @@
+import { cookies } from "next/headers";
 import { Landing } from "@/components/Landing";
 
-// Home page (public): the Kindred landing page, approved by the user on 2026-12-01.
-// Its numbers (848 creators, 8,016 reels, 662 profiles, 685 active) are the figures of 2026-11-30.
-export default function Home() {
-  return <Landing />;
+// Home page (public). The 3D gate stands in front of the thread world until the visitor presses "Enter experience"
+// once in this browser session (session cookie k_entered); after that every home link opens the thread world
+// directly (user, 2026-12-12: "home button dabake ... woh page pe aau jo gate dabane ke baad khulta hai").
+export default async function Home() {
+  const entered = (await cookies()).get("k_entered")?.value === "1";
+  return <Landing gate={!entered} />;
 }
