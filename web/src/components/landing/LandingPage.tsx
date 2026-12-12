@@ -171,7 +171,7 @@ export function LandingPage({ gate: withGate = false }: { gate?: boolean }) {
         </nav>
         <div className="k-nav-cta">
           <AccessMenu label="Sign in" className="k-signin" arrow={false} />
-          <AccessMenu className="k-pill" />
+          <AccessMenu className="k-pill k-pill-sq" />
         </div>
       </header>
 

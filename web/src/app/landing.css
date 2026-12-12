@@ -107,6 +107,7 @@
 .k-pill .lp-arrow, .k-pill span[aria-hidden] { transition: transform 0.4s var(--ease); }
 .k-pill:hover .lp-arrow, .k-pill:hover span[aria-hidden] { transform: translateX(3px); }
 .k-pill-lg { height: 54px; padding: 0 28px; font-size: 15.5px; }
+.k-pill-sq { border-radius: 4px; } /* the nav's Get access: square like the signed-in New search (user, 2026-12-12) */
 .k-ghost { display: inline-flex; align-items: center; gap: 8px; height: 44px; font-size: 14.5px; font-weight: 500; color: var(--ink); border-bottom: 1px solid var(--hair); transition: border-color 0.3s ease, color 0.6s ease; }
 .k-ghost:hover { border-color: var(--ink); }
 
@@ -334,6 +335,8 @@
 .k-faq { position: relative; z-index: 12; background: var(--ash); color: var(--umber); padding: clamp(80px, 12vw, 150px) var(--gut) clamp(70px, 9vw, 110px); }
 .k-faq .k-kicker, .k-faq .k-h2 { color: var(--umber); }
 .k-faq .k-h2 em { color: var(--bronze); }
+/* "Good to know" on Ash: solid Bronze text so it reads (user, 2026-12-12: the gold "know" was too light to read) */
+.k .k-faq .k-h2 em { background: none; color: #85592F; -webkit-text-fill-color: #85592F; animation: none; }
 .k-faq-in { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(36px, 6vw, 90px); max-width: 1180px; margin: 0 auto; }
 .k-faq-in > div:first-child { display: grid; align-content: start; gap: 20px; }
 .k-tools { display: grid; gap: 10px; margin-top: 14px; }
@@ -374,7 +377,7 @@
     linear-gradient(100deg, #4A3016 0%, #8A6232 18%, #B98D52 32%, #9C6E49 46%, #5E3F1C 60%, #A8793F 76%, #6E4A22 100%);
   background-size: 160px 160px, 240% 100%; background-blend-mode: overlay; -webkit-background-clip: text; background-clip: text;
 }
-.k[data-mood="neel"] :is(.k-h1, .k-h2, .k-hfinal) em, .k-faq .k-h2 em {
+.k[data-mood="neel"] :is(.k-h1, .k-h2, .k-hfinal) em {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .25  0 0 0 1.2 -.1'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
     linear-gradient(100deg, #5E3F1C 0%, #B88A4B 16%, #F3DCA6 30%, #C9A060 42%, #7E5829 55%, #E8C98A 70%, #A87A3F 84%, #5E3F1C 100%);
 }
