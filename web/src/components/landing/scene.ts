@@ -505,8 +505,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   } catch {
     return null;
   }
-  // 1.75 / 1.5 again (2026-12-12): 2x made the site stutter (this scene runs behind the dashboard and app pages too)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.5 : 1.75));
+  // Lower for smoothness (user, 2026-12-12: "atak raha hai ... thoda resolution kam kar"): 1.25x desktop, 1x phones.
+  // This scene also runs behind the dashboard and app pages.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1 : 1.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -633,8 +634,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     perfFrames = 0;
     perfTime = 0;
     const pr = renderer.getPixelRatio();
-    if (slow && pr > 1.25) {
-      renderer.setPixelRatio(pr > 1.5 ? 1.5 : 1.25);
+    if (slow && pr > 1) {
+      renderer.setPixelRatio(1);
       resize();
     }
   }
