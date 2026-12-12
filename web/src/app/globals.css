@@ -359,3 +359,8 @@ body:has(.dash-dark) header.apphead > div > a { color: #EEE9E3; }
 }
 /* a page that shows the thread world lets it through the body's own background */
 body:has(.world-on.fixed) { background: transparent; }
+
+/* Lenis smooth scrolling (components/SmoothScroll.tsx on every page; landing/motion.ts on the home page) */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }

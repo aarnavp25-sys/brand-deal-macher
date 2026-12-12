@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono, Stardos_Stencil, Instrument_Serif, Reenie_Beanie, Bodoni_Moda, Instrument_Sans, Bellefair, Cormorant_Garamond, Manrope, Noto_Serif_Display } from "next/font/google";
 import "./globals.css";
 import { NavTracker } from "@/components/BackLink";
+import { SmoothScroll } from "@/components/SmoothScroll";
 
 // Kindred type system (2026-12-01, from the landing page): Archivo body, Stardos Stencil display,
 // JetBrains Mono labels and numbers, Instrument Serif accents, Reenie Beanie handwritten notes.
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-[100dvh] bg-bg text-ink">
         <NavTracker />
+        <SmoothScroll />
         {children}
       </body>
     </html>

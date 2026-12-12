@@ -4,10 +4,6 @@
    The page sits over a fixed WebGL world (scene.ts); chapter cards are sticky and fade with the camera (motion.ts).
    Never animate letter-spacing. No full stop at the end of headings. */
 
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: hidden; }
-
 .k {
   --ash: #E1D9D1;
   --umber: #332F22;
