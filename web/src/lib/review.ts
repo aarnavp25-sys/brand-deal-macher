@@ -26,7 +26,9 @@ import { GENERIC_PRODUCT_WORD, type ProductInfo } from "@/lib/product";
      their brand collabs.
 */
 
-export type Verdict = "strong" | "good";
+/** "niche": in the brand's own categories but the review found no clear fit; shown anyway while the pool is small
+ *  (user, 2026-12-12, for the demo: "sirf wahi niche ke dikha ... 10 se zyada hai to 10 tak hi"). */
+export type Verdict = "strong" | "good" | "niche";
 /** One reel a creator already made that fits the product: shown on the card as evidence. */
 export type FitReel = { reel: string; topic: string; code?: string; kind: "product" | "fit" | "related" };
 export type Match = Creator & {
@@ -214,7 +216,11 @@ export function offCategoryThin(e: Entry, evidenceReels: number, p: { category: 
 }
 
 export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId: string; searchId: string }): Promise<ResultsV4> {
-  const all = await candidates(brief, p);
+  // Only the niche the brand asked for (user, 2026-12-12): its chosen categories, or the product's own world when it
+  // picked "All of them". No "Lifestyle and more" and no creators from neighbouring categories.
+  const niche = new Set<string>(brief.categories.length ? brief.categories : ownCategories(p));
+  const inNiche = (e: Entry) => niche.has(e.creator.category ?? "");
+  const all = (await candidates(brief, p)).filter((x) => inNiche(x.entry));
   const ranked = all.sort((a, b) => pre(b.ev, b.entry) - pre(a.ev, a.entry));
   const specialists = ranked.filter((x) => x.ev.product_reels.length >= 1).slice(0, 20);
   const rest = ranked.filter((x) => !specialists.includes(x)).slice(0, SHORTLIST - specialists.length);
@@ -223,6 +229,7 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     // Too few creators meet every choice: review the closest others too, fewest missed choices first.
     const cats = [...new Set<string>([...brief.categories, p.category, ...p.close_categories])];
     const extra = widen(await pool(), brief, new Set(all.map((x) => x.entry.creator.username)), WIDEN_BELOW - shortlist.length)
+      .filter((x) => inNiche(x.entry))
       .map((x) => ({ entry: x.entry, ev: evidence(x.entry, p, cats), unmet: x.unmet }))
       .sort((a, b) => a.unmet.length - b.unmet.length || pre(b.ev, b.entry) - pre(a.ev, a.entry));
     shortlist.push(...extra.slice(0, WIDEN_BELOW - shortlist.length));
@@ -252,7 +259,6 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
 
   const groups: Record<GroupId, Match[]> = { specialists: [], category: [], lifestyle: [] };
   let hidden = 0;
-  const productCats = new Set<string>([p.category, ...p.close_categories, ...brief.categories.filter((c) => c !== "Lifestyle & Daily Vlog")]);
 
   // A reel counts as "product on camera" only if its notes really name the product (code check of the AI's claim).
   // The last word of the product type helps ("watch" in "men's analog watch"), unless it is a word every reel of the
@@ -291,11 +297,12 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     // (only reels in the product's categories or reels showing the product itself count: "shopping world" words like
     // "outfit" matched lip-sync reels in camouflage outfits)
     if (verdict !== "weak" && offCategoryThin(x.entry, seen.length, p)) verdict = "weak";
-    // never shown, whatever the count (user, 2026-12-01)
-    if (verdict === "weak") return void hidden++;
+    // While the pool is small, a creator of the brand's own niche is shown even without a clear fit, marked "niche"
+    // (user, 2026-12-12); before, "weak" was never shown (2026-12-01).
+    if (verdict === "weak") verdict = "niche";
 
     const e = x.entry;
-    const sell = verdict === "strong" ? 1 : 0.65;
+    const sell = verdict === "strong" ? 1 : verdict === "good" ? 0.65 : 0.3;
     const ev = Math.min(seen.length, 3) / 3 * 0.6 + Math.min(x.ev.related_reels.length, 4) / 4 * 0.4;
     const ready = e.creator.brand_collabs === "yes" || x.ev.sponsored_reels > 0 ? 1 : e.creator.brand_collabs === "maybe" ? 0.6 : 0.4;
     const score = Math.round(
@@ -312,7 +319,8 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
       fit_reels: fits,
       ...(x.unmet?.length ? { unmet: x.unmet } : {}),
     };
-    const group: GroupId = seen.length >= 2 ? "specialists" : productCats.has(e.creator.category ?? "") ? "category" : "lifestyle";
+    // every creator here is in the niche: specialists show the product, the rest are the niche's creators
+    const group: GroupId = seen.length >= 2 ? "specialists" : "category";
     groups[group].push(m);
   });
   // Creators from outside the brand's choices only top the list up to 10, best first; the rest stay hidden.
@@ -325,6 +333,14 @@ export async function reviewCreators(brief: Brief, p: ProductInfo, ids: { userId
     hidden += before - groups[id].length;
   }
   for (const g of Object.values(groups)) g.sort((a, b) => b.score - a.score || b.followers - a.followers);
+  // at most 10 in all (user, 2026-12-12), clear fits before "niche" ones, best score first
+  const rankV = (m: Match) => (m.verdict === "strong" ? 2 : m.verdict === "good" ? 1 : 0);
+  const best = new Set(Object.values(groups).flat().sort((a, b) => rankV(b) - rankV(a) || b.score - a.score).slice(0, MIN_SHOWN).map((m) => m.username));
+  for (const id of Object.keys(groups) as GroupId[]) {
+    const before = groups[id].length;
+    groups[id] = groups[id].filter((m) => best.has(m.username));
+    hidden += before - groups[id].length;
+  }
 
   return { version: 4, generated_at: new Date().toISOString(), product: p, checked: shortlist.length, hidden_weak: hidden, groups };
 }

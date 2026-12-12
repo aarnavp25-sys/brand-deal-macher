@@ -51,6 +51,7 @@ function groupTitle(id: GroupId, r: ResultsV4): { title: string; sub: string } {
 const VERDICT: Record<string, readonly [string, string]> = {
   strong: ["Strong fit", "text-ok"],
   good: ["Good fit", "text-muted"],
+  niche: ["Same niche", "text-muted"],
 };
 
 const KIND: Record<FitReel["kind"], string> = {

@@ -34,7 +34,7 @@ function harmless(tok: string): boolean {
   if (!m) return true;
   const n = Number(m[1]);
   if (!m[2] && Number.isInteger(n) && n <= 20) return true; // "top 10", "#3", "2 creators"
-  if (m[2] === "k" && n >= 10 && n <= 100) return true; // a follower range setting inside Kindred's 10K–100K, not a fact
+  if (m[2] === "k" && n >= 5 && n <= 100) return true; // a follower range setting inside Kindred's 5K–100K, not a fact
   return false;
 }
 

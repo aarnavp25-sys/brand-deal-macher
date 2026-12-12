@@ -38,7 +38,7 @@ import { GENERIC_PRODUCT_WORD } from "@/lib/product";
 export type Ranked = Creator & { score: number; reasons: string[]; label: string | null; unmet?: string[]; reels?: FitReel[] };
 export type ResultsV5 = { version: 5; generated_at: string; considered: number; relevant: number; top: Ranked[] };
 
-const TOP = 20;
+const TOP = 10; // at most 10 (user, 2026-12-12; 20 before)
 const MIN_RELEVANCE = 0.2;
 const LIFESTYLE: Category = "Lifestyle & Daily Vlog";
 
@@ -146,6 +146,9 @@ export async function rankCreators(b: Brief): Promise<ResultsV5> {
   const entries = everyone.filter((e) => passes(e.facet, b));
   const productCat = guessCategory(b.product, b.about);
   const ctx: Ctx = { b, prodRe: wordsRegex(productWords(b.product)), productCat, close: productCat ? NEIGHBOURS[productCat] ?? [] : [] };
+  // only the niche the brand asked for (user, 2026-12-12): its categories, or the product's own when it picked all
+  const niche = b.categories.length ? new Set<string>(b.categories) : productCat ? new Set<string>([productCat, ...ctx.close]) : null;
+  const inNiche = (c: string | null | undefined) => !niche || niche.has(c ?? "");
   const byScore = (a: { score: number; followers: number; username: string }, x: { score: number; followers: number; username: string }) =>
     x.score - a.score || x.followers - a.followers || a.username.localeCompare(x.username);
   const scored = entries
@@ -156,11 +159,12 @@ export async function rankCreators(b: Brief): Promise<ResultsV5> {
     .sort(byScore);
   // Portfolio pages (clients' looks / own work, owner rarely on camera) are not creators for a brand reel:
   // never in the top 20 (user, 2026-11-26, about a designer's showcase page in a watch search).
-  const usable = scored.filter((x) => !x.label?.startsWith("Portfolio") && !x.thin);
+  const usable = scored.filter((x) => !x.label?.startsWith("Portfolio") && !x.thin && inNiche(x.category));
   // only creators linked to the product (no filler, user 2026-12-01)
   const related = usable.filter((x) => x.rel >= MIN_RELEVANCE);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const top: Ranked[] = related.slice(0, TOP).map(({ rel, thin, ...x }) => x);
+  // creators linked to the product first, then the niche's other creators while the pool is small (user, 2026-12-12)
+  const top: Ranked[] = [...related, ...usable.filter((x) => x.rel < MIN_RELEVANCE)].slice(0, TOP).map(({ rel, thin, ...x }) => x);
   if (top.length < MIN_SHOWN) {
     // look a little wider, but keep only creators linked to the product
     const extra = widen(everyone, b, new Set(entries.map((e) => e.creator.username)), 100)
@@ -168,7 +172,7 @@ export async function rankCreators(b: Brief): Promise<ResultsV5> {
         const s = score(entry, ctx);
         return { ...entry.creator, score: s.score, reasons: s.reasons, label: s.label, rel: s.rel, unmet, reels: productReels(entry, ctx).slice(0, 4) };
       })
-      .filter((x) => x.rel >= MIN_RELEVANCE && !x.label?.startsWith("Portfolio") && !thin(entry0(everyone, x.username), ctx))
+      .filter((x) => inNiche(x.category) && x.rel >= MIN_RELEVANCE && !x.label?.startsWith("Portfolio") && !thin(entry0(everyone, x.username), ctx))
       .sort((a, x) => a.unmet.length - x.unmet.length || byScore(a, x));
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     top.push(...extra.slice(0, MIN_SHOWN - top.length).map(({ rel, ...x }) => x));

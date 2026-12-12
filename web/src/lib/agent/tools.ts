@@ -65,8 +65,8 @@ const filterProps = {
   languages: { type: "array", items: { type: "string", enum: LANG_IDS }, description:
       "The FULL list of languages the creator may speak after this change. To add one, keep the ones already chosen (Hindi chosen + 'English also fine' = ['hindi','english']). [] = any language, only when the brand says language does not matter.",
   },
-  followers_min: { type: "integer", minimum: 10000, maximum: 100000, description: "10000 = no lower limit." },
-  followers_max: { type: "integer", minimum: 10000, maximum: 100000, description: "100000 = no upper limit." },
+  followers_min: { type: "integer", minimum: 5000, maximum: 100000, description: "5000 = no lower limit." },
+  followers_max: { type: "integer", minimum: 5000, maximum: 100000, description: "100000 = no upper limit." },
 };
 
 export const TOOLS: ToolDef[] = [

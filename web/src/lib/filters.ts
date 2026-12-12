@@ -13,11 +13,12 @@ import type { Draft } from "@/lib/brief";
     - who buys it:     "Mostly men" hides creators whose audience is mostly women, and the other way round;
                        "Everyone" hides nobody
     - followers:       between the brand's min and max (user, 2026-11-27: a two-handle slider). The slider's ends
-                       (10K, 100K) mean "no limit on this side", so the few creators who dropped just under 10K
-                       since they were collected still show when the brand leaves the lower handle at 10K.
+                       (5K, 100K) mean "no limit on this side", so the few creators who dropped just under 5K
+                       since they were collected still show when the brand leaves the lower handle at 5K.
+                       The lower end was 10K until 2026-12-12 (user: creators are collected from 5K).
 */
 
-export const FOLLOWERS_MIN = 10_000;
+export const FOLLOWERS_MIN = 5_000;
 export const FOLLOWERS_MAX = 100_000;
 export const FOLLOWERS_STEP = 1_000;
 

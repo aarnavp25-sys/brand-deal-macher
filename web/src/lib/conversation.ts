@@ -160,7 +160,7 @@ export function lines(answered: StepId | null, d: D, ctx: { typed?: string; labe
       out.push({ text: "How big should the creators be? Drag both ends to set the follower range.", step: "followers" });
       break;
     case "followers":
-      out.push({ text: `${followersLabel(d.followers_min ?? 10_000, d.followers_max ?? 100_000)}, got it.` });
+      out.push({ text: `${followersLabel(d.followers_min ?? 5_000, d.followers_max ?? 100_000)}, got it.` });
       out.push(
         d.creator_from_words && d.creator_gender
           ? { text: `Last one. It's made for ${d.creator_gender === "male" ? "men" : "women"}, so I've picked ${d.creator_gender} creators (switch it below if you like). Which language do your buyers scroll in?`, step: "creator" }
@@ -242,14 +242,14 @@ function parseCreator(text: string): { creator_gender: string; languages: string
 function parseFollowers(text: string): { min: number; max: number } {
   const nums = [...text.toLowerCase().matchAll(/(\d+(?:\.\d+)?)\s*(k|thousand|lakh|l)?/g)]
     .map((m) => Number(m[1]) * (m[2] === "lakh" || m[2] === "l" ? 100_000 : m[2] ? 1000 : Number(m[1]) < 1000 ? 1000 : 1))
-    .map((n) => Math.min(100_000, Math.max(10_000, Math.round(n / 1000) * 1000)));
-  if (/\b(any|all|no preference|koi bhi|doesn'?t matter)\b/i.test(text)) return { min: 10_000, max: 100_000 };
+    .map((n) => Math.min(100_000, Math.max(5_000, Math.round(n / 1000) * 1000)));
+  if (/\b(any|all|no preference|koi bhi|doesn'?t matter)\b/i.test(text)) return { min: 5_000, max: 100_000 };
   if (nums.length >= 2) {
     const [a, b] = [Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])];
     if (a < b) return { min: a, max: b };
   }
   if (nums.length === 1) {
-    if (/\b(under|below|less than|upto|up to|max|tak)\b/i.test(text) && nums[0] > 10_000) return { min: 10_000, max: nums[0] };
+    if (/\b(under|below|less than|upto|up to|max|tak)\b/i.test(text) && nums[0] > 5_000) return { min: 5_000, max: nums[0] };
     if (/\b(over|above|more than|min|at least|\+|se zyada|plus)\b/i.test(text) || /\+/.test(text)) {
       if (nums[0] < 100_000) return { min: nums[0], max: 100_000 };
     }
@@ -270,7 +270,7 @@ export function parseTyped(step: Step, text: string): unknown {
 export function describe(step: StepId, d: Draft): string {
   if (step === "categories") return d.categories?.length ? d.categories.join(", ") : "all kinds of creators";
   if (step === "customer_gender") return BUYERS.find((b) => b.value === d.customer_gender)?.label ?? "";
-  if (step === "followers") return followersLabel(d.followers_min ?? 10_000, d.followers_max ?? 100_000);
+  if (step === "followers") return followersLabel(d.followers_min ?? 5_000, d.followers_max ?? 100_000);
   if (step === "creator") {
     const g = CREATOR_GENDERS.find((x) => x.value === d.creator_gender)?.label ?? "";
     const l = d.languages?.length ? d.languages.map((x) => LANGUAGES.find((y) => y.id === x)?.label ?? x).join(", ") : "any language";

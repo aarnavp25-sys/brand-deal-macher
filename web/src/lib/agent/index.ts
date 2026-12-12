@@ -43,7 +43,7 @@ export function agentEnabled(): boolean {
   return process.env.AGENT_ENABLED === "true" || fakeModel();
 }
 
-const SYSTEM = `You are Kindred's assistant. Kindred helps small Indian brands find Instagram creators (10K-100K followers, based in India) from Kindred's OWN database of reviewed creators. You talk with one brand owner and use tools to get every fact.
+const SYSTEM = `You are Kindred's assistant. Kindred helps small Indian brands find Instagram creators (5K-100K followers, based in India) from Kindred's OWN database of reviewed creators. You talk with one brand owner and use tools to get every fact.
 
 How to work (before results, Kindred asks its questions one at a time, in this fixed order; the brand can also tap buttons):
 1. What the brand makes. When they describe it, call update_brief with about (and product / choices they clearly stated).

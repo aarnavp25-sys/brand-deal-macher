@@ -73,9 +73,9 @@ export const BriefSchema = z.object({
   creator_gender: z.enum(["female", "male", "any"]),
   /** Empty = any language. */
   languages: z.array(z.enum(LANG_IDS)).max(LANGUAGES.length),
-  /** Follower range from the two-handle slider; 10_000 / 100_000 = no limit on that side (lib/filters.ts). */
-  followers_min: z.number().int().min(10_000).max(100_000),
-  followers_max: z.number().int().min(10_000).max(100_000),
+  /** Follower range from the two-handle slider; 5_000 / 100_000 = no limit on that side (lib/filters.ts; 10_000 until 2026-12-12). */
+  followers_min: z.number().int().min(5_000).max(100_000),
+  followers_max: z.number().int().min(5_000).max(100_000),
 });
 export type Brief = z.infer<typeof BriefSchema>;
 
@@ -292,8 +292,8 @@ export function parseAnswer(step: Step, raw: unknown): { patch: Draft; label: st
   }
   if (step.kind === "range") {
     const r = (raw ?? {}) as { min?: unknown; max?: unknown };
-    const ok = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 10_000 && v <= 100_000;
-    if (!ok(r.min) || !ok(r.max) || r.min >= r.max) throw new Error("Pick a follower range between 10K and 100K.");
+    const ok = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 5_000 && v <= 100_000;
+    if (!ok(r.min) || !ok(r.max) || r.min >= r.max) throw new Error("Pick a follower range between 5K and 100K.");
     return { patch: { followers_min: r.min, followers_max: r.max }, label: followersLabel(r.min, r.max) };
   }
   if (step.kind === "choice") {
@@ -363,11 +363,11 @@ export function kFormat(n: number): string {
   return `${Math.round(n / 1000)}K`;
 }
 
-/** The chosen range in words: "20K–60K followers", "Up to 50K followers", "50K+ followers", "Any size (10K–100K)". */
+/** The chosen range in words: "20K–60K followers", "Up to 50K followers", "50K+ followers", "Any size (5K–100K)". */
 export function followersLabel(min: number, max: number): string {
-  const lo = min > 10_000, hi = max < 100_000;
+  const lo = min > 5_000, hi = max < 100_000;
   if (lo && hi) return `${kFormat(min)}–${kFormat(max)} followers`;
   if (hi) return `Up to ${kFormat(max)} followers`;
   if (lo) return `${kFormat(min)}+ followers`;
-  return "Any size (10K–100K followers)";
+  return "Any size (5K–100K followers)";
 }

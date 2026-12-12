@@ -675,7 +675,7 @@ function RangeAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
           />
         </div>
         <div className="mt-1 flex justify-between text-xs text-muted">
-          <span>10K</span>
+          <span>5K</span>
           <span>100K</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">

@@ -43,7 +43,7 @@ function answerFor(next: Next, t: string, raw: string): Record<string, unknown> 
   if (id === "product") p.product = raw.slice(0, 160);
   if (id === "categories" && /decide|you pick|tum dekh/.test(t)) p.let_kindred_pick_categories = true;
   if (id === "customer_gender") p.customer_gender = /\bwomen|girls|ladkiyan\b/.test(t) ? "women" : /\bmen|guys|boys|ladke\b/.test(t) ? "men" : "all";
-  if (id === "followers" && /any size|koi bhi|doesn't matter/.test(t)) Object.assign(p, { followers_min: 10_000, followers_max: 100_000 });
+  if (id === "followers" && /any size|koi bhi|doesn't matter/.test(t)) Object.assign(p, { followers_min: 5_000, followers_max: 100_000 });
   if (id === "creator") {
     p.creator_gender = /\bfemale|women creators|ladki\b/.test(t) ? "female" : /\bmale\b|\bladka\b/.test(t) ? "male" : "any";
     p.languages = LANGS.filter((l) => t.includes(l));
