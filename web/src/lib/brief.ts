@@ -64,7 +64,8 @@ export const BriefSchema = z.object({
   /** What Kindred calls the brand (typed in the name pop-up). Never sent to the AI. Optional for chats from before
    *  2026-11-27. */
   name: z.string().trim().min(1).max(40).optional(),
-  about: z.string().trim().min(10, "Tell us a bit more, a sentence or two is perfect.").max(1500),
+  // a website link alone is enough too ("giva.co"): Kindred reads the site (lib/brandsite.ts)
+  about: z.string().trim().max(1500).refine((v) => v.length >= 10 || /^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}(\/\S*)?$/i.test(v), "Tell us a bit more, a sentence or two is perfect."),
   product: z.string().trim().min(2, "Drop the product name.").max(160),
   /** Empty = all categories. */
   categories: z.array(z.enum(CATEGORIES)).max(CATEGORIES.length),
@@ -113,7 +114,7 @@ export const STEPS: Step[] = [
     id: "about",
     kind: "text",
     question: "What's your brand? What do you do? Spill it all.",
-    placeholder: "e.g. We pour small-batch soy candles with desi scents like mogra and chai, and sell them on Insta.",
+    placeholder: "e.g. We pour small-batch soy candles with desi scents like mogra and chai. Or paste your website link.",
     max: 1500,
   },
   {
@@ -204,6 +205,8 @@ export type Draft = Partial<Brief> & {
   focus?: "product" | "brand";
   /** the brand tapped "Let Kindred decide"; `categories` holds what Kindred picked */
   categories_by_kindred?: boolean;
+  /** the brand's website, when it pasted one, and how it could be read (lib/brandsite.ts) */
+  site?: { url: string; read: "ok" | "public" | "blocked" | "robots" | "unreachable" };
   /** times the brand went back to change an answer (lib/searches.ts rewind) */
   edits?: number;
   /** "Who's buying" was answered by the brand's own words ("clothes for men"), so it is not asked */

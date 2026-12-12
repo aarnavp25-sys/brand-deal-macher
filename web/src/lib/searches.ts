@@ -9,6 +9,7 @@ import { type ProductInfo, understandBrand, understandProduct } from "@/lib/prod
 import { type ResultsV4, reviewCreators } from "@/lib/review";
 import { LLMUnavailable, budgetReached, llmEnabled } from "@/lib/llm";
 import { type ResultsV5, rankCreators } from "@/lib/rank";
+import { findSiteUrl, readBrandSite } from "@/lib/brandsite";
 
 export type Results = ResultsV3 | ResultsV4 | ResultsV5;
 export type StoredBrief = Draft & { product_info?: ProductInfo };
@@ -200,7 +201,19 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
   // After the first answer (and after every "more"), the AI reads the whole brand: summary, one thing or a range, and
   // what a creator would promote (lib/product.ts). After a product answer it reads that one product instead.
   if (step.id === "about" || step.id === "more") {
-    const u = await understandBrand(draft.about ?? "", ids);
+    // A website link in the brand's words: read the site and give the AI what it says too (local experiment, 2026-12-12)
+    let words = draft.about ?? "";
+    const site = findSiteUrl(words);
+    if (site) {
+      const read = await readBrandSite(site).catch(() => null);
+      draft.site = { url: read?.url ?? site.origin, read: read?.read ?? "unreachable" };
+      if (read?.text) {
+        const how = read.read === "public" ? " The site blocks automated visitors, so this is only what it publishes for search engines (sitemap, store feed)." : "";
+        // only what it sells and who it is for matter here (user, 2026-12-12): not where it is from, stores, history, founders, offers
+        words += `\n\nFrom the brand's own website (${read.url}). Use it only to learn WHAT the brand sells (its product types) and WHO it is for; the menu, collections and product names show this best. Leave out everything else from the website: where the brand is from, store counts, history, founders, awards, TV shows, shipping, discounts and marketing claims.${how}\n${read.text}`;
+      }
+    }
+    const u = await understandBrand(words, ids);
     draft.brand = u.brand;
     draft.product_info = u.product;
   }

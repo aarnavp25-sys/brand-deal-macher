@@ -167,7 +167,7 @@ export async function understandBrand(about: string, ids: { userId: string; sear
     const out = await callJSON<Omit<ProductInfo, "source"> & { name: string; summary: string; kind: "single" | "range" }>({
       kind: "product",
       system: BRAND_SYSTEM,
-      user: `What the brand wrote:\n${about.slice(0, 2600)}`,
+      user: `What the brand wrote:\n${about.slice(0, 5200)}`,
       schemaName: "brand_info",
       schema: BRAND_SCHEMA,
       maxTokens: 500,

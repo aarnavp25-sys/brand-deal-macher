@@ -96,6 +96,15 @@ export function lines(answered: StepId | null, d: D, ctx: { typed?: string; labe
         out.push({ text: "Which product should creators hype first? The one you'd put on a billboard.", step: "product" });
         break;
       }
+      // the brand pasted its website: say plainly when it could not be read (the summary then comes from its words only)
+      const host = d.site ? d.site.url.replace(/^https?:\/\/(www\.)?/, "") : "";
+      if (d.site && answered === "about") {
+        if (d.site.read === "public") out.push({ text: `Your website ${host} blocks automated visitors, so I read the product list it shares with search engines.` });
+        else if (d.site.read !== "ok") {
+          const why = d.site.read === "robots" ? "it asks bots not to read it" : d.site.read === "blocked" ? "it blocks automated visitors" : "it didn't open for me";
+          out.push({ text: `I couldn't read ${host} (${why}), so this comes from your own words. Tap “No, not quite” to tell me more.` });
+        }
+      }
       out.push({
         text: answered === "about" ? "This is what we have understood:" : "Got it. This is what we have understood now:",
       });
