@@ -505,7 +505,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   } catch {
     return null;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.5 : 1.75));
+  // full sharpness on Retina desktops (user, 2026-12-12: "resolution accha nahi"; it was capped at 1.75 / 1.5)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.75 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -620,8 +621,25 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     (dust.uniforms.uColor.value as THREE.Color).copy(KESAR).lerp(IVORY, neel * 0.6);
   }
 
+  // Sharpness that never costs smoothness: if the first ~2 s of frames run slower than ~45 fps at full resolution,
+  // drop to 1.5x once (user, 2026-12-12: "dekhna atke nahi, smooth scrolling ho").
+  let perfFrames = 0, perfTime = 0, perfDone = false;
+  function watchSpeed(dt: number) {
+    if (perfDone) return;
+    perfFrames++;
+    if (perfFrames <= 30) return; // warm-up: shaders compiling, first layout
+    perfTime += dt;
+    if (perfFrames < 150) return;
+    perfDone = true;
+    if (perfTime / (perfFrames - 30) > 0.022 && renderer.getPixelRatio() > 1.5) {
+      renderer.setPixelRatio(1.5);
+      resize();
+    }
+  }
+
   function tick(dt: number) {
     if (paused) return;
+    watchSpeed(dt);
     const d = Math.min(dt, 0.05);
     if (!opts.reduced) time += d;
     u.uTime.value = time;
