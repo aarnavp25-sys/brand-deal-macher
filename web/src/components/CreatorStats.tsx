@@ -32,7 +32,8 @@ export function CreatorStats({ c }: { c: Creator }) {
       )}
       <dl className="mt-5 grid grid-cols-3 gap-x-3 gap-y-4 border-t border-line pt-4 sm:grid-cols-5">
         <Metric label="Followers" value={compact(c.followers)} />
-        <Metric label="Avg views" value={compact(c.mean_views ?? c.median_views)} hint="Average views of their last 12 reels" />
+        {/* median, not mean (2026-12-12): one viral reel lifted the mean to 20-30x followers on some cards */}
+        <Metric label="Typical views" value={compact(c.median_views ?? c.mean_views)} hint="The middle of their last 12 reels' views, so one viral reel cannot inflate it" />
         <Metric label="Reach" value={percent(c.reach_ratio)} hint="Typical views as a share of followers" />
         <Metric
           label="Engagement"

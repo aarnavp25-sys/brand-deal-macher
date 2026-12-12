@@ -175,5 +175,14 @@ export async function heldUsernames(): Promise<Set<string>> {
     else held.add(r.username);
   }
   ok.forEach((u) => held.delete(u));
+  (await goneUsernames()).forEach((u) => held.add(u));
   return held;
+}
+
+/** Creators whose Instagram page no longer opens (table creator_gone, migration 017; user, 2026-12-12). They stay out of
+ *  searches and saved results. If the table cannot be read, nobody is hidden rather than search breaking. */
+export async function goneUsernames(): Promise<Set<string>> {
+  const { data, error } = await admin().from("creator_gone").select("username").limit(20000);
+  if (error) return new Set();
+  return new Set(((data ?? []) as { username: string }[]).map((r) => r.username));
 }

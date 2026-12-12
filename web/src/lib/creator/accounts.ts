@@ -4,6 +4,7 @@ import { admin } from "@/lib/supabase/admin";
 import { CATEGORIES, LANGUAGES } from "@/lib/brief";
 import { type Audience, type IgProfile, audience, instagramProfile } from "@/lib/creator/meta";
 import { decryptToken, encryptToken } from "@/lib/creator/secure";
+import { goneUsernames } from "@/lib/creators";
 
 /*
   Creator accounts (table public.creator_accounts, migration 009). Server only: the service-role client bypasses RLS,
@@ -300,11 +301,13 @@ export async function brandView(usernames: string[]): Promise<{ extras: Record<s
   const hidden = new Set<string>();
   if (!usernames.length) return { extras, hidden };
   const db = admin();
-  const [{ data: accs }, { data: dels }] = await Promise.all([
+  const [{ data: accs }, { data: dels }, gone] = await Promise.all([
     db.from("creator_accounts").select("id,username,show_audience,open_to_barter,contact_email,contact_whatsapp,paused,status").in("username", usernames),
     db.from("creator_deletions").select("username").eq("source", "creator").in("username", usernames),
+    goneUsernames(),
   ]);
   for (const d of dels ?? []) if (d.username) hidden.add(d.username as string);
+  for (const u of usernames) if (gone.has(u)) hidden.add(u); // Instagram page no longer opens (creator_gone)
   for (const a of accs ?? []) {
     const u = a.username as string;
     if (a.paused) {

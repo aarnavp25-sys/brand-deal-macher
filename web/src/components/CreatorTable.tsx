@@ -30,7 +30,7 @@ type Sort = "fit" | "followers" | "views" | "engagement";
 const SORTS: [Sort, string][] = [
   ["fit", "Best fit"],
   ["followers", "Followers"],
-  ["views", "Avg views"],
+  ["views", "Typical views"],
   ["engagement", "Engagement"],
 ];
 
@@ -43,7 +43,7 @@ export function CreatorTable({ rows, photos }: { rows: Row[]; photos: Record<str
   const [open, setOpen] = useState<string | null>(rows[0]?.c.username ?? null);
   const sorted = useMemo(() => {
     const v = (r: Row) =>
-      sort === "fit" ? r.score : sort === "followers" ? r.c.followers : sort === "views" ? (r.c.mean_views ?? r.c.median_views ?? 0) : (r.c.engagement_rate ?? 0);
+      sort === "fit" ? r.score : sort === "followers" ? r.c.followers : sort === "views" ? (r.c.median_views ?? r.c.mean_views ?? 0) : (r.c.engagement_rate ?? 0);
     return [...rows].sort((a, b) => v(b) - v(a) || b.score - a.score);
   }, [rows, sort]);
 
@@ -70,7 +70,7 @@ export function CreatorTable({ rows, photos }: { rows: Row[]; photos: Record<str
       </div>
 
       <div className="mt-5 hidden grid-cols-[36px_56px_minmax(0,1fr)_96px_96px_104px_64px_24px] gap-4 border-b border-line px-4 pb-3 md:grid">
-        {["#", "", "Creator", "Followers", "Avg views", "Engagement", "Score", ""].map((h, i) => (
+        {["#", "", "Creator", "Followers", "Typical views", "Engagement", "Score", ""].map((h, i) => (
           <span key={i} className="mono text-[11px] uppercase tracking-[0.1em] text-muted">
             {h}
           </span>
@@ -106,7 +106,7 @@ export function CreatorTable({ rows, photos }: { rows: Row[]; photos: Record<str
                   <span className="mt-1 block truncate text-sm text-muted">{r.why || [CREATOR[r.c.creator_gender ?? ""], r.c.category].filter(Boolean).join(" · ")}</span>
                 </span>
                 <Num v={compact(r.c.followers)} className="hidden md:block" />
-                <Num v={compact(r.c.mean_views ?? r.c.median_views)} className="hidden md:block" />
+                <Num v={compact(r.c.median_views ?? r.c.mean_views)} className="hidden md:block" />
                 <Num v={percent(r.c.engagement_rate)} note={r.c.engagement_estimated ? "est." : undefined} className="hidden md:block" />
                 <Score n={r.score} />
                 <span className="hidden text-muted md:block" aria-hidden>
