@@ -316,8 +316,7 @@ usable, ~20 per category — next rounds should favour it.
 
 A live search would take 5–10 minutes and ~$1–2 per search, can fail mid-demo,
 cannot compute growth (needs history) and cannot rank against the whole pool.
-Live calls are only for: refreshing the ~25 unlocked creators after payment, and
-a background discovery job when a search returns <10 matches.
+Live calls are only for a background discovery job when a search returns <10 matches.
 
 ## LLM / AWS notes
 

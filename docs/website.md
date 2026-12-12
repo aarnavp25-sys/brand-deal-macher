@@ -153,7 +153,7 @@ brands, 8 shown then "+N more") · **Contact (from their bio)**: an email, an In
 bio link, read only from the creator's own bio and bio links (`lib/contact.ts`; on 2026-11-27: 116 of 848 bios had an
 email, 91 a phone, 42 a WhatsApp link). Numbers and bio come from the server-only view `creator_card_stats`
 (migration 003). A saved search keeps the cards it was made with, so searches from before this change show "-" for
-the new numbers. Contact is visible to every signed-in brand for now; the planned paywall would put it behind unlock.
+the new numbers. Contact is visible to every signed-in brand.
 
 **Filter rule (lib/filters.ts):** main category in the chosen ones (none = all); creator gender matches unless
 "Either works"; speaks at least one chosen language, where creators with no speech in their reels (music only)

@@ -49,7 +49,6 @@ export type Search = {
   brief: StoredBrief | null;
   results: Results | null;
   error: string | null;
-  unlocked_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -59,7 +58,7 @@ const MAX_MESSAGES = 60;
 /** How many times one chat can go back to change an answer (each change can run the AI again). */
 const MAX_EDITS = 12;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLS = "id,title,status,messages,brief,results,error,unlocked_at,created_at,updated_at";
+const COLS = "id,title,status,messages,brief,results,error,created_at,updated_at";
 
 export { UserError };
 
@@ -73,7 +72,7 @@ function toMsgs(ls: Line[]): Msg[] {
 export async function listSearches(userId: string) {
   const { data, error } = await admin()
     .from("brand_searches")
-    .select("id,title,status,brief,results,unlocked_at,created_at")
+    .select("id,title,status,brief,results,created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -88,7 +87,6 @@ export async function listSearches(userId: string) {
       status: r.status as Status,
       categories: cats,
       count: resultCount(res),
-      unlocked: Boolean(r.unlocked_at),
       created_at: r.created_at as string,
     };
   });

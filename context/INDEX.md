@@ -8,8 +8,8 @@ Last rewritten: 2026-12-12 (S-040).
 > **Rules:**
 > - Auto-compact OFF; `/context-write` at ~70–80%. Never credit Claude in git. Build exactly the step asked, nothing
 >   extra (memory `do-only-what-asked`); install nothing and pay for nothing without the user's go.
-> - **Repo is PUBLIC:** no keys, emails, names, handles in pushed files. **Payments (₹99 unlock) unfinished:** never
->   commit or deploy it. Show UI locally first (`web/db/test_login.py N http://localhost:3101`).
+> - **Repo is PUBLIC:** no keys, emails, names, handles in pushed files. **No payments in the product** (user, 2026-12-12: removed
+>   everywhere, "baad mein add kar dunga"); don't build or suggest them until asked. Show UI locally first (`web/db/test_login.py N http://localhost:3101`).
 > - **Deploy:** commit + push, then `deploy/vultr/build-and-ship.sh ssh kindred` and Vercel (`git archive HEAD web` →
 >   scratchpad → `vercel link --yes --project kindred --scope dragon-44d8` → drop `.env.local` → `vercel deploy --prod`).
 > - **Design (since 2026-12-12, whole product):** Ash #E1D9D1 / Umber #332F22 / Gold #C99A6E (Bronze #85592F as text);
@@ -30,7 +30,7 @@ Umber full-screen footer.
 
 The whole app then moved to the same system through the tokens in `app/globals.css` (names like `--espresso` and
 `--accent` kept), plus a few hard-coded colours, the dashboard list (finished first, unfinished folded) and phone
-overflow fixes. A headless audit at 1440 and 390 px covered dashboard, chat, results, unlock modal, menus, check,
+overflow fixes. A headless audit at 1440 and 390 px covered dashboard, chat, results, menus, check,
 add-creator, login, For creators, legal, opt-out and 404. Not seen: signed-in `/creator`, `/admin`, outreach contact
 page. Campaigns, notifications, settings, sign-up and passwords do not exist in the product and were not faked.
 
@@ -41,8 +41,7 @@ assistant with `WATCHPACK_POLLING=true` (without it, edits made by scripts were 
 ## Continue from here
 
 1. Let the user review the redesigned app on :3101 (incl. `/creator` with their Instagram, `/admin`, a contact page).
-2. Before any deploy: compress `model.glb` to ~3–5 MB (ask before gltfpack/Blender), decide WhatsApp/Instagram copy,
-   then commit in safe hunks (never payments: `api/payments`, `lib/payments.ts`, `016_payments.sql`, UnlockModal bits).
+2. Decide WhatsApp/Instagram copy before showing outreach as ready.
 3. Ask before deleting unused `components/symphony/*`, `landing-markup.ts`, `landing-runtime.js`, `CreatorTable.tsx`.
 
 ## Topic -> file
@@ -63,7 +62,7 @@ assistant with `WATCHPACK_POLLING=true` (without it, edits made by scripts were 
 
 1. Gate title: keep "The Kindred Creators" or "Find / your kind / of creators".
 2. WhatsApp + Instagram outreach: build them, or tone the site copy down before going live.
-3. Model compression tool; payments finish or drop; Meta App Review + Google OAuth production; real domain.
+3. Meta App Review + Google OAuth production; real domain.
 
 ## Ruled out
 
@@ -79,7 +78,7 @@ assistant with `WATCHPACK_POLLING=true` (without it, edits made by scripts were 
 | S-023–S-030 | 2026-11-24 → 12-01 | Own scraper, 848 creators, AI profiles, website, admin | 002 |
 | S-031–S-035 | 2026-12-01 → 09 | Fit rules, pitch, creator login, check a creator, outreach | 003 |
 | S-036 | 2026-12-09 | Chat agent step 1 (off); no entry | docs/website.md |
-| S-037 | 2026-12-09 → 11 | Vultr live, deploy without payments | 003 |
+| S-037 | 2026-12-09 → 11 | Vultr live | 003 |
 | S-038 | 2026-12-11 | ChatGPT chat, cards, Get access, pitch, redesign direction | 003 |
 | S-039 | 2026-12-12 | Gate + thread merged, cut-out gates, paywall refusals | 003 |
 | S-040 | 2026-12-12 | Rodin 3D gate home + light transition, thread edits, whole app redesigned | 003 |

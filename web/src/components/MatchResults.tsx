@@ -13,8 +13,7 @@ const CREATOR: Record<string, string> = {
 /** The whole card opens the creator's Instagram (user, 2026-12-11: cards back as before the 2026-12-09 table, "click
  *  karne pe Instagram pe redirect ho jaye"). Links and buttons inside the card (reels, contact) keep their own target,
  *  and selecting text does not open it. The @handle stays the real link for keyboards and screen readers. */
-export function instagramCard(username: string, locked = false) {
-  if (locked) return {};
+export function instagramCard(username: string) {
   return {
     onClick: (e: React.MouseEvent<HTMLElement>) => {
       if ((e.target as HTMLElement).closest("a,button,input,label")) return;
@@ -108,11 +107,9 @@ export function Unmet({ items }: { items?: string[] }) {
 export function MatchResults({
   results,
   photos,
-  locked = false,
 }: {
   results: ResultsV4;
   photos: Record<string, string>;
-  locked?: boolean;
 }) {
   const groups = results.groups;
   const total = (["specialists", "category", "lifestyle"] as GroupId[]).reduce(
@@ -159,7 +156,6 @@ export function MatchResults({
                   m={m}
                   photo={photos[m.username]}
                   i={i}
-                  locked={locked}
                 />
               ))}
             </ul>
@@ -184,14 +180,12 @@ function MatchCard({
   m,
   photo,
   i,
-  locked,
 }: {
   m: Match;
   photo?: string;
   i: number;
-  locked: boolean;
 }) {
-  const card = instagramCard(m.username, locked);
+  const card = instagramCard(m.username);
   return (
     <li
       onClick={card.onClick}
@@ -199,25 +193,16 @@ function MatchCard({
       style={{ ["--i" as string]: Math.min(i, 8) }}
     >
       <div className="flex items-start gap-4">
-        <Avatar src={photo} name={m.username} size={60} locked={locked} />
+        <Avatar src={photo} name={m.username} size={60} />
         <div className="min-w-0 flex-1">
-          {locked ? (
-            <p className="truncate text-lg font-semibold">
-              Creator #{i + 1}{" "}
-              <span className="ml-1 select-none text-sm font-normal text-muted blur-[2.5px]">
-                @hiddenhandle
-              </span>
-            </p>
-          ) : (
-            <a
-              href={`https://www.instagram.com/${encodeURIComponent(m.username)}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block truncate text-lg font-semibold hover:text-accent-text"
-            >
-              @{m.username}
-            </a>
-          )}
+          <a
+            href={`https://www.instagram.com/${encodeURIComponent(m.username)}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block truncate text-lg font-semibold hover:text-accent-text"
+          >
+            @{m.username}
+          </a>
           <p className="mt-0.5 text-sm text-muted">
             {[CREATOR[m.creator_gender ?? ""], m.category]
               .filter(Boolean)

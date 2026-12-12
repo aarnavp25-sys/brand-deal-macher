@@ -327,10 +327,10 @@ body {
 html:has(.dash-dark) { background: #26221A; }
 /* the body (bg-bg) goes transparent here, or its background would paint over the fixed silk layer */
 body:has(.dash-dark) { background: transparent; }
-body:has(.dash-dark) header.apphead { background: rgb(38 34 26 / 0.6); border-color: rgb(238 233 227 / 0.1); color: #EEE9E3; }
-body:has(.dash-dark) header.apphead nav { color: #B7AE9F; }
-body:has(.dash-dark) header.apphead a:hover { color: #EEE9E3; }
-body:has(.dash-dark) header.apphead > div > a { color: #EEE9E3; }
+/* The signed-in header (components/AppNav.tsx) has no bar of its own; once the page scrolls a soft blur comes in. */
+header.apphead.is-scrolled { background: rgb(225 217 209 / 0.94); }
+body:has(.dash-dark) header.apphead { --ink: #EEE9E3; --muted: #B7AE9F; --color-ink: #EEE9E3; --color-muted: #B7AE9F; color: #EEE9E3; }
+body:has(.dash-dark) header.apphead.is-scrolled { background: rgb(38 34 26 / 0.92); }
 
 /* Highlighter (components/motion/Highlight.tsx): since the 2026-12-11 redesign the marked words are Bodoni italic in
    Gold, as on the home page, with a thin Gold thread drawn under them by GSAP through --s (0 -> 1). */

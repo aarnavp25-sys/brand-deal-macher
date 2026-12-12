@@ -16,12 +16,10 @@ export function RankedResults({
   results,
   photos,
   product,
-  locked = false,
 }: {
   results: ResultsV5;
   photos: Record<string, string>;
   product: string;
-  locked?: boolean;
 }) {
   if (!results.top.length) {
     return (
@@ -48,7 +46,7 @@ export function RankedResults({
       )}
       <ol className="mt-6 grid gap-4 md:grid-cols-2">
         {results.top.map((c, i) => {
-          const card = instagramCard(c.username, locked);
+          const card = instagramCard(c.username);
           return (
             <li
               key={c.username}
@@ -64,26 +62,16 @@ export function RankedResults({
                   src={photos[c.username]}
                   name={c.username}
                   size={56}
-                  locked={locked}
                 />
                 <div className="min-w-0 flex-1">
-                  {locked ? (
-                    <p className="truncate text-lg font-semibold">
-                      Creator #{i + 1}{" "}
-                      <span className="ml-1 select-none text-sm font-normal text-muted blur-[2.5px]">
-                        @hiddenhandle
-                      </span>
-                    </p>
-                  ) : (
-                    <a
-                      href={`https://www.instagram.com/${encodeURIComponent(c.username)}/`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block truncate text-lg font-semibold hover:text-accent-text"
-                    >
-                      @{c.username}
-                    </a>
-                  )}
+                  <a
+                    href={`https://www.instagram.com/${encodeURIComponent(c.username)}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-lg font-semibold hover:text-accent-text"
+                  >
+                    @{c.username}
+                  </a>
                   <p className="mt-0.5 text-sm text-muted">
                     {[CREATOR[c.creator_gender ?? ""], c.category]
                       .filter(Boolean)

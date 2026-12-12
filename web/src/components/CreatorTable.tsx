@@ -6,7 +6,6 @@ import type { Creator } from "@/lib/matching";
 import type { FitReel } from "@/lib/review";
 import { GENDER_LABEL, shares } from "@/lib/creator/types";
 import { Highlight } from "@/components/motion/Highlight";
-import { openUnlockModal } from "@/components/UnlockModal";
 
 /*
   Results as one ranked table (redesign 2026-12-09; sir: "UI bahut clustered lag raha hai"). Each row: rank, photo,
@@ -39,7 +38,7 @@ const KIND: Record<FitReel["kind"], string> = { product: "shows a product like y
 const AUDIENCE: Record<string, string> = { women: "mostly women", men: "mostly men", unisex: "men and women" };
 const CREATOR: Record<string, string> = { female: "Female", male: "Male", couple: "Couple" };
 
-export function CreatorTable({ rows, photos, locked = false }: { rows: Row[]; photos: Record<string, string>; locked?: boolean }) {
+export function CreatorTable({ rows, photos }: { rows: Row[]; photos: Record<string, string> }) {
   const [sort, setSort] = useState<Sort>("fit");
   const [open, setOpen] = useState<string | null>(rows[0]?.c.username ?? null);
   const sorted = useMemo(() => {
@@ -92,19 +91,10 @@ export function CreatorTable({ rows, photos, locked = false }: { rows: Row[]; ph
                 }`}
               >
                 <span className="num-apple text-[15px] font-semibold text-muted">{i + 1}</span>
-                <Avatar src={photos[r.c.username]} name={r.c.username} size={52} locked={locked} />
+                <Avatar src={photos[r.c.username]} name={r.c.username} size={52} />
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {locked ? (
-                      <>
-                        <span className="truncate text-[17px] font-semibold">Creator #{i + 1}</span>
-                        <span className="select-none rounded-md bg-line/70 px-2 py-0.5 text-[12px] text-muted blur-[2.5px]" aria-hidden>
-                          @hiddenhandle
-                        </span>
-                      </>
-                    ) : (
-                      <span className="truncate text-[17px] font-semibold">@{r.c.username}</span>
-                    )}
+                    <span className="truncate text-[17px] font-semibold">@{r.c.username}</span>
                     {r.c.verified && (
                       <span className="grid size-4 place-items-center rounded-full bg-espresso text-[10px] text-espresso-ink" title="Verified with Instagram" aria-label="Verified">
                         ✓
@@ -123,7 +113,7 @@ export function CreatorTable({ rows, photos, locked = false }: { rows: Row[]; ph
                   {isOpen ? "⌃" : "⌄"}
                 </span>
               </button>
-              {isOpen && <Detail r={r} locked={locked} />}
+              {isOpen && <Detail r={r} />}
             </li>
           );
         })}
@@ -155,7 +145,7 @@ export function Score({ n, size = 48 }: { n: number; size?: number }) {
   );
 }
 
-function Detail({ r, locked }: { r: Row; locked: boolean }) {
+function Detail({ r }: { r: Row }) {
   const c = r.c;
   const brands = c.collab_brands ?? [];
   const contact = c.contact ?? {};
@@ -255,24 +245,14 @@ function Detail({ r, locked }: { r: Row; locked: boolean }) {
             </>
           )}
         </dl>
-        {locked ? (
-          <div className="mt-5 rounded-2xl border border-line bg-bg p-4">
-            <p className="text-sm font-semibold">Instagram @handle, reel links &amp; contact locked</p>
-            <p className="mt-1 text-xs text-muted">Unlock this search to reveal handles, email/WhatsApp, and outreach.</p>
-            <button type="button" onClick={openUnlockModal} className="btn btn-primary mt-3 h-9 px-4 text-xs">
-              Unlock creators — ₹99
-            </button>
-          </div>
-        ) : (
-          <a
-            href={`https://www.instagram.com/${encodeURIComponent(c.username)}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex border-b-[1.5px] border-espresso pb-0.5 text-sm font-semibold text-espresso"
-          >
-            Open their Instagram →
-          </a>
-        )}
+        <a
+          href={`https://www.instagram.com/${encodeURIComponent(c.username)}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-5 inline-flex border-b-[1.5px] border-espresso pb-0.5 text-sm font-semibold text-espresso"
+        >
+          Open their Instagram →
+        </a>
       </div>
     </div>
   );

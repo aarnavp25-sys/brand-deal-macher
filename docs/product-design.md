@@ -18,7 +18,7 @@ scrolling hashtags. Nano/micro creators (1K–100K) usually have higher
 engagement than big creators, cost less, and want their first brand collabs.
 
 The product is a **website** where a brand searches and gets the best
-**growing** creators for its niche and city. The brand pays to unlock the
+**growing** creators for its niche and city. The brand sees the
 results, then contacts the creator itself. The user treats this as a real
 product, not only an OJT/college project.
 
@@ -43,19 +43,14 @@ the platform finds that creator quickly.
 2. Sign up / login.
 3. Search form: niche, city/state, follower range (1K–10K, 10K–50K,
    50K–100K), target audience (age, gender), optional "only fast-growing" toggle.
-4. Free preview: match count ("18 creators found"), top results blurred
-   (handle hidden), score and basic stats visible.
-5. Payment (Razorpay, UPI).
-6. Unlocked results: ranked list, match score 0–100, Instagram handle, contact
+4. Results: ranked list, match score 0–100, Instagram handle, contact
    (if any), growth stats, AI explanation.
-7. Brand contacts the creator itself via DM or email.
-8. Dashboard: past searches and unlocked creators.
+5. Brand contacts the creator itself via DM or email.
+6. Dashboard: past searches.
 
-Pricing models discussed: pay per search unlock (example ₹99), credit pack
-(example ₹399 for 5), subscription (example ₹999/month). Suggested start: pay
-per search plus credit pack. The amounts are examples, not decisions.
+Payments are not part of the product for now (removed 2026-12-12 at the user's request; the user will add them later).
 
-Weak point: the Instagram handle is public. The brand is paying for the
+Weak point: the Instagram handle is public. The brand comes for the
 shortlist, the data and the contact, so matching quality is the real product.
 Contact exists only when the creator put an email in the bio.
 
@@ -153,14 +148,14 @@ Deterministic and explainable. The LLM never produces the score.
 2. Score 0–100: niche match 25, growth 25, engagement 20, location 15,
    audience fit 10, consistency 5.
 3. Rank, highest first.
-4. After unlock only: the LLM writes 2–3 lines explaining the score breakdown
+4. The LLM writes 2–3 lines explaining the score breakdown
    it is given (it cannot invent facts). Cache explanations per search+creator.
 
 Zero-result searches should relax filters and show near matches.
 
 ## Stack (agreed in S-001)
 
-Next.js (frontend + backend), Supabase (Postgres + auth), Razorpay, Apify, an
+Next.js (frontend + backend), Supabase (Postgres + auth), Apify, an
 LLM API, Vercel. A Python script was implied for the scraping/enrichment side;
 language for the pipeline is not formally decided.
 
@@ -171,10 +166,9 @@ language for the pipeline is not formally decided.
 3. Matching engine (filter, score, rank).
 4. Search form + results page.
 5. Login.
-6. Blurred preview + payment.
-7. AI explanation.
-8. Dashboard.
-9. Creator claim-profile page.
+6. AI explanation.
+7. Dashboard.
+8. Creator claim-profile page.
 
 ## Legal and compliance (India)
 
@@ -183,5 +177,3 @@ language for the pipeline is not formally decided.
 - DPDP Act 2023: collect only what is needed, consent, deletion.
 - ASCI influencer guidelines: every paid or barter collab needs disclosure
   (#ad / #collab).
-- Tax (TDS/GST, e.g. Section 194R) matters only once payments flow between
-  parties; confirm with a CA then.

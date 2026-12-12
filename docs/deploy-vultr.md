@@ -19,7 +19,7 @@ Kindred uses four parts of Supabase, not just a Postgres database:
 | Supabase part | Used for | If we moved to Vultr Managed PostgreSQL |
 |---|---|---|
 | Auth | Google sign-in for brands (`GoogleButton`, `/auth/callback`, session cookies in `proxy.ts`) | rebuild sign-in, sessions and every user account |
-| Data API (supabase-js) | every read/write in `lib/*` (searches, creators, payments, outreach) | rewrite the whole data layer to SQL |
+| Data API (supabase-js) | every read/write in `lib/*` (searches, creators, outreach) | rewrite the whole data layer to SQL |
 | Storage | creator photos with signed links (`creator-photos/`) | move files to Vultr Object Storage and rewrite the links |
 | RLS + migrations | security rules in `web/db/migrations/` | redo them on a plain database |
 

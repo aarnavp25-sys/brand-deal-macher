@@ -32,7 +32,7 @@ export function NewSearchButton() {
         onClick={start}
         disabled={busy}
         aria-busy={busy}
-        className="btn btn-primary h-14 px-8 text-[17px] disabled:opacity-80"
+        className="btn btn-primary h-14 rounded-[4px] px-8 text-[17px] disabled:opacity-80"
       >
         {busy ? "Starting…" : "Start a new search"} <span aria-hidden>→</span>
       </button>
