@@ -215,7 +215,8 @@ export async function answer(userId: string, id: string, stepId: unknown, raw: u
     const info = draft.product_info;
     const guess = guessCategory(draft.product ?? "", draft.about ?? "");
     const picks = info?.source === "ai" ? [info.category, ...info.close_categories] : guess ? [guess] : [];
-    draft.categories = [...new Set(picks)] as Draft["categories"];
+    const own = (draft.categories as string[]).filter((c) => c !== KINDRED_DECIDES); // picked next to "Let Kindred decide"
+    draft.categories = [...new Set([...picks, ...own])] as Draft["categories"];
     draft.categories_by_kindred = true;
   }
   const messages: Msg[] = [...s.messages, { role: "user", step: step.id, text: typed || parsed.label, at: now(), before: prev }];

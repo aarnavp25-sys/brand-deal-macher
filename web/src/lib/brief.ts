@@ -272,8 +272,12 @@ function parseMulti(step: Step, raw: unknown): { values: string[]; text: string 
     throw new Error("Pick at least one.");
   }
   const picked = [...new Set(raw as string[])];
-  if (picked.includes(KINDRED_DECIDES)) return { values: [KINDRED_DECIDES], text: label(opts, KINDRED_DECIDES) };
   if (picked.includes(step.anyValue!)) return { values: [], text: label(opts, step.anyValue!) };
+  // "Let Kindred decide" can come with the brand's own picks (user, 2026-12-12: both together, or either alone)
+  if (picked.includes(KINDRED_DECIDES)) {
+    const own = picked.filter((v) => v !== KINDRED_DECIDES);
+    return { values: [KINDRED_DECIDES, ...own], text: [label(opts, KINDRED_DECIDES), ...own.map((v) => label(opts, v))].join(", ") };
+  }
   return { values: picked, text: picked.map((v) => label(opts, v)).join(", ") };
 }
 

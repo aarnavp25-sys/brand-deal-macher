@@ -716,7 +716,8 @@ function BuyerAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
 
 function CategoryAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
   const any = step.anyValue!;
-  // Nothing pre-ticked: the brand picks, or lets Kindred decide (user, 2026-11-27).
+  // Nothing pre-ticked. "Let Kindred decide" comes first and can be picked together with the brand's own kinds, or
+  // alone, or not at all (user, 2026-11-27 and 2026-12-12).
   const [picked, setPicked] = useState<string[]>([]);
   const decide = step.options!.find((o) => o.value === KINDRED_DECIDES)!;
   const counts = useMemo(
@@ -732,16 +733,19 @@ function CategoryAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
   const ordered = useMemo(() => {
     const cats = step.options!.filter((o) => o.value !== any && o.value !== KINDRED_DECIDES);
     cats.sort((a, b) => counts[b.value] - counts[a.value]);
-    return [...cats, step.options!.find((o) => o.value === any)!];
-  }, [step, counts, any]);
+    return [decide, ...cats, step.options!.find((o) => o.value === any)!];
+  }, [step, counts, any, decide]);
 
   const toggle = (v: string) => {
     if (v === any) return setPicked(picked.includes(any) ? [] : [any]);
     const rest = picked.filter((p) => p !== any);
     setPicked(rest.includes(v) ? rest.filter((p) => p !== v) : [...rest, v]);
   };
-  const live = picked.includes(any) ? counts[any] : picked.length ? countMatches(facets, { ...draft, categories: picked as never }) : 0;
-  const label = picked.includes(any) ? "All of them" : picked.join(", ");
+  const kindred = picked.includes(KINDRED_DECIDES);
+  const own = picked.filter((p) => p !== KINDRED_DECIDES && p !== any);
+  const live = picked.includes(any) ? counts[any] : own.length ? countMatches(facets, { ...draft, categories: own as never }) : 0;
+  const label = picked.includes(any) ? "All of them" : [kindred ? decide.label : null, ...own].filter(Boolean).join(", ");
+  const ready = kindred || live > 0;
 
   return (
     <div className="grid gap-3">
@@ -751,25 +755,23 @@ function CategoryAnswer({ step, draft, facets, onSend, noType }: AnswerProps) {
             key={o.value}
             type="button"
             aria-pressed={picked.includes(o.value)}
-            disabled={counts[o.value] === 0}
+            disabled={o.value !== KINDRED_DECIDES && counts[o.value] === 0}
             onClick={() => toggle(o.value)}
             className="chip disabled:opacity-40"
           >
             {o.label}
-            <span className="ml-1.5 opacity-60">{counts[o.value]}</span>
+            {o.value !== KINDRED_DECIDES && <span className="ml-1.5 opacity-60">{counts[o.value]}</span>}
           </button>
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Fit n={live} />
-        <button type="button" disabled={live === 0} onClick={() => onSend(picked, label)} className="btn btn-primary h-10 px-5 text-sm">
+        {kindred ? (
+          <p className="text-sm text-muted">{own.length ? "Kindred adds the kinds that fit your brand to your picks." : "Kindred picks the kinds of creators that fit your brand."}</p>
+        ) : (
+          <Fit n={live} />
+        )}
+        <button type="button" disabled={!ready} onClick={() => onSend(picked, label)} className="btn btn-primary h-10 px-5 text-sm">
           Lock these in
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-[16px] border border-dashed border-line p-3 pl-4">
-        <p className="min-w-0 flex-1 text-sm text-muted">Not sure? Kindred picks the kinds of creators that fit your brand.</p>
-        <button type="button" onClick={() => onSend([KINDRED_DECIDES], decide.label)} className="btn btn-ghost h-10 px-5 text-sm">
-          {decide.label}
         </button>
       </div>
       {!noType && <Composer step={step} placeholder="Or type it, like “food and lifestyle creators”" onSend={(t) => onSend({ text: t }, t)} />}
