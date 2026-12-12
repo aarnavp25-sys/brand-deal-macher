@@ -505,8 +505,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean;
   } catch {
     return null;
   }
-  // full sharpness on Retina desktops (user, 2026-12-12: "resolution accha nahi"; it was capped at 1.75 / 1.5)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.75 : 2));
+  // 1.75 / 1.5 again (2026-12-12): 2x made the site stutter (this scene runs behind the dashboard and app pages too)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -621,18 +621,20 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean;
     (dust.uniforms.uColor.value as THREE.Color).copy(KESAR).lerp(IVORY, neel * 0.6);
   }
 
-  // Sharpness that never costs smoothness: if the first ~2 s of frames run slower than ~45 fps at full resolution,
-  // drop to 1.5x once (user, 2026-12-12: "dekhna atke nahi, smooth scrolling ho").
-  let perfFrames = 0, perfTime = 0, perfDone = false;
+  // Smoothness first: every ~2 s of frames, if they average slower than ~50 fps, the resolution steps down once more
+  // (1.5x, then 1.25x). It never goes back up, so it cannot flicker between sizes.
+  let perfFrames = 0, perfTime = 0;
   function watchSpeed(dt: number) {
-    if (perfDone) return;
+    if (dt > 0.25) return; // a hidden tab or a paused page, not slowness
     perfFrames++;
-    if (perfFrames <= 30) return; // warm-up: shaders compiling, first layout
     perfTime += dt;
-    if (perfFrames < 150) return;
-    perfDone = true;
-    if (perfTime / (perfFrames - 30) > 0.022 && renderer.getPixelRatio() > 1.5) {
-      renderer.setPixelRatio(1.5);
+    if (perfFrames < 120) return;
+    const slow = perfTime / perfFrames > 0.02;
+    perfFrames = 0;
+    perfTime = 0;
+    const pr = renderer.getPixelRatio();
+    if (slow && pr > 1.25) {
+      renderer.setPixelRatio(pr > 1.5 ? 1.5 : 1.25);
       resize();
     }
   }
